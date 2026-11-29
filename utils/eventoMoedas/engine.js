@@ -3,6 +3,7 @@ const { getConfig, getBlock, updateConfig, clearActive, addParticipantOnce } = r
 const { renderDraft, loadAssets } = require("../msgBuilder/render");
 const { newBlock, LIMITS, colorValue, isStored, storedId } = require("../msgBuilder/store");
 const { DEFAULT_EMBED_TEXT, DEFAULT_WIN_TEXT } = require("./defaults");
+const { addCoins } = require("../carteira/store");
 
 // ---- timers ----
 // Um timer por guildId: agenda o próximo evento.
@@ -249,7 +250,8 @@ async function closeEvent(client, guildId, eventMessage) {
   const coins   = randomInt(lo, hi);
   const mention = `<@${winnerId}>`;
 
-  // TODO: creditar moedas no sistema de economia (WalletService.add(guildId, winnerId, coins))
+  // Credita as moedas na carteira do ganhador (aparece no /carteira)
+  await addCoins(guildId, winnerId, coins).catch((err) => console.error("[EVENTO MOEDAS] Erro ao creditar moedas:", err));
 
   const announce = async () => {
     try {
