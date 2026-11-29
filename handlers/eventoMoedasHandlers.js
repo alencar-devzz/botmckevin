@@ -394,6 +394,7 @@ async function handleEventoMoedasModal(interaction) {
   // ---- tempos da limpeza (campo vazio mantém o valor atual) ----
   if (key === "tempos") {
     const fields = [
+      ["first", "closeAfterFirstMs", "Sortear o ganhador após o 1º comando"],
       ["embed", "embedDeleteMs", "Apagar a embed"],
       ["winsend", "winSendDelayMs", "Enviar o ganhador"],
       ["windel", "winDeleteMs", "Apagar a mensagem do ganhador"],

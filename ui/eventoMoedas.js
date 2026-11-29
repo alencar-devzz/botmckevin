@@ -273,7 +273,7 @@ function limpezaView(config) {
     )
     .addActionRowComponents(row(toggle("em:limp:trigger", config.deleteTrigger)));
 
-  const tempos = box().addTextDisplayComponents(text("**Tempos**\n-# Digite como 0 (na hora), 10s, 5m, 1h ou 1h30m. Com a exclusão da embed ligada, o tempo dela vale também para a mensagem do ganhador e a de quem digitou; os tempos próprios dessas duas só valem com a exclusão da embed desligada."));
+  const tempos = box().addTextDisplayComponents(text(`**Sortear o ganhador após o 1º comando:** ${code(config.closeAfterFirstMs > 0 ? formatDuration(config.closeAfterFirstMs) : "desligado")}\n-# Quando a primeira pessoa digita o comando, o evento encerra depois desse tempo e o ganhador é anunciado (nunca passa do fim da janela). Com 0, vale a janela inteira.\n\n**Tempos**\n-# Digite como 0 (na hora), 10s, 5m, 1h ou 1h30m. Com a exclusão da embed ligada, o tempo dela vale também para a mensagem do ganhador e a de quem digitou; os tempos próprios dessas duas só valem com a exclusão da embed desligada.`));
   tempos.addActionRowComponents(row(btn("em:limp:tempos", "Editar tempos", ButtonStyle.Primary)));
   addBackButton(tempos, "em:home");
 

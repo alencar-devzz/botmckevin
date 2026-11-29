@@ -11,6 +11,10 @@ const timers   = new Map(); // guildId → NodeJS.Timeout (interval timer)
 const windows  = new Map(); // guildId → NodeJS.Timeout (window close timer)
 // Mensagens de quem digitou o comando no evento atual: só são apagadas depois que a embed for apagada
 const triggerQueues = new Map(); // guildId → Message[]
+// Embed do evento em andamento (para o encerramento antecipado poder apagá-la depois)
+const activeMessages = new Map(); // guildId → Message
+// Servidores em que o encerramento antecipado (após o 1º comando) já foi agendado neste evento
+const shortened = new Set(); // guildId
 
 // ---- helpers ----
 
@@ -190,6 +194,8 @@ async function fireEvent(client, guildId) {
   }
 
   triggerQueues.set(guildId, []); // começa um evento novo: fila de mensagens vazia
+  activeMessages.set(guildId, sent);
+  shortened.delete(guildId);
 
   // Salva estado do evento ativo
   await updateConfig(guildId, {
@@ -213,6 +219,8 @@ async function fireEvent(client, guildId) {
  */
 async function closeEvent(client, guildId, eventMessage) {
   windows.delete(guildId);
+  activeMessages.delete(guildId);
+  shortened.delete(guildId);
 
   const config = await getConfig(guildId);
   if (!config.activeMessageId) return;
@@ -289,6 +297,8 @@ async function startTimer(client, guildId) {
 /** Para o timer de intervalo (e a janela ativa, se houver). */
 function stopTimer(guildId) {
   triggerQueues.delete(guildId);
+  activeMessages.delete(guildId);
+  shortened.delete(guildId);
   const t = timers.get(guildId);
   if (t) { clearInterval(t); timers.delete(guildId); }
 
@@ -332,6 +342,20 @@ async function handleMessage(message) {
     try {
       await message.react(config.reactionEmoji || "🪙");
     } catch { /* emoji inválido ou sem permissão */ }
+  }
+
+  // Encerramento antecipado: a primeira pessoa a digitar o comando inicia a contagem para sortear o ganhador
+  if (added && Number(config.closeAfterFirstMs) > 0 && !shortened.has(guildId)) {
+    const eventMessage = activeMessages.get(guildId);
+    if (eventMessage) {
+      shortened.add(guildId);
+      const elapsed = config.activeAt ? Date.now() - new Date(config.activeAt).getTime() : 0;
+      const remaining = Math.max(0, Number(config.windowMs) - elapsed); // nunca passa do fim da janela
+      const wait = Math.min(remaining, Number(config.closeAfterFirstMs));
+      const current = windows.get(guildId);
+      if (current) clearTimeout(current);
+      windows.set(guildId, setTimeout(() => closeEvent(message.client, guildId, eventMessage), wait));
+    }
   }
 
   // Apaga a mensagem de quem digitou o comando (também as repetidas)

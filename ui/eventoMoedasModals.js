@@ -101,7 +101,15 @@ function buildTimesModal(config) {
   const hint = "Ex.: 0 (na hora), 10s, 5m, 1h30m.";
   return modal(
     "em:modal:tempos",
-    "Tempos da limpeza",
+    "Tempos",
+    textLabel({
+      id: "first",
+      label: "Sortear o ganhador após o 1º comando",
+      description: "Conta a partir de quem digitar primeiro. 0 = desligado (vale a janela inteira). Ex.: 10s.",
+      max: 12,
+      value: formatShort(config.closeAfterFirstMs),
+      placeholder: "Ex.: 10s",
+    }),
     textLabel({
       id: "embed",
       label: "Apagar a embed após",

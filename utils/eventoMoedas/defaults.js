@@ -75,6 +75,7 @@ const SETTINGS_DEFAULTS = {
   winDeleteMs: MIN,
   deleteTrigger: false,
   triggerDeleteMs: 0,
+  closeAfterFirstMs: 0,
 };
 
 // Tempo máximo aceito em cada ajuste de tempo (ms)
@@ -83,6 +84,7 @@ const MAX_DELAY = {
   winSendDelayMs: HOUR,
   winDeleteMs: 24 * HOUR,
   triggerDeleteMs: HOUR,
+  closeAfterFirstMs: HOUR,
 };
 
 // Limites da recompensa digitada no modal

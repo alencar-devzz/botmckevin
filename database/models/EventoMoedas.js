@@ -42,6 +42,11 @@ const eventoMoedasSchema = new Schema(
     // ---- janela de participação após a embed (ms) ----
     windowMs: { type: Number, default: 60 * 1000 }, // 60 s
 
+    // ---- encerrar depois do 1º comando (ms) ----
+    // 0 = desligado (o evento vai até o fim da janela). Acima de 0: quando a primeira pessoa digita o comando,
+    // o evento encerra e sorteia o ganhador depois desse tempo (nunca passa do fim da janela).
+    closeAfterFirstMs: { type: Number, default: 0 },
+
     // ---- recompensa ----
     coinsMin: { type: Number, default: 50 },
     coinsMax: { type: Number, default: 150 },
