@@ -21,7 +21,8 @@ const SELF = "Self";
 // prefix/exact = id dos componentes da tela · trail = caminho depois de "Painel" (nomes curtos, só o essencial)
 // home = nomes completos que o título da tela inicial do sistema pode ter (para não repetir no caminho)
 const ROOTS = [
-  { prefix: "apar_", trail: ["Aparência"], home: ["Aparência e prefixo", "Aparência do bot"] },
+  // noArrows: o Status tem um par Ativar/Desativar por módulo; sem isso o 1º "Ativar" iria parar no título
+  { prefix: "apar_", trail: ["Aparência"], home: ["Aparência e prefixo", "Aparência do bot"], noArrows: true },
   { prefix: "port_", trail: [COMUNIDADE, "Portaria"] },
   { prefix: "autoroles_", trail: [COMUNIDADE, "Auto-roles"] },
   { prefix: "pcfg_", trail: [COMUNIDADE, "Posts"], home: ["Posts e Instagram"] },

@@ -11,8 +11,16 @@ const {
   StringSelectMenuBuilder,
   ActionRowBuilder,
 } = require("discord.js");
-const { addBackButton } = require("./backButton");
-const { ACTIVITY_TYPES, PRESENCE_STATUS, missingFields } = require("../utils/botPresence");
+const { addBackButton, buildBackButton } = require("./backButton");
+const {
+  ACTIVITY_TYPES,
+  PRESENCE_STATUS,
+  CFG_KEY,
+  STATUS_TEXT_MAX,
+  activeKind,
+  statusFields,
+  missingFields,
+} = require("../utils/botPresence");
 
 const DEFAULT_AVATAR = "https://cdn.discordapp.com/embed/avatars/0.png";
 
@@ -211,82 +219,101 @@ function buildNomePanel({ name, avatarURL }) {
   return [tabHeader("Nome", "Nome"), container];
 }
 
-// ---------- Status (tela inicial) ----------
+// ---------- Status ----------
+//
+// Um módulo (container) para cada tipo de status. Só UM fica ativo por vez:
+//   - nenhum ativo  -> todos com "Ativar" liberado e "Desativar" travado;
+//   - um ativo      -> ele fica com "Desativar" liberado + botões de edição + presença,
+//                      e TODOS os outros ficam com os dois botões travados.
+// As configurações (texto, link, linha extra) são editadas aqui mesmo, sem modal:
+// o botão pede para enviar o valor no chat (veja handlers/aparenciaHandlers.js).
+//
+// Limite do Discord: 40 componentes por mensagem. Pior caso (Transmitindo ativo):
+//   título 2 + 5 módulos travados x 5 + módulo ativo 10 + Voltar 3 = 40 (39 depois que o /menu move o Voltar).
+// Módulo novo ou botão novo estoura o limite: confira com o teste antes de mexer.
 
-function buildStatusPanel({ statusText }) {
-  const hasStatus = statusText && statusText !== "Nenhum";
+const ON_EMOJI = "<:on3:1576686157457264662>";
+const OFF_EMOJI = "<:off3:1576686163555524619>";
 
-  const container = new ContainerBuilder()
-    .addSectionComponents(
-      item(
-        [
-          "### Status",
-          "-# Atividade exibida abaixo do nome do bot (Jogando, Ouvindo, Assistindo...).",
-          `**Atual:** \`${short(statusText)}\``,
-        ],
-        "apar_status_cfg",
-        "Configurações"
-      )
-    );
-  addBackButton(container, "apar_back");
+function buildStatusModule({ kind, cfg, active, waiting }) {
+  const info = ACTIVITY_TYPES[kind];
+  const isActive = active === kind;
 
-  return [tabHeader("Status", "Status"), container];
+  const lines = [`### ${isActive ? ON_EMOJI : OFF_EMOJI} ${info.label}`, `-# ${info.hint}`];
+
+  if (isActive) {
+    const fields = statusFields(kind);
+    lines.push(fields.map((f) => `**${f.label}:** \`${short(cfg[CFG_KEY[f.field]])}\``).join(" · "));
+
+    const missing = missingFields(cfg);
+    if (missing.length) {
+      lines.push(`-# Defina o(s) campo(s) pendente(s) para o status aparecer: **${missing.join(", ")}**.`);
+    }
+
+    const waitingField = fields.find((f) => f.field === waiting);
+    if (waitingField) {
+      lines.push(
+        `-# Envie no chat ${waitingField.ask} (até ${STATUS_TEXT_MAX} caracteres). Você tem 60s · digite \`cancelar\` para sair.`
+      );
+    }
+  }
+
+  const container = new ContainerBuilder().addTextDisplayComponents(text(lines.join("\n")));
+
+  // Ativar/Desativar ficam à esquerda; os de edição vêm logo depois (só no módulo ativo)
+  const buttons = [
+    button(`apar_st_on:${kind}`, "Ativar", { style: ButtonStyle.Success, disabled: Boolean(active) }),
+    button(`apar_st_off:${kind}`, "Desativar", { style: ButtonStyle.Danger, disabled: !isActive }),
+  ];
+  if (isActive) {
+    for (const f of statusFields(kind)) {
+      buttons.push(
+        button(`apar_st_edit:${f.field}`, f.label, {
+          style: waiting === f.field ? ButtonStyle.Primary : ButtonStyle.Secondary,
+        })
+      );
+    }
+  }
+  container.addActionRowComponents(new ActionRowBuilder().addComponents(...buttons));
+
+  if (isActive) {
+    const presenceSelect = new StringSelectMenuBuilder()
+      .setCustomId("apar_status_presenca")
+      .setPlaceholder("Presença do bot")
+      .addOptions(
+        Object.entries(PRESENCE_STATUS).map(([value, p]) => ({
+          label: p.label,
+          description: p.description,
+          value,
+          default: value === (cfg.presenceStatus || "online"),
+        }))
+      );
+    container.addActionRowComponents(new ActionRowBuilder().addComponents(presenceSelect));
+  }
+
+  return container;
 }
 
-// ---------- Status (configurar o tipo escolhido) ----------
+// cfg = config salvo do bot · statusText = o que o bot mostra agora · waiting = campo esperando texto no chat
+function buildStatusPanel({ cfg, statusText, waiting = null }) {
+  const active = activeKind(cfg);
 
-function buildStatusConfigPanel({ cfg }) {
-  const kind = cfg.presenceActivity;
-  const info = ACTIVITY_TYPES[kind];
-  const missing = missingFields(cfg);
-
-  const lines = [];
-  if (kind === "custom") {
-    lines.push(`**Texto:** \`${short(cfg.presenceState)}\``);
-  } else {
-    lines.push(`**Texto:** \`${short(cfg.presenceName)}\``);
-    if (kind === "streaming") lines.push(`**Link:** \`${short(cfg.presenceUrl)}\``);
-    lines.push(`**Linha extra:** \`${short(cfg.presenceState)}\``);
-  }
-  lines.push(`**Presença:** \`${PRESENCE_STATUS[cfg.presenceStatus || "online"].label}\``);
-
-  // Verde = status ativo, vermelho = falta preencher algum campo
-  const container = new ContainerBuilder()
-    .addTextDisplayComponents(text(`### ${info.label}`), text(`-# ${info.hint}`), text(lines.join("\n")));
-
-  if (missing.length) {
-    container.addTextDisplayComponents(
-      text(`-# Defina o(s) campo(s) pendente(s) para ativar: **${missing.join(", ")}**.`)
-    );
-  }
-
-  container.addSeparatorComponents(sep());
-  container.addActionRowComponents(
-    new ActionRowBuilder().addComponents(button("apar_status_text", info.textButton))
-  );
-
-  const presenceSelect = new StringSelectMenuBuilder()
-    .setCustomId("apar_status_presenca")
-    .setPlaceholder("Presença do bot")
-    .addOptions(
-      Object.entries(PRESENCE_STATUS).map(([value, p]) => ({
-        label: p.label,
-        description: p.description,
-        value,
-        default: value === (cfg.presenceStatus || "online"),
-      }))
-    );
-  container.addActionRowComponents(new ActionRowBuilder().addComponents(presenceSelect));
-
-  container.addActionRowComponents(
-    new ActionRowBuilder().addComponents(
-      button("apar_status_cfg", "Alterar tipo"),
-      button("apar_status_clear", "Remover status", { style: ButtonStyle.Danger })
+  const header = new ContainerBuilder().addTextDisplayComponents(
+    text(
+      [
+        "## Status",
+        "-# Você está na aba de configurações de **Status** do bot. Só um status fica ativo por vez.",
+        `**Atual:** \`${short(statusText)}\``,
+      ].join("\n")
     )
   );
-  addBackButton(container, "apar_open:status");
 
-  return [tabHeader("Status", "Status"), container];
+  const modules = Object.keys(ACTIVITY_TYPES).map((kind) => buildStatusModule({ kind, cfg, active, waiting }));
+
+  // Container só com o Voltar (sem separador, para economizar componentes); o /menu o move para fora
+  const back = new ContainerBuilder().addActionRowComponents(buildBackButton("apar_back"));
+
+  return [header, ...modules, back];
 }
 
 module.exports = {
@@ -295,5 +322,4 @@ module.exports = {
   buildPrefixoPanel,
   buildNomePanel,
   buildStatusPanel,
-  buildStatusConfigPanel,
 };

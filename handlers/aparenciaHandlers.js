@@ -7,6 +7,11 @@ const {
   ACTIVITY_TYPES,
   PRESENCE_STATUS,
   STREAM_URL,
+  CFG_KEY,
+  STATUS_TEXT_MAX,
+  activeKind,
+  statusFields,
+  moduleValues,
   getBotConfig,
   saveBotConfig,
   applyPresence,
@@ -18,14 +23,11 @@ const {
   buildPrefixoPanel,
   buildNomePanel,
   buildStatusPanel,
-  buildStatusConfigPanel,
 } = require("../ui/aparencia");
 const {
   buildImageModal,
   buildPrefixoModal,
   buildNomeModal,
-  buildStatusTipoModal,
-  buildStatusTextoModal,
 } = require("../ui/aparenciaModals");
 
 const EPHEMERAL = MessageFlags.Ephemeral;
@@ -69,12 +71,81 @@ async function summaryState(interaction) {
   };
 }
 
-async function statusView(client) {
+// Tela do Status (sempre lida do banco na hora). waiting = campo esperando texto no chat.
+async function statusView(client, { waiting = null } = {}) {
   const cfg = await getBotConfig();
-  if (cfg.presenceActivity && cfg.presenceActivity !== "none") {
-    return buildStatusConfigPanel({ cfg });
+  return buildStatusPanel({ cfg, statusText: describePresence(client), waiting });
+}
+
+// ---------- Status: texto digitado no chat (sem modal) ----------
+
+const INPUT_TIME_MS = 60_000;
+const CANCEL_WORDS = /^(cancelar|cancel)$/i;
+const CLEAR_WORDS = /^(remover|limpar|apagar|-)$/i;
+
+// Um coletor por pessoa: abrir outro (ou clicar em outro botão) cancela o anterior
+const pendingInput = new Map();
+
+function cancelPendingInput(userId) {
+  const collector = pendingInput.get(userId);
+  if (!collector) return;
+  pendingInput.delete(userId);
+  collector.stop("replaced");
+}
+
+// Espera a próxima mensagem da pessoa no canal e salva no campo escolhido do status ativo
+async function captureStatusText(interaction, kind, fieldInfo) {
+  const { client, user } = interaction;
+  const channel = interaction.channel ?? (await client.channels.fetch(interaction.channelId).catch(() => null));
+  if (!channel?.createMessageCollector) {
+    await warn(interaction, "Não consegui ler suas mensagens neste canal. Abra o menu em um canal de texto do servidor.");
+    return interaction.editReply({ components: await statusView(client) }).catch(() => {});
   }
-  return buildStatusPanel({ statusText: describePresence(client) });
+
+  const collector = channel.createMessageCollector({
+    filter: (m) => m.author.id === user.id,
+    max: 1,
+    time: INPUT_TIME_MS,
+  });
+  pendingInput.set(user.id, collector);
+
+  const restore = async () => interaction.editReply({ components: await statusView(client) }).catch(() => {});
+
+  collector.on("collect", async (message) => {
+    if (pendingInput.get(user.id) === collector) pendingInput.delete(user.id);
+    const raw = message.content.trim();
+    message.delete().catch(() => {}); // some com a mensagem do chat (precisa de Gerenciar Mensagens)
+
+    if (!raw || CANCEL_WORDS.test(raw)) return restore();
+
+    // o status pode ter mudado enquanto esperava
+    const cfg = await getBotConfig();
+    if (activeKind(cfg) !== kind) return restore();
+
+    let value = raw;
+    if (!fieldInfo.required && CLEAR_WORDS.test(raw)) {
+      value = null;
+    } else if (value.length > STATUS_TEXT_MAX) {
+      await warn(interaction, `Texto muito grande: use até ${STATUS_TEXT_MAX} caracteres.`);
+      return restore();
+    } else if (fieldInfo.field === "url" && !STREAM_URL.test(value)) {
+      await warn(interaction, "Link inválido. Use um link do Twitch ou do YouTube (ex: https://twitch.tv/seucanal).");
+      return restore();
+    }
+
+    const values = { ...moduleValues(cfg), [fieldInfo.field]: value };
+    const saved = await saveBotConfig({
+      [CFG_KEY[fieldInfo.field]]: value,
+      [`presenceModules.${kind}`]: values,
+    });
+    await applyPresence(client, saved);
+    return restore();
+  });
+
+  collector.on("end", async (_collected, reason) => {
+    if (pendingInput.get(user.id) === collector) pendingInput.delete(user.id);
+    if (reason === "time") await restore(); // acabou o tempo: volta ao painel normal
+  });
 }
 
 // Chamado pelo menu principal (select "Aparência e prefixo")
@@ -112,9 +183,7 @@ async function handleAparenciaButton(interaction) {
         return interaction.update({ components: buildNomePanel({ name: client.user.username }) });
       }
       if (arg === "status") {
-        return interaction.update({
-          components: buildStatusPanel({ statusText: describePresence(client) }),
-        });
+        return interaction.update({ components: await statusView(client) });
       }
       return;
     }
@@ -149,29 +218,51 @@ async function handleAparenciaButton(interaction) {
     case "apar_nome_set":
       return interaction.showModal(buildNomeModal(client.user.username));
 
-    // ----- status -----
-    case "apar_status_cfg": {
+    // ----- status (um módulo por tipo; só um ativo por vez) -----
+    case "apar_st_on": {
+      cancelPendingInput(interaction.user.id);
       const cfg = await getBotConfig();
-      return interaction.showModal(buildStatusTipoModal(cfg.presenceActivity));
-    }
-
-    case "apar_status_text": {
-      const cfg = await getBotConfig();
-      if (!ACTIVITY_TYPES[cfg.presenceActivity]) {
-        return interaction.reply({ content: "Escolha um tipo de status primeiro.", flags: EPHEMERAL });
+      // só ativa se não houver outro ativo (o botão já vem travado; isto protege painéis antigos abertos)
+      if (!activeKind(cfg) && ACTIVITY_TYPES[arg]) {
+        const saved = (cfg.presenceModules ?? {})[arg] ?? {};
+        const next = await saveBotConfig({
+          presenceActivity: arg,
+          presenceName: saved.name ?? null,
+          presenceState: saved.state ?? null,
+          presenceUrl: saved.url ?? null,
+        });
+        await applyPresence(client, next);
       }
-      return interaction.showModal(buildStatusTextoModal(cfg));
+      return interaction.update({ components: await statusView(client) });
     }
 
-    case "apar_status_clear": {
-      const cfg = await saveBotConfig({
-        presenceActivity: "none",
-        presenceName: null,
-        presenceState: null,
-        presenceUrl: null,
-      });
-      await applyPresence(client, cfg);
+    case "apar_st_off": {
+      cancelPendingInput(interaction.user.id);
+      const cfg = await getBotConfig();
+      const kind = activeKind(cfg);
+      if (kind && kind === arg) {
+        // guarda o que estava preenchido para quando ele for ativado de novo
+        const next = await saveBotConfig({
+          [`presenceModules.${kind}`]: moduleValues(cfg),
+          presenceActivity: "none",
+          presenceName: null,
+          presenceState: null,
+          presenceUrl: null,
+        });
+        await applyPresence(client, next);
+      }
       return interaction.update({ components: await statusView(client) });
+    }
+
+    case "apar_st_edit": {
+      cancelPendingInput(interaction.user.id);
+      const cfg = await getBotConfig();
+      const kind = activeKind(cfg);
+      const fieldInfo = kind ? statusFields(kind).find((f) => f.field === arg) : null;
+      if (!fieldInfo) return interaction.update({ components: await statusView(client) });
+
+      await interaction.update({ components: await statusView(client, { waiting: arg }) });
+      return captureStatusText(interaction, kind, fieldInfo);
     }
 
     default:
@@ -187,6 +278,7 @@ async function handleAparenciaSelect(interaction) {
   if (interaction.customId === "apar_status_presenca") {
     const value = interaction.values[0];
     if (!PRESENCE_STATUS[value]) return;
+    cancelPendingInput(interaction.user.id);
     const cfg = await saveBotConfig({ presenceStatus: value });
     await applyPresence(interaction.client, cfg);
     return interaction.update({ components: await statusView(interaction.client) });
@@ -279,47 +371,6 @@ async function handleAparenciaModal(interaction) {
         );
       }
       return interaction.editReply({ components: buildNomePanel({ name: client.user.username }) });
-    }
-
-    case "apar_modal_status_tipo": {
-      const kind = interaction.fields.getStringSelectValues("tipo")[0];
-      if (kind !== "none" && !ACTIVITY_TYPES[kind]) return;
-
-      const patch = { presenceActivity: kind };
-      if (kind === "none") Object.assign(patch, { presenceName: null, presenceState: null, presenceUrl: null });
-
-      const cfg = await saveBotConfig(patch);
-      await applyPresence(client, cfg);
-      return interaction.update({ components: await statusView(client) });
-    }
-
-    case "apar_modal_status_texto": {
-      const current = await getBotConfig();
-      const kind = current.presenceActivity;
-      if (!ACTIVITY_TYPES[kind]) return;
-
-      const patch = {};
-      if (kind === "custom") {
-        patch.presenceState = field("state");
-      } else {
-        patch.presenceName = field("name");
-        patch.presenceState = field("state") || null;
-      }
-
-      if (kind === "streaming") {
-        const url = field("url");
-        if (!STREAM_URL.test(url)) {
-          return interaction.reply({
-            content: "Link inválido. Use um link do Twitch ou do YouTube (ex: https://twitch.tv/seucanal).",
-            flags: EPHEMERAL,
-          });
-        }
-        patch.presenceUrl = url;
-      }
-
-      const cfg = await saveBotConfig(patch);
-      await applyPresence(client, cfg);
-      return interaction.update({ components: buildStatusConfigPanel({ cfg }) });
     }
 
     default:

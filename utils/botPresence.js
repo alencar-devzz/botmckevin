@@ -57,6 +57,43 @@ const PRESENCE_STATUS = {
 
 const STREAM_URL = /^https?:\/\/(www\.)?(twitch\.tv|youtube\.com|youtu\.be)\/\S+$/i;
 
+// Campo do config guardado para cada campo editável do status
+const CFG_KEY = { name: "presenceName", state: "presenceState", url: "presenceUrl" };
+
+// Limite de texto de cada campo do status
+const STATUS_TEXT_MAX = 128;
+
+// Módulo (tipo de status) que está ativo agora, ou null
+function activeKind(cfg) {
+  return ACTIVITY_TYPES[cfg?.presenceActivity] ? cfg.presenceActivity : null;
+}
+
+// Campos editáveis de um tipo, na ordem dos botões do painel:
+//   "Personalizado" só tem o texto (state); os outros têm texto (name) e linha extra (state);
+//   "Transmitindo" também tem o link (url).
+function statusFields(kind) {
+  const info = ACTIVITY_TYPES[kind];
+  if (!info) return [];
+  if (kind === "custom") {
+    return [{ field: "state", label: "Texto", ask: "o texto do status", required: true }];
+  }
+  const list = [{ field: "name", label: "Texto", ask: info.textLabel.toLowerCase(), required: true }];
+  if (kind === "streaming") {
+    list.push({ field: "url", label: "Link", ask: "o link da transmissão (Twitch ou YouTube)", required: true });
+  }
+  list.push({ field: "state", label: "Linha extra", ask: "a linha extra (ou \"remover\" para apagar)", required: false });
+  return list;
+}
+
+// Valores do módulo ativo (os campos de cima do config) no formato guardado em presenceModules
+function moduleValues(cfg) {
+  return {
+    name: cfg.presenceName ?? null,
+    state: cfg.presenceState ?? null,
+    url: cfg.presenceUrl ?? null,
+  };
+}
+
 async function getBotConfig() {
   let config = await BotConfig.findById("global").lean();
   if (!config) config = (await BotConfig.create({})).toObject();
@@ -122,6 +159,11 @@ module.exports = {
   ACTIVITY_TYPES,
   PRESENCE_STATUS,
   STREAM_URL,
+  CFG_KEY,
+  STATUS_TEXT_MAX,
+  activeKind,
+  statusFields,
+  moduleValues,
   getBotConfig,
   saveBotConfig,
   missingFields,

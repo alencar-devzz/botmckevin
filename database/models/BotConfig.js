@@ -15,6 +15,11 @@ const botConfigSchema = new Schema({
   presenceUrl: { type: String, default: null },
   presenceStatus: { type: String, default: "online" }, // online, idle, dnd ou invisible
 
+  // Texto/link/linha extra que cada módulo de status (playing, streaming...) guardou. Só UM módulo fica ativo
+  // por vez (presenceActivity); os campos presenceName/State/Url acima são os do módulo ativo.
+  // Formato: { playing: { name, state, url }, streaming: { ... }, ... }
+  presenceModules: { type: Schema.Types.Mixed, default: {} },
+
   // Hash dos slash commands registrados da última vez (events/ready.js): se não mudou, o registro é pulado
   slashHash: { type: String, default: null },
 });
