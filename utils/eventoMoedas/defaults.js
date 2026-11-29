@@ -42,7 +42,7 @@ const DEFAULT_EMBED_TEXT = [
   "[separador]",
   "Um saco de moedas caiu aqui! Seja o primeiro a digitá-lo e ganhe moedas.",
   "",
-  "**Comando**  `{comando}`",
+  "**Digite**  `{comando}`",
   "**Tempo**  {janela}",
 ].join("\n");
 
@@ -61,13 +61,13 @@ const WIN_VARIABLES = [
 ];
 
 const EMBED_VARIABLES = [
-  ["{comando}", "o comando para participar (com prefixo)"],
+  ["{comando}", "o texto que a pessoa digita para participar"],
   ["{janela}",  "tempo de participação formatado"],
   ["{servidor}","nome do servidor"],
 ];
 
 const LIMITS = {
-  command: 20,
+  command: 50,
   winText: 3800,
   embedText: 3800,
 };

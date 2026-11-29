@@ -55,15 +55,15 @@ function buildEmojiModal(guild, page = 0) {
 function buildCommandModal(current) {
   return modal(
     "em:modal:cmd",
-    "Comando do evento",
+    "Texto de participação",
     textLabel({
       id: "name",
-      label: "Nome do comando",
-      description: "Sem o prefixo. Só letras e números, sem espaços.",
+      label: "O que digitar para participar",
+      description: "Texto livre, sem prefixo. Vale a mensagem inteira.",
       max: LIMITS.command,
       required: true,
       value: current,
-      placeholder: "pegar",
+      placeholder: "Ex.: pegar",
     })
   );
 }

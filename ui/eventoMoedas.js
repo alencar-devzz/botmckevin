@@ -49,7 +49,7 @@ function simplePage(title, description, build, back = "em:home") {
 
 // ---------- tela principal ----------
 
-function homeView(config, guild, prefix = "n!") {
+function homeView(config, guild) {
   const on = Boolean(config.enabled);
   const channel = config.channelId && guild?.channels?.cache?.has(config.channelId) ? `<#${config.channelId}>` : "`Não definido`";
 
@@ -64,7 +64,7 @@ function homeView(config, guild, prefix = "n!") {
     text(
       [
         `**Canal do evento:** ${channel}`,
-        `**Comando para participar:** ${code(prefix + config.command)} · **Emoji de reação:** ${config.reactionEmoji || "🪙"}`,
+        `**Texto para participar:** ${code(config.command)} · **Emoji de reação:** ${config.reactionEmoji || "🪙"}`,
         `**Intervalo entre eventos:** ${code(formatMs(config.intervalMs))} · **Janela para participar:** ${code(formatMs(config.windowMs))}`,
         `**Recompensa sorteada:** ${code(`${num(config.coinsMin)} – ${num(config.coinsMax)} moedas`)}`,
         `**Mensagem do evento:** ${getBlock(config, "embed").text.trim() ? "`personalizada`" : "`padrão`"} · **Mensagem do ganhador:** ${getBlock(config, "win").text.trim() ? "`personalizada`" : "`padrão`"}`,
@@ -82,7 +82,7 @@ function homeView(config, guild, prefix = "n!") {
       row(
         btn("em:toggle", on ? "Desativar" : "Ativar", on ? ButtonStyle.Danger : ButtonStyle.Success),
         btn("em:canal", "Canal"),
-        btn("em:comando", "Comando"),
+        btn("em:comando", "Texto de participação"),
         btn("em:emoji", "Emoji de reação")
       ),
       row(btn("em:recompensa", "Recompensa"), btn("em:intervalo", "Intervalo"), btn("em:janela", "Janela"))
@@ -127,12 +127,12 @@ function emojiView(config, { page = 0, total = 0 } = {}) {
 
 // ---------- comando ----------
 
-function comandoView(config, prefix = "n!") {
-  return simplePage("Comando do evento", "A palavra que as pessoas digitam no canal para participar do sorteio.", (body) => {
+function comandoView(config) {
+  return simplePage("Texto de participação", "O que as pessoas digitam no canal para entrar no sorteio. Você escolhe o texto, sem prefixo.", (body) => {
     body.addTextDisplayComponents(
-      text(`**Atual:** ${code(prefix + config.command)}\n-# Em Editar comando você digita só o nome, sem o prefixo (letras e números, sem espaços).`)
+      text(`**Atual:** ${code(config.command)}\n-# Vale a mensagem inteira igual ao texto, sem diferenciar maiúsculas. Pode ter espaços, símbolos e emojis.`)
     );
-    body.addActionRowComponents(row(btn("em:comando:edit", "Editar comando", ButtonStyle.Primary)));
+    body.addActionRowComponents(row(btn("em:comando:edit", "Editar texto", ButtonStyle.Primary)));
   });
 }
 

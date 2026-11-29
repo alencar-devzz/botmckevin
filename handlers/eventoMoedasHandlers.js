@@ -4,7 +4,6 @@ const store  = require("../utils/eventoMoedas/store");
 const engine = require("../utils/eventoMoedas/engine");
 const msgStore = require("../utils/msgBuilder/store");
 const { parseEmoji } = require("../utils/msgBuilder/render");
-const { getPrefix, DEFAULT_PREFIX } = require("../utils/getPrefix");
 const { TARGETS, LIMITS } = require("../utils/eventoMoedas/defaults");
 const ui = require("../ui/eventoMoedas");
 const modals = require("../ui/eventoMoedasModals");
@@ -22,14 +21,6 @@ const isStaff = (i) =>
     i.member?.roles?.cache?.hasAny(...ALL_STAFF_ROLE_IDS)
   );
 
-const prefixOf = async (guildId) => {
-  try {
-    return (await getPrefix(guildId)) || DEFAULT_PREFIX;
-  } catch {
-    return DEFAULT_PREFIX;
-  }
-};
-
 // Atualiza a mensagem do painel (botão/select: update · modal ou resposta já adiada: editReply)
 const show = (interaction, components) =>
   interaction.deferred || interaction.replied
@@ -44,7 +35,7 @@ const warn = (interaction, msg) => {
 
 const homeOf = async (interaction) => {
   const config = await store.getConfig(interaction.guild.id);
-  return ui.homeView(config, interaction.guild, await prefixOf(interaction.guild.id));
+  return ui.homeView(config, interaction.guild);
 };
 
 // Qual lista de 25 emojis do servidor aparece no modal (por pessoa)
@@ -117,8 +108,7 @@ async function handleEventoMoedasButton(interaction) {
 
     // ---- comando ----
     case "comando": {
-      const config = await store.getConfig(guildId);
-      return show(interaction, ui.comandoView(config, await prefixOf(guildId)));
+      return show(interaction, ui.comandoView(await store.getConfig(guildId)));
     }
 
     case "comando:edit": {
@@ -350,9 +340,9 @@ async function handleEventoMoedasModal(interaction) {
 
   // ---- comando ----
   if (key === "cmd") {
-    // Sem prefixo, sem espaços, só letras e números
-    const cmd = field("name").replace(/^n!/i, "").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase().slice(0, LIMITS.command);
-    if (!cmd) return warn(interaction, "Digite um nome de comando com letras ou números, sem espaços.");
+    // Texto livre: o que a pessoa digitar aqui é exatamente o que precisa ser digitado no canal
+    const cmd = field("name").replace(/\s+/g, " ").slice(0, LIMITS.command);
+    if (!cmd) return warn(interaction, "Digite o texto que as pessoas vão enviar para participar.");
 
     await store.updateConfig(guildId, { command: cmd });
     return show(interaction, await homeOf(interaction));

@@ -2,7 +2,6 @@ const { MessageFlags } = require("discord.js");
 const { getConfig, getBlock, updateConfig, clearActive, addParticipant } = require("./store");
 const { renderDraft } = require("../msgBuilder/render");
 const { newBlock, LIMITS } = require("../msgBuilder/store");
-const { getPrefix, DEFAULT_PREFIX } = require("../getPrefix");
 const { DEFAULT_EMBED_TEXT, DEFAULT_WIN_TEXT } = require("./defaults");
 
 // ---- timers ----
@@ -22,14 +21,6 @@ function formatMs(ms) {
 
 function randomInt(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
-}
-
-async function prefixOf(guildId) {
-  try {
-    return (await getPrefix(guildId)) || DEFAULT_PREFIX;
-  } catch {
-    return DEFAULT_PREFIX;
-  }
 }
 
 // Troca {variavel} pelo valor (variáveis desconhecidas ficam como estão)
@@ -58,11 +49,10 @@ async function renderBlock(block, { defaultText, defaultColor = null, vars }) {
 
 /** Mensagem do evento (embed periódica). Devolve { components, files }. */
 async function buildEventMessage(config, guild) {
-  const prefix = await prefixOf(guild.id);
   return renderBlock(getBlock(config, "embed"), {
     defaultText: DEFAULT_EMBED_TEXT,
     vars: {
-      comando: `${prefix}${config.command}`,
+      comando: config.command, // texto livre, sem prefixo
       janela: formatMs(config.windowMs),
       servidor: guild.name,
     },
@@ -192,10 +182,9 @@ async function handleMessage(message) {
   if (!config.enabled || !config.activeMessageId) return;
   if (message.channelId !== (config.activeChannelId || config.channelId)) return;
 
-  // Prefixo do servidor (pode ter sido trocado em Aparência)
-  const prefix = await prefixOf(guildId);
-  const trigger = `${prefix}${config.command}`.toLowerCase();
-  if (message.content.trim().toLowerCase() !== trigger) return;
+  // O comando é livre (sem prefixo): vale a mensagem inteira igual ao texto configurado, sem diferenciar maiúsculas
+  const trigger = String(config.command ?? "").trim().toLowerCase();
+  if (!trigger || message.content.trim().toLowerCase() !== trigger) return;
 
   // Reage com o emoji configurado
   // O discord.js entende tanto o emoji unicode quanto o formato <:nome:id> / <a:nome:id>
