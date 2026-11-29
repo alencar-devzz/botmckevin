@@ -2,13 +2,19 @@ const { MessageFlags, PermissionFlagsBits } = require("discord.js");
 const { ALL_STAFF_ROLE_IDS } = require("../utils/staffRoles");
 const store  = require("../utils/eventoMoedas/store");
 const engine = require("../utils/eventoMoedas/engine");
-const ui       = require("../ui/eventoMoedas");
-const { DEFAULT_EMBED_TEXT, DEFAULT_WIN_TEXT, LIMITS } = require("../utils/eventoMoedas/defaults");
+const msgStore = require("../utils/msgBuilder/store");
 const { parseEmoji } = require("../utils/msgBuilder/render");
-const { saveImage, dropSources } = require("../utils/msgBuilder/store");
+const { getPrefix, DEFAULT_PREFIX } = require("../utils/getPrefix");
+const { TARGETS, LIMITS } = require("../utils/eventoMoedas/defaults");
+const ui = require("../ui/eventoMoedas");
+const modals = require("../ui/eventoMoedasModals");
 
-const V2       = MessageFlags.IsComponentsV2;
-const EPHEMERAL= MessageFlags.Ephemeral;
+const V2        = MessageFlags.IsComponentsV2;
+const EPHEMERAL = MessageFlags.Ephemeral;
+const LINK = /^https?:\/\/\S+$/i;
+
+// Dono dos arquivos de imagem do sistema (separado do rascunho do n!msg de cada pessoa)
+const ASSET_OWNER = "evento-moedas";
 
 const isStaff = (i) =>
   Boolean(
@@ -16,62 +22,40 @@ const isStaff = (i) =>
     i.member?.roles?.cache?.hasAny(...ALL_STAFF_ROLE_IDS)
   );
 
-// Atualiza a mensagem do painel
+const prefixOf = async (guildId) => {
+  try {
+    return (await getPrefix(guildId)) || DEFAULT_PREFIX;
+  } catch {
+    return DEFAULT_PREFIX;
+  }
+};
+
+// Atualiza a mensagem do painel (botão/select: update · modal ou resposta já adiada: editReply)
 const show = (interaction, components) =>
   interaction.deferred || interaction.replied
     ? interaction.editReply({ components })
     : interaction.update({ components });
 
-// Aviso efêmero rápido (followUp)
-const warn = (interaction, msg) =>
-  interaction.followUp({ components: ui.noticeView("Aviso", msg), flags: V2 | EPHEMERAL }).catch(() => {});
+// Aviso só para quem clicou
+const warn = (interaction, msg) => {
+  const payload = { components: ui.noticeView("Aviso", msg), flags: V2 | EPHEMERAL };
+  return (interaction.deferred || interaction.replied ? interaction.followUp(payload) : interaction.reply(payload)).catch(() => {});
+};
 
-// ---- sessões de captura de texto via chat ----
-// Map: `${guildId}:${userId}` → { field, resolve, timeout }
-const textSessions = new Map();
+const homeOf = async (interaction) => {
+  const config = await store.getConfig(interaction.guild.id);
+  return ui.homeView(config, interaction.guild, await prefixOf(interaction.guild.id));
+};
 
-function sessionKey(guildId, userId) {
-  return `${guildId}:${userId}`;
-}
-
-/**
- * Registra uma sessão de captura de texto.
- * A próxima mensagem do usuário no canal (dentro de 2 min) é usada como valor.
- */
-function awaitText(guildId, userId, field) {
-  return new Promise((resolve) => {
-    const key = sessionKey(guildId, userId);
-    const existing = textSessions.get(key);
-    if (existing) {
-      clearTimeout(existing.timeout);
-      existing.resolve(null);
-    }
-    const timeout = setTimeout(() => {
-      textSessions.delete(key);
-      resolve(null);
-    }, 2 * 60 * 1000);
-    textSessions.set(key, { field, resolve, timeout });
-  });
-}
-
-/**
- * Verifica se uma mensagem resolve uma sessão de captura de texto.
- * Retorna true se a mensagem foi consumida.
- */
-async function handleTextCapture(message) {
-  if (message.author.bot || !message.guild) return false;
-  const key = sessionKey(message.guild.id, message.author.id);
-  const session = textSessions.get(key);
-  if (!session) return false;
-
-  clearTimeout(session.timeout);
-  textSessions.delete(key);
-  session.resolve(message.content);
-
-  // Deleta a mensagem do usuário discretamente (sem erro se falhar)
-  message.delete().catch(() => {});
-  return true;
-}
+// Qual lista de 25 emojis do servidor aparece no modal (por pessoa)
+const emojiPages = new Map(); // `${guildId}:${userId}` -> página
+const pageKey = (i) => `${i.guild.id}:${i.user.id}`;
+const emojiPage = (i) => {
+  const pages = Math.max(1, Math.ceil(modals.serverEmojis(i.guild).length / modals.PAGE_SIZE));
+  return Math.min(emojiPages.get(pageKey(i)) ?? 0, pages - 1);
+};
+const emojiScreen = async (interaction) =>
+  ui.emojiView(await store.getConfig(interaction.guild.id), { page: emojiPage(interaction), total: modals.serverEmojis(interaction.guild).length });
 
 // ---- abrir o painel pelo /menu ----
 
@@ -81,8 +65,7 @@ async function openEventoMoedasPanel(interaction) {
       components: ui.noticeView("Sem permissão", "Só a equipe pode configurar o Evento de Moedas."),
     });
   }
-  const config = await store.getConfig(interaction.guild.id);
-  return interaction.update({ components: ui.homeView(config) });
+  return interaction.update({ components: await homeOf(interaction) });
 }
 
 // ---- botões (customId: "em:<ação>") ----
@@ -95,217 +78,152 @@ async function handleEventoMoedasButton(interaction) {
     });
   }
 
-  const action = interaction.customId.slice("em:".length); // ex.: "home", "toggle", "embed:texto"
+  const action = interaction.customId.slice("em:".length);
   const guildId = interaction.guild.id;
 
-  // ---- home ----
-  if (action === "home") {
-    const config = await store.getConfig(guildId);
-    return show(interaction, ui.homeView(config));
-  }
+  // Editor das mensagens: em:ed:<alvo>:<ação>
+  if (action.startsWith("ed:")) return handleEditorButton(interaction, action.slice("ed:".length));
 
-  // ---- toggle ligado/desligado ----
-  if (action === "toggle") {
-    const config = await store.getConfig(guildId);
-    const next = !config.enabled;
-    await store.updateConfig(guildId, { enabled: next });
+  switch (action) {
+    case "home":
+      return show(interaction, await homeOf(interaction));
 
-    if (next) {
-      engine.startTimer(interaction.client, guildId);
-    } else {
-      engine.stopTimer(guildId);
+    case "toggle": {
+      const config = await store.getConfig(guildId);
+      const next = !config.enabled;
+      await store.updateConfig(guildId, { enabled: next });
+      if (next) engine.startTimer(interaction.client, guildId);
+      else engine.stopTimer(guildId);
+      return show(interaction, await homeOf(interaction));
     }
 
-    const updated = await store.getConfig(guildId);
-    return show(interaction, ui.homeView(updated));
-  }
+    // ---- emoji de reação ----
+    case "emoji":
+      return show(interaction, await emojiScreen(interaction));
 
-  // ---- emoji de reação ----
-  if (action === "emoji") {
-    const config = await store.getConfig(guildId);
-    await show(interaction, ui.emojiView(config));
+    case "emoji:pick":
+      return interaction.showModal(modals.buildEmojiModal(interaction.guild, emojiPage(interaction)));
 
-    // Aguarda o próximo emoji digitado no chat
-    const value = await awaitText(guildId, interaction.user.id, "emoji");
-    if (value === null) return;
+    case "emoji:pg:prev":
+    case "emoji:pg:next": {
+      const delta = action.endsWith("next") ? 1 : -1;
+      emojiPages.set(pageKey(interaction), Math.max(0, emojiPage(interaction) + delta));
+      return show(interaction, await emojiScreen(interaction));
+    }
 
-    // Aceita emoji unicode ou formato <:nome:id> / <a:nome:id>
-    const raw = value.trim();
-    // Valida: não pode ser uma mensagem longa (limite de segurança)
-    if (raw.length > 100) {
-      try { await interaction.editReply({ components: ui.emojiView(await store.getConfig(guildId)) }); } catch {}
-      await warn(interaction, "Emoji inválido. Envie apenas um emoji unicode ou `<:nome:id>`.");
+    case "emoji:reset":
+      await store.updateConfig(guildId, { reactionEmoji: "🪙" });
+      return show(interaction, await emojiScreen(interaction));
+
+    // ---- comando ----
+    case "comando": {
+      const config = await store.getConfig(guildId);
+      return show(interaction, ui.comandoView(config, await prefixOf(guildId)));
+    }
+
+    case "comando:edit": {
+      const config = await store.getConfig(guildId);
+      return interaction.showModal(modals.buildCommandModal(config.command));
+    }
+
+    // ---- telas de escolha ----
+    case "canal":
+      return show(interaction, ui.canalView(await store.getConfig(guildId), interaction.guild));
+    case "intervalo":
+      return show(interaction, ui.intervaloView(await store.getConfig(guildId)));
+    case "janela":
+      return show(interaction, ui.janelaView(await store.getConfig(guildId)));
+    case "recompensa":
+      return show(interaction, ui.recompensaView(await store.getConfig(guildId)));
+
+    default:
       return;
-    }
-    await store.updateConfig(guildId, { reactionEmoji: raw });
-    const updated = await store.getConfig(guildId);
-    try {
-      await interaction.editReply({ components: ui.homeView(updated) });
-    } catch { /* expirou */ }
-    return;
-  }
-
-  // ---- emoji > restaurar padrão ----
-  if (action === "emoji:reset") {
-    await store.updateConfig(guildId, { reactionEmoji: "🪙" });
-    const updated = await store.getConfig(guildId);
-    return show(interaction, ui.emojiView(updated));
-  }
-
-  // ---- canal (tela de seleção de canal) ----
-  if (action === "canal") {
-    const config = await store.getConfig(guildId);
-    return show(interaction, ui.canalView(config));
-  }
-
-  // ---- intervalo ----
-  if (action === "intervalo") {
-    const config = await store.getConfig(guildId);
-    return show(interaction, ui.intervaloView(config));
-  }
-
-  // ---- janela ----
-  if (action === "janela") {
-    const config = await store.getConfig(guildId);
-    return show(interaction, ui.janelaView(config));
-  }
-
-  // ---- recompensa ----
-  if (action === "recompensa") {
-    const config = await store.getConfig(guildId);
-    return show(interaction, ui.recompensaView(config));
-  }
-
-  // ---- embed (painel geral da embed) ----
-  if (action === "embed") {
-    const config = await store.getConfig(guildId);
-    return show(interaction, ui.embedView(config));
-  }
-
-  // ---- embed > texto (captura de texto via chat) ----
-  if (action === "embed:texto") {
-    const config = await store.getConfig(guildId);
-    await show(interaction, ui.embedTextoView(config));
-
-    // Aguarda a próxima mensagem do autor
-    const value = await awaitText(guildId, interaction.user.id, "embed.text");
-    if (value === null) return; // expirou sem resposta
-
-    const limited = value.slice(0, LIMITS.embedText);
-    await store.updateConfig(guildId, { "block.text": limited });
-    const updated = await store.getConfig(guildId);
-
-    // Atualiza o painel de volta ao editor da embed
-    try {
-      await interaction.editReply({ components: ui.embedView(updated) });
-    } catch { /* mensagem pode ter expirado */ }
-    return;
-  }
-
-  // ---- embed > limpar texto ----
-  if (action === "embed:texto_clear") {
-    await store.updateConfig(guildId, { "block.text": "" });
-    const updated = await store.getConfig(guildId);
-    return show(interaction, ui.embedView(updated));
-  }
-
-  // ---- embed > cor (tela de seleção) ----
-  if (action === "embed:cor") {
-    const config = await store.getConfig(guildId);
-    return show(interaction, ui.embedCorView(config));
-  }
-
-  // ---- embed > imagem (instrução: enviar arquivo no chat) ----
-  if (action === "embed:imagem") {
-    // Aguarda o próximo anexo via mensagem
-    await interaction.deferUpdate();
-    // A captura de imagem exigiria um collector de messageCreate com attachment —
-    // por simplicidade reutilizamos o awaitText com instrução no painel.
-    // Para uma implementação completa, registre um collector de mensagem aqui.
-    await warn(interaction, "Envie a URL da imagem no chat. O bot vai salvar automaticamente.\n-# (funcionalidade de upload em desenvolvimento)");
-    return;
-  }
-
-  // ---- embed > preview ----
-  if (action === "embed:preview") {
-    await interaction.deferUpdate();
-    const config = await store.getConfig(guildId);
-    try {
-      const { buildEventMessage } = require("../utils/eventoMoedas/engine");
-      // buildEventMessage é privado; recriamos uma versão simplificada inline
-      const components = await _buildPreview(config, interaction.guild);
-      await interaction.followUp({ components, flags: V2 | EPHEMERAL });
-    } catch (e) {
-      await warn(interaction, "Não foi possível gerar a prévia.");
-    }
-    return;
-  }
-
-  // ---- ganhador ----
-  if (action === "ganhador") {
-    const config = await store.getConfig(guildId);
-    return show(interaction, ui.ganhadorView(config));
-  }
-
-  // ---- ganhador > texto ----
-  if (action === "ganhador:texto") {
-    const config = await store.getConfig(guildId);
-    await show(interaction, ui.ganhadorTextoView(config));
-
-    const value = await awaitText(guildId, interaction.user.id, "ganhador.text");
-    if (value === null) return;
-
-    const limited = value.slice(0, LIMITS.winText);
-    await store.updateConfig(guildId, { winText: limited });
-    const updated = await store.getConfig(guildId);
-    try {
-      await interaction.editReply({ components: ui.ganhadorView(updated) });
-    } catch { /* expirou */ }
-    return;
-  }
-
-  // ---- ganhador > limpar texto ----
-  if (action === "ganhador:texto_clear") {
-    await store.updateConfig(guildId, { winText: "" });
-    const updated = await store.getConfig(guildId);
-    return show(interaction, ui.ganhadorView(updated));
-  }
-
-  // ---- ganhador > cor ----
-  if (action === "ganhador:cor") {
-    const config = await store.getConfig(guildId);
-    return show(interaction, ui.ganhadorCorView(config));
-  }
-
-  // ---- ganhador > restaurar padrão ----
-  if (action === "ganhador:reset") {
-    await store.updateConfig(guildId, { winText: "", winColor: null });
-    const updated = await store.getConfig(guildId);
-    return show(interaction, ui.ganhadorView(updated));
-  }
-
-  // ---- comando (ler via chat) ----
-  if (action === "comando") {
-    const config = await store.getConfig(guildId);
-    await show(interaction, _comandoView(config));
-
-    const value = await awaitText(guildId, interaction.user.id, "command");
-    if (value === null) return;
-
-    // Sanitiza: sem prefixo, sem espaços, letras e números apenas
-    const cmd = value.trim().replace(/^n!/i, "").replace(/\s+/g, "").slice(0, LIMITS.command);
-    if (!cmd) return;
-
-    await store.updateConfig(guildId, { command: cmd });
-    const updated = await store.getConfig(guildId);
-    try {
-      await interaction.editReply({ components: ui.homeView(updated) });
-    } catch { /* expirou */ }
-    return;
   }
 }
 
-// ---- selects (customId: "em:<campo>_pick") ----
+// ---- editor das mensagens (estilo n!msg) ----
+
+async function handleEditorButton(interaction, rest) {
+  const [target, act] = rest.split(":");
+  const T = TARGETS[target];
+  if (!T) return;
+  const guildId = interaction.guild.id;
+  const config = await store.getConfig(guildId);
+  const block = store.getBlock(config, target);
+  const path = (key) => `${T.field}.${key}`;
+  const screen = (view, cfg) => show(interaction, ui.editorView(cfg, target, view));
+  const reload = () => store.getConfig(guildId);
+
+  switch (act) {
+    // navegação
+    case "home":
+    case "text":
+    case "media":
+    case "look":
+      return screen(act, config);
+
+    // texto
+    case "txt":
+      return interaction.showModal(modals.buildTextModal(target, block.text));
+    case "txtx":
+      await store.updateConfig(guildId, { [path("text")]: "" });
+      return screen("text", await reload());
+
+    // mídia
+    case "img":
+    case "thumb":
+      return interaction.showModal(modals.buildImageModal(target, act));
+    case "imgx":
+    case "thumbx": {
+      const key = act === "imgx" ? "image" : "thumb";
+      await msgStore.dropSources([block[key]]);
+      await store.updateConfig(guildId, { [path(key)]: null });
+      return screen("media", await reload());
+    }
+
+    // aparência
+    case "hex":
+      return interaction.showModal(modals.buildHexModal(target, block.color));
+    case "wide":
+      await store.updateConfig(guildId, { [path("wide")]: !block.wide });
+      return screen("look", await reload());
+
+    // prévia (só para quem clicou, sem marcar ninguém)
+    case "prev": {
+      let built;
+      try {
+        built =
+          target === "win"
+            ? await engine.buildWinMessage(config, {
+                mention: `<@${interaction.user.id}>`,
+                coins: Math.round((config.coinsMin + config.coinsMax) / 2),
+                guildName: interaction.guild.name,
+              })
+            : await engine.buildEventMessage(config, interaction.guild);
+      } catch (err) {
+        console.error("[EVENTO MOEDAS] Erro na prévia:", err);
+        return warn(interaction, "Não foi possível gerar a prévia.");
+      }
+      return interaction
+        .reply({ components: built.components, files: built.files, flags: V2 | EPHEMERAL, allowedMentions: { parse: [] } })
+        .catch(() => {});
+    }
+
+    // restaurar padrão (com confirmação)
+    case "reset":
+      return show(interaction, ui.editorReset(target));
+    case "reset_ok": {
+      await msgStore.dropSources([block.image, block.thumb]);
+      await store.updateConfig(guildId, { [T.field]: {} });
+      return screen("home", await reload());
+    }
+
+    default:
+      return;
+  }
+}
+
+// ---- selects (customId: "em:<campo>_pick" e "em:ed:<alvo>:<campo>_pick") ----
 
 async function handleEventoMoedasSelect(interaction) {
   if (!isStaff(interaction)) {
@@ -317,140 +235,181 @@ async function handleEventoMoedasSelect(interaction) {
 
   const id = interaction.customId;
   const guildId = interaction.guild.id;
+  const value = interaction.values[0];
 
-  // ---- canal_pick (ChannelSelectMenu) ----
-  if (id === "em:canal_pick") {
-    const channelId = interaction.values[0];
-    await store.updateConfig(guildId, { channelId });
-    const updated = await store.getConfig(guildId);
-    return show(interaction, ui.homeView(updated));
-  }
+  // ---- editor das mensagens ----
+  if (id.startsWith("em:ed:")) {
+    const [, , target, field] = id.split(":");
+    const T = TARGETS[target];
+    if (!T) return;
+    const screen = async (view) => show(interaction, ui.editorView(await store.getConfig(guildId), target, view));
+    const path = (key) => `${T.field}.${key}`;
 
-  // ---- intervalo_pick ----
-  if (id === "em:intervalo_pick") {
-    const ms = Number(interaction.values[0]);
-    await store.updateConfig(guildId, { intervalMs: ms });
-
-    // Reinicia o timer com o novo intervalo se ativo
-    const updated = await store.getConfig(guildId);
-    if (updated.enabled) {
-      engine.stopTimer(guildId);
-      engine.startTimer(interaction.client, guildId);
+    if (field === "part_pick") {
+      return ["home", "text", "media", "look"].includes(value) ? screen(value) : undefined;
     }
-    return show(interaction, ui.homeView(updated));
+    if (field === "layout_pick") {
+      if (!(value in msgStore.LAYOUTS)) return;
+      await store.updateConfig(guildId, { [path("layout")]: value });
+      return screen("look");
+    }
+    if (field === "color_pick") {
+      let color;
+      if (value === "default") color = null; // volta à cor padrão (verde no ganhador)
+      else if (value === "none") color = T.defaultColor ? "none" : null; // "none" = sem cor de propósito
+      else if (value in msgStore.COLORS) color = value;
+      else return;
+      await store.updateConfig(guildId, { [path("color")]: color });
+      return screen("look");
+    }
+    return;
   }
 
-  // ---- janela_pick ----
-  if (id === "em:janela_pick") {
-    const ms = Number(interaction.values[0]);
-    await store.updateConfig(guildId, { windowMs: ms });
-    const updated = await store.getConfig(guildId);
-    return show(interaction, ui.homeView(updated));
-  }
+  switch (id) {
+    case "em:canal_pick":
+      await store.updateConfig(guildId, { channelId: value });
+      return show(interaction, await homeOf(interaction));
 
-  // ---- recompensa_pick ----
-  if (id === "em:recompensa_pick") {
-    const [min, max] = interaction.values[0].split(":").map(Number);
-    await store.updateConfig(guildId, { coinsMin: min, coinsMax: max });
-    const updated = await store.getConfig(guildId);
-    return show(interaction, ui.homeView(updated));
-  }
+    case "em:intervalo_pick": {
+      await store.updateConfig(guildId, { intervalMs: Number(value) });
+      const updated = await store.getConfig(guildId);
+      // Reinicia o timer com o novo intervalo se o sistema estiver ativo
+      if (updated.enabled) {
+        engine.stopTimer(guildId);
+        engine.startTimer(interaction.client, guildId);
+      }
+      return show(interaction, await homeOf(interaction));
+    }
 
-  // ---- embed > cor_pick ----
-  if (id === "em:embed:cor_pick") {
-    const val = interaction.values[0];
-    await store.updateConfig(guildId, { "block.color": val === "none" ? null : val });
-    const updated = await store.getConfig(guildId);
-    return show(interaction, ui.embedView(updated));
-  }
+    case "em:janela_pick":
+      await store.updateConfig(guildId, { windowMs: Number(value) });
+      return show(interaction, await homeOf(interaction));
 
-  // ---- ganhador > cor_pick ----
-  if (id === "em:ganhador:cor_pick") {
-    const val = interaction.values[0];
-    await store.updateConfig(guildId, { winColor: val === "none" ? null : val });
-    const updated = await store.getConfig(guildId);
-    return show(interaction, ui.ganhadorView(updated));
+    case "em:recompensa_pick": {
+      const [min, max] = value.split(":").map(Number);
+      await store.updateConfig(guildId, { coinsMin: min, coinsMax: max });
+      return show(interaction, await homeOf(interaction));
+    }
+
+    default:
+      return;
   }
 }
 
-// ---- preview simplificado (inline para evitar import circular) ----
-async function _buildPreview(config, guild) {
-  const {
-    ContainerBuilder,
-    TextDisplayBuilder,
-    SeparatorBuilder,
-    SeparatorSpacingSize,
-    MessageFlags,
-  } = require("discord.js");
-  const { chunkText } = require("../utils/msgBuilder/render");
-  const { colorValue } = require("../utils/msgBuilder/store");
-  const { DEFAULT_EMBED_TEXT } = require("../utils/eventoMoedas/defaults");
+// ---- modais (customId: "em:modal:<ação>") ----
 
-  const prefix = guild.client._prefix ?? "n!";
-  const raw = (config.block?.text || DEFAULT_EMBED_TEXT)
-    .replace(/{comando}/g, `${prefix}${config.command}`)
-    .replace(/{janela}/g,  formatMs(config.windowMs))
-    .replace(/{servidor}/g, guild.name);
+// Valor escolhido num select dentro do modal (vazio se nada foi escolhido)
+function selectValues(interaction, id) {
+  try {
+    return interaction.fields.getStringSelectValues(id) ?? [];
+  } catch {
+    return [];
+  }
+}
 
-  const container = new ContainerBuilder();
-  const colorVal = colorValue(config.block?.color);
-  if (colorVal) container.setAccentColor(colorVal);
+// ID do emoji, emoji do servidor ou emoji padrão -> "<:nome:id>", "<a:nome:id>" ou o próprio unicode
+function resolveEmoji(interaction, raw) {
+  const value = String(raw ?? "").trim();
+  if (/^\d{17,20}$/.test(value)) {
+    const found = interaction.guild.emojis.cache.get(value) ?? interaction.client.emojis.cache.get(value);
+    if (!found) return { error: "Não achei nenhum emoji com esse ID no servidor. Confira o ID ou escolha um emoji na lista." };
+    return { value: `<${found.animated ? "a" : ""}:${found.name}:${found.id}>` };
+  }
+  const parsed = parseEmoji(value);
+  if (parsed.error || !parsed.value) return { error: "Emoji inválido. Digite o ID de um emoji do servidor, `<:nome:id>` ou um emoji padrão." };
+  if (typeof parsed.value === "string") return { value: parsed.value };
+  return { value: `<${parsed.value.animated ? "a" : ""}:${parsed.value.name}:${parsed.value.id}>` };
+}
 
-  const divSmall = () => new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small);
-  const divLarge = () => new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Large);
-
-  for (const chunk of chunkText(raw)) {
-    if (chunk.type === "text") container.addTextDisplayComponents(new TextDisplayBuilder().setContent(chunk.value));
-    else if (chunk.type === "sep") container.addSeparatorComponents(chunk.large ? divLarge() : divSmall());
+async function handleEventoMoedasModal(interaction) {
+  if (!isStaff(interaction)) {
+    return interaction.reply({
+      components: ui.noticeView("Sem permissão", "Só a equipe pode usar isso."),
+      flags: V2 | EPHEMERAL,
+    });
   }
 
-  return [container];
-}
+  const key = interaction.customId.slice("em:modal:".length);
+  const guildId = interaction.guild.id;
+  const field = (id) => interaction.fields.getTextInputValue(id).trim();
 
-function formatMs(ms) {
-  if (ms < 60_000) return `${Math.round(ms / 1000)}s`;
-  const m = Math.round(ms / 60_000);
-  if (m < 60) return `${m}min`;
-  return `${Math.round(m / 60)}h`;
-}
+  await interaction.deferUpdate(); // baixar arquivos pode demorar
 
-// ---- tela de captura do comando (painel inline) ----
-function _comandoView(config) {
-  const {
-    ContainerBuilder,
-    TextDisplayBuilder,
-    SeparatorBuilder,
-    SeparatorSpacingSize,
-    ActionRowBuilder,
-    ButtonBuilder,
-    ButtonStyle,
-  } = require("discord.js");
-  const divider = () => new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small);
-  const box = () => new ContainerBuilder();
-  const text = (c) => new TextDisplayBuilder().setContent(String(c).slice(0, 3800));
-  const btn = (id, label, style = ButtonStyle.Secondary) =>
-    new ButtonBuilder().setCustomId(id).setLabel(label).setStyle(style);
-  const row = (...cs) => new ActionRowBuilder().addComponents(...cs);
+  // ---- emoji de reação ----
+  if (key === "emoji") {
+    const typed = field("emoji");
+    const picked = selectValues(interaction, "server")[0];
+    if (!typed && !picked) return warn(interaction, "Digite o ID de um emoji ou escolha um emoji do servidor na lista.");
 
-  const head = box().addTextDisplayComponents(
-    text("### Comando do evento"),
-    text(
-      [
-        `Atual: \`n!${config.command}\``,
-        "",
-        "Digite o nome do comando no chat (sem o prefixo). Exemplo: `pegar`",
-        "-# Apenas letras e números; sem espaços.",
-      ].join("\n")
-    )
-  );
-  head.addSeparatorComponents(divider());
-  head.addActionRowComponents(row(btn("em:home", "Cancelar", ButtonStyle.Danger)));
-  return [head];
+    const result = resolveEmoji(interaction, typed || picked);
+    if (result.error) return warn(interaction, result.error);
+
+    await store.updateConfig(guildId, { reactionEmoji: result.value });
+    return show(interaction, await homeOf(interaction));
+  }
+
+  // ---- comando ----
+  if (key === "cmd") {
+    // Sem prefixo, sem espaços, só letras e números
+    const cmd = field("name").replace(/^n!/i, "").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase().slice(0, LIMITS.command);
+    if (!cmd) return warn(interaction, "Digite um nome de comando com letras ou números, sem espaços.");
+
+    await store.updateConfig(guildId, { command: cmd });
+    return show(interaction, await homeOf(interaction));
+  }
+
+  // ---- editor das mensagens: em:modal:ed:<alvo>:<ação> ----
+  if (key.startsWith("ed:")) {
+    const [, target, act] = key.split(":");
+    const T = TARGETS[target];
+    if (!T) return;
+    const config = await store.getConfig(guildId);
+    const block = store.getBlock(config, target);
+    const path = (name) => `${T.field}.${name}`;
+    const screen = async (view) => show(interaction, ui.editorView(await store.getConfig(guildId), target, view));
+
+    if (act === "text") {
+      const value = field("text").slice(0, T.maxText);
+      // Texto igual ao padrão = continua usando o padrão (sem copiar para o banco)
+      await store.updateConfig(guildId, { [path("text")]: value === T.defaultText.trim() ? "" : value });
+      return screen("text");
+    }
+
+    if (act === "img" || act === "thumb") {
+      const file = interaction.fields.getUploadedFiles("file", false)?.first();
+      const link = field("link");
+
+      let source;
+      if (file) {
+        const saved = await msgStore.saveImage({ guildId, userId: ASSET_OWNER, file });
+        if (saved.error) return warn(interaction, saved.error);
+        source = saved.source;
+      } else if (link) {
+        if (!LINK.test(link)) return warn(interaction, "Link inválido. Use um link que começa com http:// ou https://");
+        source = link;
+      } else {
+        return warn(interaction, "Envie uma imagem ou informe o link de uma imagem.");
+      }
+
+      const slot = act === "img" ? "image" : "thumb";
+      const old = block[slot];
+      await store.updateConfig(guildId, { [path(slot)]: source });
+      if (old && old !== source) await msgStore.dropSources([old]);
+      return screen("media");
+    }
+
+    if (act === "hex") {
+      const hex = msgStore.parseHex(field("hex"));
+      if (!hex) return warn(interaction, "Cor inválida. Use o formato #RRGGBB ou #RGB.");
+      await store.updateConfig(guildId, { [path("color")]: hex });
+      return screen("look");
+    }
+  }
 }
 
 module.exports = {
   openEventoMoedasPanel,
   handleEventoMoedasButton,
   handleEventoMoedasSelect,
-  handleTextCapture,
+  handleEventoMoedasModal,
 };

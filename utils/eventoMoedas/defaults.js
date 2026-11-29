@@ -68,8 +68,32 @@ const EMBED_VARIABLES = [
 
 const LIMITS = {
   command: 20,
-  winText: 1500,
+  winText: 3800,
   embedText: 3800,
+};
+
+// Os dois textos do sistema usam o mesmo editor (estilo n!msg). Cada um é um "bloco" salvo em um campo.
+const TARGETS = {
+  embed: {
+    field: "block",
+    title: "Mensagem do evento",
+    intro: "A mensagem que aparece no canal quando o evento começa.",
+    defaultText: DEFAULT_EMBED_TEXT,
+    variables: EMBED_VARIABLES,
+    maxText: LIMITS.embedText,
+    defaultColor: null,
+    sample: "evento",
+  },
+  win: {
+    field: "winBlock",
+    title: "Mensagem do ganhador",
+    intro: "A mensagem enviada quando o evento termina e alguém ganha.",
+    defaultText: DEFAULT_WIN_TEXT,
+    variables: WIN_VARIABLES,
+    maxText: LIMITS.winText,
+    defaultColor: "verde",
+    sample: "ganhador",
+  },
 };
 
 module.exports = {
@@ -77,5 +101,5 @@ module.exports = {
   INTERVAL_OPTIONS, WINDOW_OPTIONS, COINS_OPTIONS,
   DEFAULT_EMBED_TEXT, DEFAULT_WIN_TEXT,
   WIN_VARIABLES, EMBED_VARIABLES,
-  LIMITS,
+  LIMITS, TARGETS,
 };

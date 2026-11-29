@@ -18,6 +18,7 @@ const { handleInvitesConfigModal } = require("./convitesConfigHandlers");
 const { handleUnbanallModal } = require("./unbanallHandlers");
 const { handleBioPanelModal } = require("./bioPanelHandlers");
 const { handleTagPanelModal } = require("./tagPanelHandlers");
+const { handleEventoMoedasModal } = require("./eventoMoedasHandlers");
 
 const { handleCallHubConfigModal, handleCallPanelModal } = require("./callHubHandlers");
 
@@ -57,6 +58,11 @@ async function handleModal(interaction) {
   // Cargos por tag (texto, mídia, botões e respostas)
   if (customId.startsWith("tp_modal:")) {
     return handleTagPanelModal(interaction);
+  }
+
+  // Evento de Moedas (emoji, comando, texto, imagem e cor das mensagens)
+  if (customId.startsWith("em:modal:")) {
+    return handleEventoMoedasModal(interaction);
   }
 
   // Criador de mensagens (comando mensagem)

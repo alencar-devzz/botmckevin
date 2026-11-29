@@ -255,7 +255,7 @@ async function handleSelect(interaction) {
   }
 
   // Evento de Moedas (selects com prefixo "em:")
-  if (customId.startsWith("em:") && customId.endsWith("_pick")) {
+  if (customId.startsWith("em:")) {
     return handleEventoMoedasSelect(interaction);
   }
 

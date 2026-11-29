@@ -1,18 +1,9 @@
-const {
-  ContainerBuilder,
-  TextDisplayBuilder,
-  SeparatorBuilder,
-  SeparatorSpacingSize,
-  MediaGalleryBuilder,
-  MediaGalleryItemBuilder,
-  MessageFlags,
-} = require("discord.js");
-const { getConfig, updateConfig, clearActive, addParticipant } = require("./store");
-const { parseEmoji } = require("../msgBuilder/render");
-const { chunkText } = require("../msgBuilder/render");
-const { colorValue, isStored } = require("../msgBuilder/store");
+const { MessageFlags } = require("discord.js");
+const { getConfig, getBlock, updateConfig, clearActive, addParticipant } = require("./store");
+const { renderDraft } = require("../msgBuilder/render");
+const { newBlock, LIMITS } = require("../msgBuilder/store");
+const { getPrefix, DEFAULT_PREFIX } = require("../getPrefix");
 const { DEFAULT_EMBED_TEXT, DEFAULT_WIN_TEXT } = require("./defaults");
-const MessageAsset = require("../../database/models/MessageAsset");
 
 // ---- timers ----
 // Um timer por guildId: agenda o próximo evento.
@@ -22,14 +13,6 @@ const windows  = new Map(); // guildId → NodeJS.Timeout (window close timer)
 // ---- helpers ----
 
 const V2 = MessageFlags.IsComponentsV2;
-
-const text = (content) =>
-  new TextDisplayBuilder().setContent(String(content).slice(0, 3800));
-
-const divider = (large = false) =>
-  new SeparatorBuilder().setSpacing(
-    large ? SeparatorSpacingSize.Large : SeparatorSpacingSize.Small
-  );
 
 function formatMs(ms) {
   if (ms < 60_000) return `${Math.round(ms / 1000)} segundos`;
@@ -41,93 +24,58 @@ function randomInt(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
-/** Resolve variáveis do texto da embed. */
-function resolveEmbedText(raw, { command, windowMs, guildName }) {
-  return String(raw || DEFAULT_EMBED_TEXT)
-    .replace(/{comando}/g, command)
-    .replace(/{janela}/g,  formatMs(windowMs))
-    .replace(/{servidor}/g, guildName);
+async function prefixOf(guildId) {
+  try {
+    return (await getPrefix(guildId)) || DEFAULT_PREFIX;
+  } catch {
+    return DEFAULT_PREFIX;
+  }
 }
 
-/** Resolve variáveis do texto de ganhador. */
-function resolveWinText(raw, { mention, coins, guildName }) {
-  return String(raw || DEFAULT_WIN_TEXT)
-    .replace(/{ganhador}/g, mention)
-    .replace(/{moedas}/g,   String(coins))
-    .replace(/{servidor}/g, guildName);
+// Troca {variavel} pelo valor (variáveis desconhecidas ficam como estão)
+const fill = (raw, vars) => String(raw).replace(/\{(\w+)\}/g, (m, key) => (key in vars ? String(vars[key]) : m));
+
+/**
+ * Monta a mensagem (Components V2) de um bloco do editor, com o mesmo renderizador do n!msg.
+ * Se o bloco configurado não gerar nada (ex.: formato "Só imagem" sem imagem), usa o visual padrão.
+ */
+async function renderBlock(block, { defaultText, defaultColor = null, vars }) {
+  const make = (fallback) => {
+    const b = { ...newBlock(), ...(block ?? {}), buttons: [] };
+    if (fallback) Object.assign(b, { layout: "box", image: null, thumb: null, text: "" });
+    b.text = fill(String(b.text ?? "").trim() ? b.text : defaultText, vars);
+    if (b.color === "none") b.color = null;
+    else if (!b.color) b.color = defaultColor;
+    return { blocks: [b], audio: { source: null, name: null } };
+  };
+
+  let report = await renderDraft(make(false), { withData: true });
+  if (!report.components.length || report.count > LIMITS.components) {
+    report = await renderDraft(make(true), { withData: true });
+  }
+  return { components: report.components, files: report.files };
 }
 
-/** Monta a mensagem Components V2 do evento a partir do bloco configurado. */
+/** Mensagem do evento (embed periódica). Devolve { components, files }. */
 async function buildEventMessage(config, guild) {
-  const prefix = guild.client._prefix ?? "n!"; // pega o prefixo em tempo real se disponível
-  const rawText = resolveEmbedText(config.block?.text || DEFAULT_EMBED_TEXT, {
-    command:  `${prefix}${config.command}`,
-    windowMs: config.windowMs,
-    guildName: guild.name,
+  const prefix = await prefixOf(guild.id);
+  return renderBlock(getBlock(config, "embed"), {
+    defaultText: DEFAULT_EMBED_TEXT,
+    vars: {
+      comando: `${prefix}${config.command}`,
+      janela: formatMs(config.windowMs),
+      servidor: guild.name,
+    },
   });
-
-  const container = new ContainerBuilder();
-
-  // Cor da barra lateral
-  const colorVal = colorValue(config.block?.color);
-  if (colorVal) container.setAccentColor(colorVal);
-
-  // Texto com marcadores de separador
-  const chunks = chunkText(rawText, { image: Boolean(config.block?.image) });
-
-  let imagePlaced = false;
-  for (const chunk of chunks) {
-    if (chunk.type === "text") {
-      container.addTextDisplayComponents(text(chunk.value));
-    } else if (chunk.type === "sep") {
-      container.addSeparatorComponents(divider(chunk.large));
-    } else if (chunk.type === "image" && config.block?.image && !imagePlaced) {
-      imagePlaced = true;
-      let url = config.block.image;
-      if (isStored(url)) {
-        const asset = await MessageAsset.findById(url.replace("db:", "")).lean();
-        url = asset?.url ?? null;
-      }
-      if (url) {
-        container.addMediaGalleryComponents(
-          new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(url))
-        );
-      }
-    }
-  }
-
-  // Imagem no final se não havia marcador [imagem]
-  if (config.block?.image && !imagePlaced) {
-    let url = config.block.image;
-    if (isStored(url)) {
-      const asset = await MessageAsset.findById(url.replace("db:", "")).lean();
-      url = asset?.url ?? null;
-    }
-    if (url) {
-      container.addMediaGalleryComponents(
-        new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(url))
-      );
-    }
-  }
-
-  return [container];
 }
 
-/** Monta a mensagem V2 do anúncio do ganhador. */
-function buildWinMessage(config, { mention, coins, guildName }) {
-  const rawText = resolveWinText(config.winText, { mention, coins, guildName });
-  const container = new ContainerBuilder();
-
-  const colorVal = colorValue(config.winColor ?? "verde");
-  if (colorVal) container.setAccentColor(colorVal);
-
-  const chunks = chunkText(rawText);
-  for (const chunk of chunks) {
-    if (chunk.type === "text") container.addTextDisplayComponents(text(chunk.value));
-    else if (chunk.type === "sep") container.addSeparatorComponents(divider(chunk.large));
-  }
-
-  return [container];
+/** Mensagem do ganhador. Devolve { components, files }. */
+async function buildWinMessage(config, { mention, coins, guildName }) {
+  return renderBlock(getBlock(config, "win"), {
+    defaultText: DEFAULT_WIN_TEXT,
+    defaultColor: "verde",
+    vars: { ganhador: mention, moedas: coins, servidor: guildName },
+  });
 }
 
 // ---- lógica principal ----
@@ -154,8 +102,8 @@ async function fireEvent(client, guildId) {
   // Envia a embed
   let sent;
   try {
-    const components = await buildEventMessage(config, guild);
-    sent = await channel.send({ components, flags: V2 });
+    const { components, files } = await buildEventMessage(config, guild);
+    sent = await channel.send({ components, files, flags: V2, allowedMentions: { parse: [] } });
   } catch {
     return;
   }
@@ -199,9 +147,9 @@ async function closeEvent(client, guildId, eventMessage) {
 
   // TODO: creditar moedas no sistema de economia (WalletService.add(guildId, winnerId, coins))
 
-  const components = buildWinMessage(config, { mention, coins, guildName: guild.name });
   try {
-    await channel.send({ components, flags: V2 });
+    const { components, files } = await buildWinMessage(config, { mention, coins, guildName: guild.name });
+    await channel.send({ components, files, flags: V2, allowedMentions: { users: [winnerId] } });
   } catch { /* canal pode ter sido deletado */ }
 }
 
@@ -244,15 +192,15 @@ async function handleMessage(message) {
   if (!config.enabled || !config.activeMessageId) return;
   if (message.channelId !== (config.activeChannelId || config.channelId)) return;
 
-  // Detecta o prefixo em tempo de execução
-  const prefix = message.client._prefix ?? "n!";
+  // Prefixo do servidor (pode ter sido trocado em Aparência)
+  const prefix = await prefixOf(guildId);
   const trigger = `${prefix}${config.command}`.toLowerCase();
   if (message.content.trim().toLowerCase() !== trigger) return;
 
   // Reage com o emoji configurado
+  // O discord.js entende tanto o emoji unicode quanto o formato <:nome:id> / <a:nome:id>
   try {
-    const emoji = parseEmoji(config.reactionEmoji);
-    await message.react(emoji.value ?? config.reactionEmoji);
+    await message.react(config.reactionEmoji || "🪙");
   } catch { /* emoji inválido ou sem permissão */ }
 
   // Registra participação
@@ -276,4 +224,4 @@ async function initAll(client) {
   }
 }
 
-module.exports = { startTimer, stopTimer, handleMessage, initAll, fireEvent };
+module.exports = { startTimer, stopTimer, handleMessage, initAll, fireEvent, buildEventMessage, buildWinMessage };

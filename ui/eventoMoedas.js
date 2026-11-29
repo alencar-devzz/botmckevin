@@ -3,7 +3,6 @@ const {
   TextDisplayBuilder,
   SeparatorBuilder,
   SeparatorSpacingSize,
-  SectionBuilder,
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
@@ -12,382 +11,392 @@ const {
   ChannelType,
 } = require("discord.js");
 const D = require("../utils/eventoMoedas/defaults");
-const { COLORS, colorLabel } = require("../utils/msgBuilder/store");
+const { getBlock } = require("../utils/eventoMoedas/store");
+const { LAYOUTS, COLORS, colorLabel, isStored } = require("../utils/msgBuilder/store");
+const { textLength } = require("../utils/msgBuilder/render");
+const { addBackButton } = require("./backButton");
 
-// ---- helpers visuais (mesmo padrão do Anti-Raid / Criador de mensagens) ----
-const text   = (c) => new TextDisplayBuilder().setContent(String(c).slice(0, 3800));
-const clip   = (v, n) => { const s = String(v ?? ""); return s.length > n ? `${s.slice(0, n - 1)}…` : s; };
-const divider= () => new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small);
-const btn    = (id, label, style = ButtonStyle.Secondary, disabled = false) =>
+// Painéis do menu: Comunidade e interação → Evento de Moedas
+// Mesmo visual dos outros sistemas do /menu (título com caminho, ajustes em caixas, Voltar fora da caixa).
+// IDs: "em:<ação>". O editor das mensagens (estilo n!msg) usa "em:ed:<alvo>:<ação>", alvo = embed | win.
+
+const text = (c) => new TextDisplayBuilder().setContent(String(c).slice(0, 3800));
+const clip = (v, n) => { const s = String(v ?? ""); return s.length > n ? `${s.slice(0, n - 1)}…` : s; };
+const btn = (id, label, style = ButtonStyle.Secondary, disabled = false) =>
   new ButtonBuilder().setCustomId(id).setLabel(clip(label, 80)).setStyle(style).setDisabled(disabled);
-const row    = (...cs) => new ActionRowBuilder().addComponents(...cs);
-const box    = () => new ContainerBuilder();
-const tag    = (on) => (on ? "`Ligado`" : "`Desligado`");
-const code   = (v) => `\`${String(v ?? "—").replaceAll("`", "'")}\``;
+const row = (...cs) => new ActionRowBuilder().addComponents(...cs);
+const box = () => new ContainerBuilder();
+const divider = () => new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small);
+const code = (v) => `\`${String(v ?? "—").replaceAll("`", "'")}\``;
+const num = (n) => Number(n).toLocaleString("pt-BR");
+const yesNo = (v) => (v ? "sim" : "não");
 
 function formatMs(ms) {
   if (ms < 60_000) return `${Math.round(ms / 1000)}s`;
   const m = Math.round(ms / 60_000);
   if (m < 60) return `${m}min`;
-  const h = Math.round(m / 60);
-  return `${h}h`;
+  return `${Math.round(m / 60)}h`;
 }
 
-// ---- tela principal ----
+// Cabeçalho + uma caixa com os componentes e o Voltar (usado pelas telas simples de escolha)
+function simplePage(title, description, build, back = "em:home") {
+  const header = box().addTextDisplayComponents(text(`### ${title}`), text(`-# ${description}`));
+  const body = box();
+  build(body);
+  addBackButton(body, back);
+  return [header, body];
+}
 
-function homeView(config) {
-  const isOn = config.enabled;
+// ---------- tela principal ----------
 
-  const head = box().addTextDisplayComponents(
-    text("## 🪙 Evento de Moedas"),
+function homeView(config, guild, prefix = "n!") {
+  const on = Boolean(config.enabled);
+  const channel = config.channelId && guild?.channels?.cache?.has(config.channelId) ? `<#${config.channelId}>` : "`Não definido`";
+
+  const header = box().addTextDisplayComponents(
+    text("### Evento de Moedas"),
+    text("-# De tempos em tempos o bot solta um saco de moedas no canal. Quem digitar o comando durante a janela entra no sorteio e o bot anuncia o ganhador."),
+    text(`-# Sistema: **${on ? "ativado" : "desativado"}**`)
+  );
+
+  const status = box().addTextDisplayComponents(
+    text("**Situação atual**"),
     text(
       [
-        `-# Drops automáticos de moedas no servidor.`,
-        "",
-        `**Estado**  ${tag(isOn)}`,
-        `**Canal**   ${config.channelId ? `<#${config.channelId}>` : code("não definido")}`,
-        `**Comando** ${code("n!" + config.command)}`,
-        `**Intervalo** ${code(formatMs(config.intervalMs))}`,
-        `**Janela**  ${code(formatMs(config.windowMs))}`,
-        `**Moedas**  ${code(`${config.coinsMin} – ${config.coinsMax}`)}`,
-        `**Emoji**   ${config.reactionEmoji || code("🪙")}`,
-      ].join("\n")
+        `**Canal do evento:** ${channel}`,
+        `**Comando para participar:** ${code(prefix + config.command)} · **Emoji de reação:** ${config.reactionEmoji || "🪙"}`,
+        `**Intervalo entre eventos:** ${code(formatMs(config.intervalMs))} · **Janela para participar:** ${code(formatMs(config.windowMs))}`,
+        `**Recompensa sorteada:** ${code(`${num(config.coinsMin)} – ${num(config.coinsMax)} moedas`)}`,
+        `**Mensagem do evento:** ${getBlock(config, "embed").text.trim() ? "`personalizada`" : "`padrão`"} · **Mensagem do ganhador:** ${getBlock(config, "win").text.trim() ? "`personalizada`" : "`padrão`"}`,
+        on && !channel.startsWith("<#") ? "-# O sistema está ativado, mas sem canal definido nenhum evento é enviado." : "",
+        !on ? "-# O sistema está desativado: nenhum evento será enviado até você ativar." : "",
+      ]
+        .filter(Boolean)
+        .join("\n")
     )
   );
-  head.addSeparatorComponents(divider());
-  head.addActionRowComponents(
-    row(
-      btn(
-        "em:toggle",
-        isOn ? "Desligar" : "Ligar",
-        isOn ? ButtonStyle.Danger : ButtonStyle.Success
+
+  const controls = box()
+    .addTextDisplayComponents(text("**Ajustes rápidos**"))
+    .addActionRowComponents(
+      row(
+        btn("em:toggle", on ? "Desativar" : "Ativar", on ? ButtonStyle.Danger : ButtonStyle.Success),
+        btn("em:canal", "Canal"),
+        btn("em:comando", "Comando"),
+        btn("em:emoji", "Emoji de reação")
       ),
-      btn("em:canal",    "Canal"),
-      btn("em:comando",  "Comando"),
-      btn("em:emoji",    "Emoji de reação")
-    ),
-    row(
-      btn("em:recompensa", "Recompensa"),
-      btn("em:intervalo",  "Intervalo"),
-      btn("em:janela",     "Janela"),
-      btn("em:embed",      "Mensagem do evento", ButtonStyle.Primary)
-    ),
-    row(
-      btn("em:ganhador", "Mensagem do ganhador")
+      row(btn("em:recompensa", "Recompensa"), btn("em:intervalo", "Intervalo"), btn("em:janela", "Janela"))
     )
-  );
+    .addSeparatorComponents(divider())
+    .addActionRowComponents(
+      row(btn("em:ed:embed:home", "Mensagem do evento", ButtonStyle.Primary), btn("em:ed:win:home", "Mensagem do ganhador", ButtonStyle.Primary))
+    );
+  addBackButton(controls, "back_comunidade");
 
-  return [head];
+  return [header, status, controls];
 }
 
-// ---- seleção de emoji de reação ----
+// ---------- emoji de reação ----------
 
-function emojiView(config) {
-  const head = box().addTextDisplayComponents(
-    text("### Emoji de reação"),
-    text(
-      [
-        `Atual: ${config.reactionEmoji || "🪙"}`,
-        "",
-        "Digite o emoji no chat para salvar. Pode ser:",
-        "-# • Um emoji unicode  →  🪙  💰  🎉",
-        "-# • Um emoji personalizado do servidor  →  `<:nome:id>`",
-        "",
-        "-# O bot vai reagir com esse emoji em cada mensagem dos participantes.",
-      ].join("\n")
-    )
-  );
-  head.addSeparatorComponents(divider());
-  head.addActionRowComponents(
-    row(btn("em:emoji:reset", "Restaurar padrão (🪙)", ButtonStyle.Danger))
-  );
-  head.addSeparatorComponents(divider());
-  head.addActionRowComponents(row(btn("em:home", "Voltar")));
-  return [head];
+function emojiView(config, { page = 0, total = 0 } = {}) {
+  const pages = Math.max(1, Math.ceil(total / 25));
+  const paging = total > 25;
+
+  return simplePage("Emoji de reação", "O emoji que o bot usa para reagir à mensagem de cada pessoa que participa do evento.", (body) => {
+    body.addTextDisplayComponents(
+      text(
+        [
+          `**Atual:** ${config.reactionEmoji || "🪙"}`,
+          "-# Em Escolher emoji você digita o ID do emoji ou seleciona um emoji do servidor na lista.",
+          paging
+            ? `-# O seletor mostra 25 emojis por vez (lista ${page + 1} de ${pages}, ${total} emojis no servidor). Troque de lista nos botões abaixo.`
+            : "",
+        ]
+          .filter(Boolean)
+          .join("\n")
+      )
+    );
+    body.addActionRowComponents(row(btn("em:emoji:pick", "Escolher emoji", ButtonStyle.Primary), btn("em:emoji:reset", "Restaurar padrão (🪙)", ButtonStyle.Danger)));
+    if (paging) {
+      body.addActionRowComponents(
+        row(btn("em:emoji:pg:prev", "Lista anterior", ButtonStyle.Secondary, page <= 0), btn("em:emoji:pg:next", "Próxima lista", ButtonStyle.Secondary, page >= pages - 1))
+      );
+    }
+  });
 }
 
-// ---- seleção de canal ----
+// ---------- comando ----------
 
-function canalView(config) {
-  const head = box().addTextDisplayComponents(
-    text("### Canal do evento"),
-    text("Escolha o canal onde a embed de moedas será enviada periodicamente.")
-  );
-  head.addSeparatorComponents(divider());
-  head.addActionRowComponents(
-    row(
-      new ChannelSelectMenuBuilder()
-        .setCustomId("em:canal_pick")
-        .setPlaceholder("Escolha um canal de texto")
-        .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
-    )
-  );
-  head.addSeparatorComponents(divider());
-  head.addActionRowComponents(row(btn("em:home", "Voltar")));
-
-  return [head];
+function comandoView(config, prefix = "n!") {
+  return simplePage("Comando do evento", "A palavra que as pessoas digitam no canal para participar do sorteio.", (body) => {
+    body.addTextDisplayComponents(
+      text(`**Atual:** ${code(prefix + config.command)}\n-# Em Editar comando você digita só o nome, sem o prefixo (letras e números, sem espaços).`)
+    );
+    body.addActionRowComponents(row(btn("em:comando:edit", "Editar comando", ButtonStyle.Primary)));
+  });
 }
 
-// ---- seleção de intervalo ----
+// ---------- seleção de canal ----------
+
+function canalView(config, guild) {
+  return simplePage("Canal do evento", "Onde a mensagem do evento é enviada a cada intervalo.", (body) => {
+    const picker = new ChannelSelectMenuBuilder()
+      .setCustomId("em:canal_pick")
+      .setPlaceholder("Escolha um canal de texto")
+      .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
+      .setMinValues(1)
+      .setMaxValues(1);
+    if (config.channelId && guild?.channels?.cache?.has(config.channelId)) picker.setDefaultChannels(config.channelId);
+    body.addTextDisplayComponents(text(`**Canal atual:** ${config.channelId && guild?.channels?.cache?.has(config.channelId) ? `<#${config.channelId}>` : "`Não definido`"}`));
+    body.addActionRowComponents(row(picker));
+  });
+}
+
+// ---------- intervalo ----------
 
 function intervaloView(config) {
-  const head = box().addTextDisplayComponents(
-    text("### Intervalo entre eventos"),
-    text(`Atual: ${code(formatMs(config.intervalMs))}`)
-  );
-  head.addSeparatorComponents(divider());
-  head.addActionRowComponents(
-    row(
-      new StringSelectMenuBuilder()
-        .setCustomId("em:intervalo_pick")
-        .setPlaceholder("Escolha o intervalo")
-        .addOptions(
-          D.INTERVAL_OPTIONS.map((o) => ({
-            label: o.label,
-            value: String(o.ms),
-            default: o.ms === config.intervalMs,
-          }))
-        )
-    )
-  );
-  head.addSeparatorComponents(divider());
-  head.addActionRowComponents(row(btn("em:home", "Voltar")));
-  return [head];
+  return simplePage("Intervalo entre eventos", "De quanto em quanto tempo um novo evento é enviado.", (body) => {
+    body.addTextDisplayComponents(text(`**Atual:** ${code(formatMs(config.intervalMs))}`));
+    body.addActionRowComponents(
+      row(
+        new StringSelectMenuBuilder()
+          .setCustomId("em:intervalo_pick")
+          .setPlaceholder("Escolha o intervalo")
+          .addOptions(D.INTERVAL_OPTIONS.map((o) => ({ label: o.label, value: String(o.ms), default: o.ms === config.intervalMs })))
+      )
+    );
+  });
 }
 
-// ---- seleção de janela ----
+// ---------- janela ----------
 
 function janelaView(config) {
-  const head = box().addTextDisplayComponents(
-    text("### Janela de participação"),
-    text(
-      [
-        `Quanto tempo o evento fica aberto para receber o comando.`,
-        `Atual: ${code(formatMs(config.windowMs))}`,
-      ].join("\n")
-    )
-  );
-  head.addSeparatorComponents(divider());
-  head.addActionRowComponents(
-    row(
-      new StringSelectMenuBuilder()
-        .setCustomId("em:janela_pick")
-        .setPlaceholder("Escolha a janela")
-        .addOptions(
-          D.WINDOW_OPTIONS.map((o) => ({
-            label: o.label,
-            value: String(o.ms),
-            default: o.ms === config.windowMs,
-          }))
-        )
-    )
-  );
-  head.addSeparatorComponents(divider());
-  head.addActionRowComponents(row(btn("em:home", "Voltar")));
-  return [head];
+  return simplePage("Janela de participação", "Por quanto tempo o evento fica aberto para receber o comando.", (body) => {
+    body.addTextDisplayComponents(text(`**Atual:** ${code(formatMs(config.windowMs))}`));
+    body.addActionRowComponents(
+      row(
+        new StringSelectMenuBuilder()
+          .setCustomId("em:janela_pick")
+          .setPlaceholder("Escolha a janela")
+          .addOptions(D.WINDOW_OPTIONS.map((o) => ({ label: o.label, value: String(o.ms), default: o.ms === config.windowMs })))
+      )
+    );
+  });
 }
 
-// ---- seleção de recompensa ----
+// ---------- recompensa ----------
 
 function recompensaView(config) {
-  const head = box().addTextDisplayComponents(
-    text("### Recompensa"),
-    text(
-      [
-        "Escolha o intervalo de moedas sorteado a cada evento.",
-        `Atual: ${code(`${config.coinsMin} – ${config.coinsMax} moedas`)}`,
-      ].join("\n")
-    )
-  );
-  head.addSeparatorComponents(divider());
-  head.addActionRowComponents(
-    row(
-      new StringSelectMenuBuilder()
-        .setCustomId("em:recompensa_pick")
-        .setPlaceholder("Escolha a faixa de moedas")
-        .addOptions(
-          D.COINS_OPTIONS.map((o) => ({
-            label: o.label,
-            value: `${o.min}:${o.max}`,
-            default: o.min === config.coinsMin && o.max === config.coinsMax,
-          }))
-        )
-    )
-  );
-  head.addSeparatorComponents(divider());
-  head.addActionRowComponents(row(btn("em:home", "Voltar")));
-  return [head];
+  return simplePage("Recompensa", "A faixa de moedas sorteada a cada evento.", (body) => {
+    body.addTextDisplayComponents(text(`**Atual:** ${code(`${num(config.coinsMin)} – ${num(config.coinsMax)} moedas`)}`));
+    body.addActionRowComponents(
+      row(
+        new StringSelectMenuBuilder()
+          .setCustomId("em:recompensa_pick")
+          .setPlaceholder("Escolha a faixa de moedas")
+          .addOptions(
+            D.COINS_OPTIONS.map((o) => ({
+              label: o.label,
+              value: `${o.min}:${o.max}`,
+              default: o.min === config.coinsMin && o.max === config.coinsMax,
+            }))
+          )
+      )
+    );
+  });
 }
 
-// ---- editor de embed (estilo n!msg) ----
+// ======================= editor das mensagens (estilo n!msg) =======================
 //
-// Áreas: texto, cor, imagem e preview.
-// IDs: "em:embed:<ação>"
+// Alvos: "embed" (mensagem do evento) e "win" (mensagem do ganhador). Telas: home, text, media, look.
 
-function embedView(config) {
-  const b = config.block ?? {};
+const sourceTag = (source) => (!source ? "`vazia`" : isStored(source) ? "`arquivo enviado`" : "`link`");
 
-  const head = box().addTextDisplayComponents(
-    text("### Mensagem do evento"),
-    text(
-      [
-        "Monte a embed que aparece no canal quando o evento começa.",
-        "",
-        `**Texto**  ${b.text ? `${String(b.text).length} caracteres` : code("vazio")}`,
-        `**Cor**    ${b.color ? code(b.color) : code("padrão")}`,
-        `**Imagem** ${b.image ? code("definida") : code("nenhuma")}`,
-        "",
-        `-# Variáveis disponíveis: ${D.EMBED_VARIABLES.map(([v]) => `\`${v}\``).join("  ")}`,
-      ].join("\n")
-    )
-  );
-  head.addSeparatorComponents(divider());
-  head.addActionRowComponents(
-    row(
-      btn("em:embed:texto",   "Editar texto",  ButtonStyle.Primary),
-      btn("em:embed:cor",     "Cor"),
-      btn("em:embed:imagem",  "Imagem"),
-      btn("em:embed:preview", "Prévia")
-    )
-  );
-  head.addSeparatorComponents(divider());
-  head.addActionRowComponents(row(btn("em:home", "Voltar")));
-  return [head];
-}
+const quote = (value, max = 600) =>
+  (value.length > max ? `${value.slice(0, max)}...` : value)
+    .split("\n")
+    .map((line) => `> ${line}`)
+    .join("\n");
 
-// ---- seleção de cor da embed ----
+const PARTS = {
+  home: ["Resumo", "Situação da mensagem"],
+  text: ["Texto", "Conteúdo, separadores e variáveis"],
+  media: ["Mídia", "Imagem principal e miniatura"],
+  look: ["Aparência", "Formato, cor e espaçamento"],
+};
 
-function embedCorView(config) {
-  const head = box().addTextDisplayComponents(
-    text("### Cor da barra lateral"),
-    text(`Atual: ${code(config.block?.color ?? "padrão")}`)
-  );
-  head.addSeparatorComponents(divider());
-  head.addActionRowComponents(
+const varLine = (T) => T.variables.map(([v, d]) => `\`${v}\`  ${d}`);
+const colorText = (T, b) => (!b.color && T.defaultColor ? `padrão (${colorLabel(T.defaultColor).toLowerCase()})` : colorLabel(b.color));
+
+// Cabeçalho do editor: título, frase curta e seletor da parte (como no n!msg)
+function editorHeader(T, target, current) {
+  const header = box().addTextDisplayComponents(text(`### ${T.title}`), text(`-# ${T.intro}`));
+  header.addSeparatorComponents(divider());
+  header.addActionRowComponents(
     row(
       new StringSelectMenuBuilder()
-        .setCustomId("em:embed:cor_pick")
-        .setPlaceholder("Escolha uma cor")
-        .addOptions([
-          { label: "Padrão (sem cor)", value: "none", default: !config.block?.color },
-          ...Object.entries(COLORS).map(([key, c]) => ({
-            label: c.label,
-            value: key,
-            default: config.block?.color === key,
-          })),
-        ])
+        .setCustomId(`em:ed:${target}:part_pick`)
+        .setPlaceholder("Escolha o que editar")
+        .addOptions(Object.entries(PARTS).map(([value, [label, description]]) => ({ label, description, value, default: value === current })))
     )
   );
-  head.addSeparatorComponents(divider());
-  head.addActionRowComponents(row(btn("em:embed", "Voltar")));
-  return [head];
+  return header;
 }
 
-// ---- editor de texto da embed (instrução — texto entra por mensagem normal) ----
+// Última caixa de cada tela: prévia e Voltar
+function editorFooter(target, back) {
+  const footer = box().addActionRowComponents(row(btn(`em:ed:${target}:prev`, "Ver prévia")));
+  addBackButton(footer, back);
+  return footer;
+}
 
-function embedTextoView(config) {
-  const head = box().addTextDisplayComponents(
-    text("### Texto da embed do evento"),
+function editorHome(config, target) {
+  const T = D.TARGETS[target];
+  const b = getBlock(config, target);
+  const len = textLength(b.text);
+
+  const resumo = box().addTextDisplayComponents(
     text(
       [
-        "Digite o texto no chat e o bot o salva automaticamente.",
-        "Use markdown do Discord, `[separador]` para linhas finas e `[separador_largo]` para espaços maiores.",
+        "### Resumo",
+        `**Texto**  ${len ? `\`${num(len)} caracteres\`` : "`padrão`"}`,
+        `**Formato**  \`${LAYOUTS[b.layout]?.label ?? "Caixa"}\`  ·  **Cor**  \`${colorText(T, b)}\``,
+        `**Imagem**  ${sourceTag(b.image)}  ·  **Miniatura**  ${sourceTag(b.thumb)}`,
+        `**Espaçamento amplo**  \`${yesNo(b.wide)}\``,
         "",
-        "**Variáveis disponíveis**",
-        ...D.EMBED_VARIABLES.map(([v, d]) => `-# \`${v}\`  ${d}`),
+        `-# Variáveis: ${T.variables.map(([v]) => `\`${v}\``).join("  ")}`,
       ].join("\n")
     )
   );
-  head.addSeparatorComponents(divider());
-  // Área de texto inline (o handler aguarda a próxima mensagem do autor no canal efêmero)
-  head.addActionRowComponents(
-    row(btn("em:embed:texto_clear", "Limpar texto", ButtonStyle.Danger))
+
+  const acoes = box().addActionRowComponents(
+    row(btn(`em:ed:${target}:prev`, "Ver prévia", ButtonStyle.Primary), btn(`em:ed:${target}:reset`, "Restaurar padrão", ButtonStyle.Danger))
   );
-  head.addSeparatorComponents(divider());
-  head.addActionRowComponents(row(btn("em:embed", "Voltar")));
-  return [head];
+  addBackButton(acoes, "em:home");
+
+  return [editorHeader(T, target, "home"), resumo, acoes];
 }
 
-// ---- editor da mensagem de ganhador ----
+function editorText(config, target) {
+  const T = D.TARGETS[target];
+  const b = getBlock(config, target);
+  const empty = !b.text.trim();
 
-function ganhadorView(config) {
-  const head = box().addTextDisplayComponents(
-    text("### Mensagem do ganhador"),
+  const atual = box()
+    .addTextDisplayComponents(
+      text(
+        [
+          "### Texto atual",
+          quote(empty ? T.defaultText : b.text),
+          empty ? "-# Nenhum texto personalizado: este é o texto padrão." : `-# ${num(b.text.length)} de ${num(T.maxText)} caracteres.`,
+        ].join("\n")
+      )
+    )
+    .addActionRowComponents(
+      row(btn(`em:ed:${target}:txt`, "Editar texto", ButtonStyle.Primary), btn(`em:ed:${target}:txtx`, "Voltar ao texto padrão", ButtonStyle.Danger, empty))
+    );
+
+  const marcadores = box().addTextDisplayComponents(
     text(
       [
-        "Texto enviado no canal quando o evento termina e um ganhador é sorteado.",
+        "### Marcadores e variáveis",
+        "`[separador]`  linha fina entre trechos",
+        "`[separador_largo]`  espaço maior entre trechos",
+        "`[imagem]`  posição da imagem principal (sem ele, ela vem depois do texto)",
+        "-# Markdown do Discord funciona normalmente. Emojis do servidor entram como `<:nome:id>`.",
         "",
-        `**Texto** ${config.winText ? `${config.winText.length} caracteres` : code("padrão")}`,
-        `**Cor**   ${config.winColor ? code(config.winColor) : code("verde")}`,
-        "",
-        `-# Variáveis: ${D.WIN_VARIABLES.map(([v]) => `\`${v}\``).join("  ")}`,
+        "**Variáveis**",
+        ...varLine(T).map((l) => `-# ${l}`),
       ].join("\n")
     )
   );
-  head.addSeparatorComponents(divider());
-  head.addActionRowComponents(
-    row(
-      btn("em:ganhador:texto",  "Editar texto",  ButtonStyle.Primary),
-      btn("em:ganhador:cor",    "Cor"),
-      btn("em:ganhador:reset",  "Restaurar padrão", ButtonStyle.Danger)
-    )
-  );
-  head.addSeparatorComponents(divider());
-  head.addActionRowComponents(row(btn("em:home", "Voltar")));
-  return [head];
+
+  return [editorHeader(T, target, "text"), atual, marcadores, editorFooter(target, `em:ed:${target}:home`)];
 }
 
-// ---- seleção de cor do ganhador ----
+function editorMedia(config, target) {
+  const T = D.TARGETS[target];
+  const b = getBlock(config, target);
 
-function ganhadorCorView(config) {
-  const head = box().addTextDisplayComponents(
-    text("### Cor da mensagem de ganhador"),
-    text(`Atual: ${code(config.winColor ?? "verde")}`)
-  );
-  head.addSeparatorComponents(divider());
-  head.addActionRowComponents(
-    row(
-      new StringSelectMenuBuilder()
-        .setCustomId("em:ganhador:cor_pick")
-        .setPlaceholder("Escolha uma cor")
-        .addOptions(
-          Object.entries(COLORS).map(([key, c]) => ({
-            label: c.label,
-            value: key,
-            default: (config.winColor ?? "verde") === key,
-          }))
-        )
+  const principal = box()
+    .addTextDisplayComponents(
+      text(`### Imagem principal  ${sourceTag(b.image)}\n-# Aparece abaixo do texto. Envie um arquivo ou use um link (png, jpg, gif ou webp).`)
     )
-  );
-  head.addSeparatorComponents(divider());
-  head.addActionRowComponents(row(btn("em:ganhador", "Voltar")));
-  return [head];
+    .addActionRowComponents(
+      row(btn(`em:ed:${target}:img`, b.image ? "Trocar imagem" : "Definir imagem", ButtonStyle.Primary), btn(`em:ed:${target}:imgx`, "Remover imagem", ButtonStyle.Danger, !b.image))
+    );
+
+  const miniatura = box()
+    .addTextDisplayComponents(
+      text(
+        `### Miniatura  ${sourceTag(b.thumb)}\n-# Fica ao lado do primeiro trecho de texto. ${
+          b.layout === "image" ? "Não aparece no formato Só imagem." : "Sem texto na mensagem, ela não aparece."
+        }`
+      )
+    )
+    .addActionRowComponents(
+      row(btn(`em:ed:${target}:thumb`, b.thumb ? "Trocar miniatura" : "Definir miniatura", ButtonStyle.Primary), btn(`em:ed:${target}:thumbx`, "Remover miniatura", ButtonStyle.Danger, !b.thumb))
+    );
+
+  return [editorHeader(T, target, "media"), principal, miniatura, editorFooter(target, `em:ed:${target}:home`)];
 }
 
-// ---- editor de texto do ganhador ----
+function editorLook(config, target) {
+  const T = D.TARGETS[target];
+  const b = getBlock(config, target);
 
-function ganhadorTextoView(config) {
-  const head = box().addTextDisplayComponents(
-    text("### Texto do anúncio de ganhador"),
-    text(
-      [
-        "Digite o texto no chat para salvar. Use markdown e `[separador]`.",
-        "",
-        "**Variáveis disponíveis**",
-        ...D.WIN_VARIABLES.map(([v, d]) => `-# \`${v}\`  ${d}`),
-      ].join("\n")
+  const formato = box()
+    .addTextDisplayComponents(text("### Formato\n-# Como a mensagem aparece no canal."))
+    .addActionRowComponents(
+      row(
+        new StringSelectMenuBuilder()
+          .setCustomId(`em:ed:${target}:layout_pick`)
+          .setPlaceholder("Formato da mensagem")
+          .addOptions(Object.entries(LAYOUTS).map(([value, i]) => ({ label: i.label, description: i.desc, value, default: b.layout === value })))
+      )
+    );
+
+  const first = T.defaultColor
+    ? { label: `Padrão (${colorLabel(T.defaultColor).toLowerCase()})`, value: "default", default: !b.color }
+    : { label: "Sem cor", value: "none", default: !b.color };
+  const options = [first];
+  if (T.defaultColor) options.push({ label: "Sem cor", value: "none", default: b.color === "none" });
+  options.push(...Object.entries(COLORS).map(([value, c]) => ({ label: c.label, value, default: b.color === value })));
+
+  const cor = box()
+    .addTextDisplayComponents(
+      text(`### Cor da caixa  \`${colorText(T, b)}\`\n-# ${b.layout === "box" ? "Barra de cor na lateral da caixa." : "A cor só vale no formato Caixa."}`)
     )
-  );
-  head.addSeparatorComponents(divider());
-  head.addActionRowComponents(
-    row(btn("em:ganhador:texto_clear", "Limpar (volta ao padrão)", ButtonStyle.Danger))
-  );
-  head.addSeparatorComponents(divider());
-  head.addActionRowComponents(row(btn("em:ganhador", "Voltar")));
-  return [head];
+    .addActionRowComponents(
+      row(new StringSelectMenuBuilder().setCustomId(`em:ed:${target}:color_pick`).setPlaceholder("Escolha uma cor pronta").addOptions(options)),
+      row(btn(`em:ed:${target}:hex`, "Cor personalizada"))
+    );
+
+  const espaco = box()
+    .addTextDisplayComponents(text(`### Espaçamento amplo  \`${b.wide ? "Ligado" : "Desligado"}\`\n-# Todos os separadores da mensagem ficam com espaçamento amplo.`))
+    .addActionRowComponents(
+      row(b.wide ? btn(`em:ed:${target}:wide`, "Desligar espaçamento", ButtonStyle.Danger) : btn(`em:ed:${target}:wide`, "Ligar espaçamento", ButtonStyle.Success))
+    );
+
+  return [editorHeader(T, target, "look"), formato, cor, espaco, editorFooter(target, `em:ed:${target}:home`)];
 }
 
-// ---- aviso simples ----
+function editorReset(target) {
+  const T = D.TARGETS[target];
+  const header = box().addTextDisplayComponents(text(`### Restaurar ${T.title.toLowerCase()}`));
+  const body = box()
+    .addTextDisplayComponents(text("### Tem certeza?\n-# O texto, as imagens, a cor e o formato voltam ao padrão. As mensagens já enviadas no canal não mudam."))
+    .addActionRowComponents(row(btn(`em:ed:${target}:reset_ok`, "Restaurar tudo", ButtonStyle.Danger), btn(`em:ed:${target}:home`, "Cancelar")));
+  return [header, body];
+}
+
+const EDITOR_VIEWS = { home: editorHome, text: editorText, media: editorMedia, look: editorLook };
+
+function editorView(config, target, view = "home") {
+  return (EDITOR_VIEWS[view] ?? editorHome)(config, target);
+}
+
+// ---------- aviso simples ----------
 
 function noticeView(title, body) {
   return [box().addTextDisplayComponents(text(`### ${title}`), text(body))];
@@ -396,15 +405,12 @@ function noticeView(title, body) {
 module.exports = {
   homeView,
   emojiView,
+  comandoView,
   canalView,
   intervaloView,
   janelaView,
   recompensaView,
-  embedView,
-  embedCorView,
-  embedTextoView,
-  ganhadorView,
-  ganhadorCorView,
-  ganhadorTextoView,
+  editorView,
+  editorReset,
   noticeView,
 };

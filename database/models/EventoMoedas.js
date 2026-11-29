@@ -8,7 +8,9 @@ const blockSchema = new Schema(
     text:  { type: String, default: "" },
     image: { type: String, default: null }, // "db:<id>" ou link
     thumb: { type: String, default: null },
-    color: { type: String, default: null }, // nome da cor pronta ou #RRGGBB
+    color: { type: String, default: null }, // nome da cor pronta, #RRGGBB ou "none" (sem cor)
+    layout: { type: String, default: "box" }, // box | plain | image (mesmos formatos do n!msg)
+    wide:  { type: Boolean, default: false }, // espaçamento amplo nos separadores
   },
   { _id: false }
 );
@@ -43,8 +45,11 @@ const eventoMoedasSchema = new Schema(
     coinsMin: { type: Number, default: 50 },
     coinsMax: { type: Number, default: 150 },
 
-    // ---- mensagem do ganhador ----
+    // ---- mensagem do ganhador (mesmo editor da embed do evento) ----
     // Variáveis: {ganhador} {moedas} {servidor}
+    winBlock: { type: blockSchema, default: () => ({}) },
+
+    // legado: migrados para winBlock na primeira leitura (utils/eventoMoedas/store.js)
     winText: { type: String, default: "" },
     winColor: { type: String, default: null },
 
