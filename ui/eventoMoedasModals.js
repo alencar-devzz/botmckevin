@@ -1,10 +1,11 @@
 const { TextInputStyle } = require("discord.js");
 const { textLabel, selectLabel, uploadLabel, modal, clip } = require("./modalHelpers");
 const { parseHex } = require("../utils/msgBuilder/store");
-const { LIMITS, TARGETS } = require("../utils/eventoMoedas/defaults");
+const { LIMITS, TARGETS, COINS_LIMIT } = require("../utils/eventoMoedas/defaults");
+const { formatShort } = require("../utils/eventoMoedas/time");
 
 // Modais do Evento de Moedas. IDs: "em:modal:<ação>"
-//   em:modal:emoji · em:modal:cmd · em:modal:ed:<alvo>:<text|img|thumb|hex>
+//   em:modal:emoji · em:modal:cmd · em:modal:reward · em:modal:tempos · em:modal:ed:<alvo>:<text|img|thumb|hex>
 
 const PAGE_SIZE = 25; // limite de opções de um select
 
@@ -68,6 +69,74 @@ function buildCommandModal(current) {
   );
 }
 
+// Recompensa: o mínimo e o máximo de moedas (máximo vazio = valor fixo)
+function buildRewardModal(config) {
+  const fixed = config.coinsMin === config.coinsMax;
+  return modal(
+    "em:modal:reward",
+    "Moedas por evento",
+    textLabel({
+      id: "min",
+      label: "Moedas (mínimo)",
+      description: "Menor quantidade que a pessoa pode ganhar. Só números.",
+      max: 10,
+      required: true,
+      value: String(config.coinsMin),
+      placeholder: `Ex.: 100 (de ${COINS_LIMIT.min} a ${COINS_LIMIT.max})`,
+    }),
+    textLabel({
+      id: "max",
+      label: "Moedas (máximo)",
+      description: "Maior quantidade. Deixe vazio para sempre dar o mesmo valor (valor fixo).",
+      max: 10,
+      required: false,
+      value: fixed ? "" : String(config.coinsMax),
+      placeholder: "Ex.: 300",
+    })
+  );
+}
+
+// Tempos da limpeza de mensagens. Campos vazios mantêm o valor atual.
+function buildTimesModal(config) {
+  const hint = "Ex.: 0 (na hora), 10s, 5m, 1h30m.";
+  return modal(
+    "em:modal:tempos",
+    "Tempos da limpeza",
+    textLabel({
+      id: "embed",
+      label: "Apagar a embed após",
+      description: `Depois do fim do evento. ${hint}`,
+      max: 12,
+      value: formatShort(config.embedDeleteMs),
+      placeholder: "Ex.: 10s",
+    }),
+    textLabel({
+      id: "winsend",
+      label: "Enviar o ganhador após",
+      description: `Espera depois do fim do evento. ${hint}`,
+      max: 12,
+      value: formatShort(config.winSendDelayMs),
+      placeholder: "Ex.: 5s",
+    }),
+    textLabel({
+      id: "windel",
+      label: "Apagar a mensagem do ganhador após",
+      description: `Depois do envio do ganhador. ${hint}`,
+      max: 12,
+      value: formatShort(config.winDeleteMs),
+      placeholder: "Ex.: 1m",
+    }),
+    textLabel({
+      id: "trigger",
+      label: "Apagar mensagem de quem digitou após",
+      description: `Depois que a pessoa digita. ${hint}`,
+      max: 12,
+      value: formatShort(config.triggerDeleteMs),
+      placeholder: "Ex.: 3s",
+    })
+  );
+}
+
 // Texto da mensagem (evento ou ganhador). Sem texto personalizado, já vem preenchido com o padrão para editar.
 function buildTextModal(target, value) {
   const T = TARGETS[target];
@@ -122,4 +191,4 @@ function buildHexModal(target, current) {
   );
 }
 
-module.exports = { PAGE_SIZE, serverEmojis, buildEmojiModal, buildCommandModal, buildTextModal, buildImageModal, buildHexModal };
+module.exports = { PAGE_SIZE, serverEmojis, buildEmojiModal, buildCommandModal, buildRewardModal, buildTimesModal, buildTextModal, buildImageModal, buildHexModal };

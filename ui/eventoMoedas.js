@@ -15,6 +15,7 @@ const { getBlock } = require("../utils/eventoMoedas/store");
 const { LAYOUTS, COLORS, colorLabel, isStored } = require("../utils/msgBuilder/store");
 const { textLength } = require("../utils/msgBuilder/render");
 const { addBackButton } = require("./backButton");
+const { formatDuration } = require("../utils/eventoMoedas/time");
 
 // Painéis do menu: Comunidade e interação → Evento de Moedas
 // Mesmo visual dos outros sistemas do /menu (título com caminho, ajustes em caixas, Voltar fora da caixa).
@@ -30,6 +31,8 @@ const divider = () => new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Sma
 const code = (v) => `\`${String(v ?? "—").replaceAll("`", "'")}\``;
 const num = (n) => Number(n).toLocaleString("pt-BR");
 const yesNo = (v) => (v ? "sim" : "não");
+const onOff = (v) => (v ? "apaga" : "mantém");
+const modeLabel = (mode) => (mode === "embed" ? "embed" : "componentes V2");
 
 function formatMs(ms) {
   if (ms < 60_000) return `${Math.round(ms / 1000)}s`;
@@ -67,7 +70,8 @@ function homeView(config, guild) {
         `**Texto para participar:** ${code(config.command)} · **Emoji de reação:** ${config.reactionEmoji || "🪙"}`,
         `**Intervalo entre eventos:** ${code(formatMs(config.intervalMs))} · **Janela para participar:** ${code(formatMs(config.windowMs))}`,
         `**Recompensa sorteada:** ${code(`${num(config.coinsMin)} – ${num(config.coinsMax)} moedas`)}`,
-        `**Mensagem do evento:** ${getBlock(config, "embed").text.trim() ? "`personalizada`" : "`padrão`"} · **Mensagem do ganhador:** ${getBlock(config, "win").text.trim() ? "`personalizada`" : "`padrão`"}`,
+        `**Mensagem do evento:** ${getBlock(config, "embed").text.trim() ? "`personalizada`" : "`padrão`"} (${modeLabel(getBlock(config, "embed").mode)}) · **Mensagem do ganhador:** ${getBlock(config, "win").text.trim() ? "`personalizada`" : "`padrão`"} (${modeLabel(getBlock(config, "win").mode)})`,
+        `**Limpeza:** embed ${code(onOff(config.deleteEmbed))} · ganhador ${code(onOff(config.deleteWin))} · mensagem de quem digitou ${code(onOff(config.deleteTrigger))}`,
         on && !channel.startsWith("<#") ? "-# O sistema está ativado, mas sem canal definido nenhum evento é enviado." : "",
         !on ? "-# O sistema está desativado: nenhum evento será enviado até você ativar." : "",
       ]
@@ -85,7 +89,7 @@ function homeView(config, guild) {
         btn("em:comando", "Texto de participação"),
         btn("em:emoji", "Emoji de reação")
       ),
-      row(btn("em:recompensa", "Recompensa"), btn("em:intervalo", "Intervalo"), btn("em:janela", "Janela"))
+      row(btn("em:recompensa", "Recompensa"), btn("em:intervalo", "Intervalo"), btn("em:janela", "Janela"), btn("em:limpeza", "Limpeza de mensagens"))
     )
     .addSeparatorComponents(divider())
     .addActionRowComponents(
@@ -187,8 +191,14 @@ function janelaView(config) {
 // ---------- recompensa ----------
 
 function recompensaView(config) {
-  return simplePage("Recompensa", "A faixa de moedas sorteada a cada evento.", (body) => {
-    body.addTextDisplayComponents(text(`**Atual:** ${code(`${num(config.coinsMin)} – ${num(config.coinsMax)} moedas`)}`));
+  return simplePage("Recompensa", "A faixa de moedas sorteada a cada evento. Escolha uma faixa pronta ou defina o valor que quiser.", (body) => {
+    const fixed = config.coinsMin === config.coinsMax;
+    body.addTextDisplayComponents(
+      text(
+        `**Atual:** ${code(fixed ? `${num(config.coinsMin)} moedas (valor fixo)` : `${num(config.coinsMin)} – ${num(config.coinsMax)} moedas`)}\n-# Em Definir valor você digita o mínimo e o máximo. Deixando o máximo vazio, a pessoa sempre ganha o mesmo valor.`
+      )
+    );
+    body.addActionRowComponents(row(btn("em:recompensa:edit", "Definir valor", ButtonStyle.Primary)));
     body.addActionRowComponents(
       row(
         new StringSelectMenuBuilder()
@@ -204,6 +214,64 @@ function recompensaView(config) {
       )
     );
   });
+}
+
+// ---------- limpeza de mensagens ----------
+
+function limpezaView(config) {
+  const header = box().addTextDisplayComponents(
+    text("### Limpeza de mensagens"),
+    text("-# Apague automaticamente as mensagens do evento para o canal não ficar poluído. Os tempos valem a partir do fim do evento (veja cada item).")
+  );
+
+  const toggle = (id, on) => btn(id, on ? "Desativar" : "Ativar", on ? ButtonStyle.Danger : ButtonStyle.Success);
+
+  const embed = box()
+    .addTextDisplayComponents(
+      text(
+        [
+          `**Embed do evento**  ${code(config.deleteEmbed ? "apagar" : "manter")}`,
+          `-# Quando o evento termina (com ou sem ganhador), a mensagem do evento é apagada.`,
+          `**Apagar após:** ${code(formatDuration(config.embedDeleteMs))}  ·  contado a partir do fim do evento`,
+        ].join("\n")
+      )
+    )
+    .addActionRowComponents(row(toggle("em:limp:embed", config.deleteEmbed)));
+
+  const win = box()
+    .addTextDisplayComponents(
+      text(
+        [
+          `**Mensagem do ganhador**  ${code(config.deleteWin ? "apagar" : "manter")}`,
+          `**Enviar após:** ${code(formatDuration(config.winSendDelayMs))}  ·  contado a partir do fim do evento`,
+          `**Apagar após:** ${code(formatDuration(config.winDeleteMs))}  ·  contado a partir do envio da mensagem do ganhador`,
+          config.deleteWin ? "" : "-# O tempo de apagar só vale com a exclusão ativada.",
+        ]
+          .filter(Boolean)
+          .join("\n")
+      )
+    )
+    .addActionRowComponents(row(toggle("em:limp:win", config.deleteWin)));
+
+  const trigger = box()
+    .addTextDisplayComponents(
+      text(
+        [
+          `**Mensagem de quem digitou o comando**  ${code(config.deleteTrigger ? "apagar" : "manter")}`,
+          `**Apagar após:** ${code(formatDuration(config.triggerDeleteMs))}  ·  contado a partir da mensagem da pessoa`,
+          config.deleteTrigger && config.triggerDeleteMs <= 0
+            ? "-# Apagando na hora, o bot não reage com o emoji (a mensagem some antes). Para a reação aparecer, use alguns segundos."
+            : "-# Vale também para as mensagens repetidas de quem já digitou o comando.",
+        ].join("\n")
+      )
+    )
+    .addActionRowComponents(row(toggle("em:limp:trigger", config.deleteTrigger)));
+
+  const tempos = box().addTextDisplayComponents(text("**Tempos**\n-# Digite como 0 (na hora), 10s, 5m, 1h ou 1h30m."));
+  tempos.addActionRowComponents(row(btn("em:limp:tempos", "Editar tempos", ButtonStyle.Primary)));
+  addBackButton(tempos, "em:home");
+
+  return [header, embed, win, trigger, tempos];
 }
 
 // ======================= editor das mensagens (estilo n!msg) =======================
@@ -260,17 +328,24 @@ function editorHome(config, target) {
       [
         "### Resumo",
         `**Texto**  ${len ? `\`${num(len)} caracteres\`` : "`padrão`"}`,
-        `**Formato**  \`${LAYOUTS[b.layout]?.label ?? "Caixa"}\`  ·  **Cor**  \`${colorText(T, b)}\``,
+        `**Tipo**  \`${b.mode === "embed" ? "Embed" : "Componentes V2"}\``,
+        b.mode === "embed" ? `**Cor**  \`${colorText(T, b)}\`` : `**Formato**  \`${LAYOUTS[b.layout]?.label ?? "Caixa"}\`  ·  **Cor**  \`${colorText(T, b)}\``,
         `**Imagem**  ${sourceTag(b.image)}  ·  **Miniatura**  ${sourceTag(b.thumb)}`,
-        `**Espaçamento amplo**  \`${yesNo(b.wide)}\``,
+        b.mode === "embed" ? "" : `**Espaçamento amplo**  \`${yesNo(b.wide)}\``,
         "",
         `-# Variáveis: ${T.variables.map(([v]) => `\`${v}\``).join("  ")}`,
-      ].join("\n")
+      ]
+        .filter((line, i, all) => line !== "" || all[i - 1] !== "")
+        .join("\n")
     )
   );
 
   const acoes = box().addActionRowComponents(
-    row(btn(`em:ed:${target}:prev`, "Ver prévia", ButtonStyle.Primary), btn(`em:ed:${target}:reset`, "Restaurar padrão", ButtonStyle.Danger))
+    row(
+      btn(`em:ed:${target}:prev`, "Ver prévia", ButtonStyle.Primary),
+      btn(`em:ed:${target}:mode`, b.mode === "embed" ? "Mudar para Componentes V2" : "Mudar para Embed"),
+      btn(`em:ed:${target}:reset`, "Restaurar padrão", ButtonStyle.Danger)
+    )
   );
   addBackButton(acoes, "em:home");
 
@@ -300,9 +375,18 @@ function editorText(config, target) {
     text(
       [
         "### Marcadores e variáveis",
-        "`[separador]`  linha fina entre trechos",
-        "`[separador_largo]`  espaço maior entre trechos",
-        "`[imagem]`  posição da imagem principal (sem ele, ela vem depois do texto)",
+        ...(b.mode === "embed"
+          ? [
+              "`# Título`  a primeira linha em formato de título vira o título da embed",
+              "`[separador]`  linha em branco entre trechos",
+              "`[separador_largo]`  espaço maior entre trechos",
+              "-# Na embed a imagem principal fica no fim e a miniatura no canto.",
+            ]
+          : [
+              "`[separador]`  linha fina entre trechos",
+              "`[separador_largo]`  espaço maior entre trechos",
+              "`[imagem]`  posição da imagem principal (sem ele, ela vem depois do texto)",
+            ]),
         "-# Markdown do Discord funciona normalmente. Emojis do servidor entram como `<:nome:id>`.",
         "",
         "**Variáveis**",
@@ -320,7 +404,7 @@ function editorMedia(config, target) {
 
   const principal = box()
     .addTextDisplayComponents(
-      text(`### Imagem principal  ${sourceTag(b.image)}\n-# Aparece abaixo do texto. Envie um arquivo ou use um link (png, jpg, gif ou webp).`)
+      text(`### Imagem principal  ${sourceTag(b.image)}\n-# ${b.mode === "embed" ? "Aparece no fim da embed." : "Aparece abaixo do texto."} Envie um arquivo ou use um link (png, jpg, gif ou webp).`)
     )
     .addActionRowComponents(
       row(btn(`em:ed:${target}:img`, b.image ? "Trocar imagem" : "Definir imagem", ButtonStyle.Primary), btn(`em:ed:${target}:imgx`, "Remover imagem", ButtonStyle.Danger, !b.image))
@@ -329,8 +413,10 @@ function editorMedia(config, target) {
   const miniatura = box()
     .addTextDisplayComponents(
       text(
-        `### Miniatura  ${sourceTag(b.thumb)}\n-# Fica ao lado do primeiro trecho de texto. ${
-          b.layout === "image" ? "Não aparece no formato Só imagem." : "Sem texto na mensagem, ela não aparece."
+        `### Miniatura  ${sourceTag(b.thumb)}\n-# ${
+          b.mode === "embed"
+            ? "Fica no canto superior direito da embed."
+            : `Fica ao lado do primeiro trecho de texto. ${b.layout === "image" ? "Não aparece no formato Só imagem." : "Sem texto na mensagem, ela não aparece."}`
         }`
       )
     )
@@ -344,6 +430,25 @@ function editorMedia(config, target) {
 function editorLook(config, target) {
   const T = D.TARGETS[target];
   const b = getBlock(config, target);
+
+  const isEmbed = b.mode === "embed";
+
+  const tipo = box()
+    .addTextDisplayComponents(
+      text(
+        `### Tipo da mensagem  \`${isEmbed ? "Embed" : "Componentes V2"}\`\n-# ${
+          isEmbed
+            ? "Embed clássica do Discord: título, texto, imagem e miniatura. Formato e espaçamento só existem nos Componentes V2."
+            : "Caixa moderna (Componentes V2): separadores, formatos e espaçamento. Troque para Embed se preferir a embed clássica."
+        }`
+      )
+    )
+    .addActionRowComponents(
+      row(
+        btn(`em:ed:${target}:mode_v2`, "Componentes V2", isEmbed ? ButtonStyle.Secondary : ButtonStyle.Primary, !isEmbed),
+        btn(`em:ed:${target}:mode_embed`, "Embed", isEmbed ? ButtonStyle.Primary : ButtonStyle.Secondary, isEmbed)
+      )
+    );
 
   const formato = box()
     .addTextDisplayComponents(text("### Formato\n-# Como a mensagem aparece no canal."))
@@ -365,7 +470,11 @@ function editorLook(config, target) {
 
   const cor = box()
     .addTextDisplayComponents(
-      text(`### Cor da caixa  \`${colorText(T, b)}\`\n-# ${b.layout === "box" ? "Barra de cor na lateral da caixa." : "A cor só vale no formato Caixa."}`)
+      text(
+        `### Cor ${isEmbed ? "da embed" : "da caixa"}  \`${colorText(T, b)}\`\n-# ${
+          isEmbed ? "Barra de cor na lateral da embed." : b.layout === "box" ? "Barra de cor na lateral da caixa." : "A cor só vale no formato Caixa."
+        }`
+      )
     )
     .addActionRowComponents(
       row(new StringSelectMenuBuilder().setCustomId(`em:ed:${target}:color_pick`).setPlaceholder("Escolha uma cor pronta").addOptions(options)),
@@ -378,7 +487,8 @@ function editorLook(config, target) {
       row(b.wide ? btn(`em:ed:${target}:wide`, "Desligar espaçamento", ButtonStyle.Danger) : btn(`em:ed:${target}:wide`, "Ligar espaçamento", ButtonStyle.Success))
     );
 
-  return [editorHeader(T, target, "look"), formato, cor, espaco, editorFooter(target, `em:ed:${target}:home`)];
+  if (isEmbed) return [editorHeader(T, target, "look"), tipo, cor, editorFooter(target, `em:ed:${target}:home`)];
+  return [editorHeader(T, target, "look"), tipo, formato, cor, espaco, editorFooter(target, `em:ed:${target}:home`)];
 }
 
 function editorReset(target) {
@@ -410,6 +520,7 @@ module.exports = {
   intervaloView,
   janelaView,
   recompensaView,
+  limpezaView,
   editorView,
   editorReset,
   noticeView,

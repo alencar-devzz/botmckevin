@@ -66,6 +66,28 @@ const EMBED_VARIABLES = [
   ["{servidor}","nome do servidor"],
 ];
 
+// Valores padrão dos ajustes novos (documentos antigos do banco não têm esses campos)
+const SETTINGS_DEFAULTS = {
+  deleteEmbed: false,
+  embedDeleteMs: 5 * 1000,
+  winSendDelayMs: 0,
+  deleteWin: false,
+  winDeleteMs: MIN,
+  deleteTrigger: false,
+  triggerDeleteMs: 0,
+};
+
+// Tempo máximo aceito em cada ajuste de tempo (ms)
+const MAX_DELAY = {
+  embedDeleteMs: 24 * HOUR,
+  winSendDelayMs: HOUR,
+  winDeleteMs: 24 * HOUR,
+  triggerDeleteMs: HOUR,
+};
+
+// Limites da recompensa digitada no modal
+const COINS_LIMIT = { min: 1, max: 10_000_000 };
+
 const LIMITS = {
   command: 50,
   winText: 3800,
@@ -102,4 +124,5 @@ module.exports = {
   DEFAULT_EMBED_TEXT, DEFAULT_WIN_TEXT,
   WIN_VARIABLES, EMBED_VARIABLES,
   LIMITS, TARGETS,
+  SETTINGS_DEFAULTS, MAX_DELAY, COINS_LIMIT,
 };

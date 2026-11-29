@@ -1,7 +1,7 @@
-const { MessageFlags } = require("discord.js");
-const { getConfig, getBlock, updateConfig, clearActive, addParticipant } = require("./store");
-const { renderDraft } = require("../msgBuilder/render");
-const { newBlock, LIMITS } = require("../msgBuilder/store");
+const { MessageFlags, EmbedBuilder, AttachmentBuilder } = require("discord.js");
+const { getConfig, getBlock, updateConfig, clearActive, addParticipantOnce } = require("./store");
+const { renderDraft, loadAssets } = require("../msgBuilder/render");
+const { newBlock, LIMITS, colorValue, isStored, storedId } = require("../msgBuilder/store");
 const { DEFAULT_EMBED_TEXT, DEFAULT_WIN_TEXT } = require("./defaults");
 
 // ---- timers ----
@@ -26,11 +26,21 @@ function randomInt(min, max) {
 // Troca {variavel} pelo valor (variáveis desconhecidas ficam como estão)
 const fill = (raw, vars) => String(raw).replace(/\{(\w+)\}/g, (m, key) => (key in vars ? String(vars[key]) : m));
 
+// Executa na hora (ms <= 0) ou depois do tempo informado
+function later(ms, fn) {
+  if (!(ms > 0)) return void Promise.resolve().then(fn).catch(() => {});
+  const t = setTimeout(() => Promise.resolve().then(fn).catch(() => {}), ms);
+  t.unref?.();
+}
+
+// Apaga uma mensagem (se o bot não tiver permissão ou ela já sumiu, ignora)
+const dropMessage = (message) => message?.delete?.().catch(() => {});
+
 /**
  * Monta a mensagem (Components V2) de um bloco do editor, com o mesmo renderizador do n!msg.
  * Se o bloco configurado não gerar nada (ex.: formato "Só imagem" sem imagem), usa o visual padrão.
  */
-async function renderBlock(block, { defaultText, defaultColor = null, vars }) {
+async function renderV2(block, { defaultText, defaultColor = null, vars }) {
   const make = (fallback) => {
     const b = { ...newBlock(), ...(block ?? {}), buttons: [] };
     if (fallback) Object.assign(b, { layout: "box", image: null, thumb: null, text: "" });
@@ -44,10 +54,88 @@ async function renderBlock(block, { defaultText, defaultColor = null, vars }) {
   if (!report.components.length || report.count > LIMITS.components) {
     report = await renderDraft(make(true), { withData: true });
   }
-  return { components: report.components, files: report.files };
+  return { components: report.components, embeds: [], files: report.files, v2: true };
 }
 
-/** Mensagem do evento (embed periódica). Devolve { components, files }. */
+/**
+ * Monta a mesma mensagem como embed clássica do Discord.
+ * - A primeira linha em formato de título (# Título, ## Título ou ### Título) vira o título da embed.
+ * - [separador] vira uma linha em branco, [separador_largo] um espaço maior; [imagem] é ignorado
+ *   (a imagem principal fica no rodapé da embed e a miniatura no canto).
+ */
+async function renderEmbed(block, { defaultText, defaultColor = null, vars }) {
+  const make = (fallback) => {
+    const b = { ...newBlock(), ...(block ?? {}) };
+    const source = fallback || !String(b.text ?? "").trim() ? defaultText : b.text;
+    let text = fill(source, vars)
+      .replace(/\[separador_largo\]/gi, "\n\u200b\n\n")
+      .replace(/\[separador\]/gi, "\n\n")
+      .replace(/\[imagem\]/gi, "")
+      .replace(/\n{4,}/g, "\n\n\n")
+      .trim();
+
+    let title = "";
+    const m = text.match(/^#{1,3}[ \t]+([^\n]+)\n?/);
+    if (m) {
+      title = m[1].trim();
+      text = text.slice(m[0].length).trim();
+    }
+
+    const color = b.color === "none" ? null : colorValue(b.color || defaultColor);
+    return { title, text, color, image: fallback ? null : b.image, thumb: fallback ? null : b.thumb };
+  };
+
+  const build = async (fallback) => {
+    const d = make(fallback);
+    const assets = await loadAssets([d.image, d.thumb].filter(Boolean), true);
+    const files = [];
+    const media = (source, name) => {
+      if (!source) return null;
+      if (!isStored(source)) return source;
+      const doc = assets.get(storedId(source));
+      if (!doc) return null;
+      const file = `${name}.${doc.ext}`;
+      files.push(new AttachmentBuilder(Buffer.from(doc.data), { name: file }));
+      return `attachment://${file}`;
+    };
+
+    const image = media(d.image, "evento-imagem");
+    const thumb = media(d.thumb, "evento-miniatura");
+    const embed = new EmbedBuilder();
+    let filled = false;
+    if (d.title) { embed.setTitle(d.title.slice(0, 256)); filled = true; }
+    if (d.text) { embed.setDescription(d.text.slice(0, 4096)); filled = true; }
+    if (image) { embed.setImage(image); filled = true; }
+    if (thumb) embed.setThumbnail(thumb);
+    if (d.color !== null && d.color !== undefined) embed.setColor(d.color);
+    return { filled, embed, files };
+  };
+
+  let built = await build(false);
+  if (!built.filled) built = await build(true);
+  return { components: [], embeds: [built.embed], files: built.files, v2: false };
+}
+
+/** Escolhe o formato (Componentes V2 ou embed) pelo modo salvo no bloco. Devolve { components, embeds, files, v2 }. */
+async function renderBlock(block, opts) {
+  return block?.mode === "embed" ? renderEmbed(block, opts) : renderV2(block, opts);
+}
+
+/**
+ * Converte a mensagem montada no payload de envio (channel.send / interaction.reply).
+ * ephemeral: true para respostas só para quem clicou (prévia).
+ */
+function toPayload(built, { ephemeral = false, ...extra } = {}) {
+  const eph = ephemeral ? MessageFlags.Ephemeral : 0;
+  if (!built.v2) {
+    const payload = { embeds: built.embeds, files: built.files, ...extra };
+    if (eph) payload.flags = eph;
+    return payload;
+  }
+  return { components: built.components, files: built.files, flags: V2 | eph, ...extra };
+}
+
+/** Mensagem do evento (embed periódica). Devolve { components, embeds, files, v2 }. */
 async function buildEventMessage(config, guild) {
   return renderBlock(getBlock(config, "embed"), {
     defaultText: DEFAULT_EMBED_TEXT,
@@ -59,7 +147,7 @@ async function buildEventMessage(config, guild) {
   });
 }
 
-/** Mensagem do ganhador. Devolve { components, files }. */
+/** Mensagem do ganhador. Devolve { components, embeds, files, v2 }. */
 async function buildWinMessage(config, { mention, coins, guildName }) {
   return renderBlock(getBlock(config, "win"), {
     defaultText: DEFAULT_WIN_TEXT,
@@ -92,8 +180,8 @@ async function fireEvent(client, guildId) {
   // Envia a embed
   let sent;
   try {
-    const { components, files } = await buildEventMessage(config, guild);
-    sent = await channel.send({ components, files, flags: V2, allowedMentions: { parse: [] } });
+    const built = await buildEventMessage(config, guild);
+    sent = await channel.send(toPayload(built, { allowedMentions: { parse: [] } }));
   } catch {
     return;
   }
@@ -116,6 +204,7 @@ async function fireEvent(client, guildId) {
 
 /**
  * Encerra o evento: sorteia o ganhador entre os participantes e anuncia.
+ * Também cuida da limpeza configurada no painel (apagar a embed, enviar/apagar o ganhador depois de um tempo).
  */
 async function closeEvent(client, guildId, eventMessage) {
   windows.delete(guildId);
@@ -128,19 +217,30 @@ async function closeEvent(client, guildId, eventMessage) {
 
   await clearActive(guildId);
 
+  // Apaga a embed do evento (com ou sem ganhador), depois do tempo configurado
+  if (config.deleteEmbed) later(config.embedDeleteMs, () => dropMessage(eventMessage));
+
   if (!config.participants?.length || !channel) return;
 
   // Sorteia
   const winnerId = config.participants[randomInt(0, config.participants.length - 1)];
-  const coins    = randomInt(config.coinsMin, config.coinsMax);
-  const mention  = `<@${winnerId}>`;
+  const lo = Math.min(config.coinsMin, config.coinsMax);
+  const hi = Math.max(config.coinsMin, config.coinsMax);
+  const coins   = randomInt(lo, hi);
+  const mention = `<@${winnerId}>`;
 
   // TODO: creditar moedas no sistema de economia (WalletService.add(guildId, winnerId, coins))
 
-  try {
-    const { components, files } = await buildWinMessage(config, { mention, coins, guildName: guild.name });
-    await channel.send({ components, files, flags: V2, allowedMentions: { users: [winnerId] } });
-  } catch { /* canal pode ter sido deletado */ }
+  const announce = async () => {
+    try {
+      const built = await buildWinMessage(config, { mention, coins, guildName: guild.name });
+      const sent = await channel.send(toPayload(built, { allowedMentions: { users: [winnerId] } }));
+      if (config.deleteWin) later(config.winDeleteMs, () => dropMessage(sent));
+    } catch { /* canal pode ter sido deletado */ }
+  };
+
+  // Envia o ganhador na hora ou depois do tempo configurado
+  later(config.winSendDelayMs, announce);
 }
 
 // ---- API pública ----
@@ -186,14 +286,24 @@ async function handleMessage(message) {
   const trigger = String(config.command ?? "").trim().toLowerCase();
   if (!trigger || message.content.trim().toLowerCase() !== trigger) return;
 
-  // Reage com o emoji configurado
-  // O discord.js entende tanto o emoji unicode quanto o formato <:nome:id> / <a:nome:id>
-  try {
-    await message.react(config.reactionEmoji || "🪙");
-  } catch { /* emoji inválido ou sem permissão */ }
+  // Registra a participação uma única vez por pessoa (operação atômica no banco)
+  const userId = message.author.id;
+  const added = config.participants?.includes(userId) ? false : await addParticipantOnce(guildId, userId);
 
-  // Registra participação
-  await addParticipant(guildId, message.author.id);
+  const deleteTrigger = Boolean(config.deleteTrigger);
+  const triggerDelay  = Number(config.triggerDeleteMs) || 0;
+
+  // Só reage na primeira vez da pessoa (quem já digitou o comando não ganha outra reação).
+  // Se a mensagem vai ser apagada na hora, não adianta reagir.
+  // O discord.js entende tanto o emoji unicode quanto o formato <:nome:id> / <a:nome:id>
+  if (added && !(deleteTrigger && triggerDelay <= 0)) {
+    try {
+      await message.react(config.reactionEmoji || "🪙");
+    } catch { /* emoji inválido ou sem permissão */ }
+  }
+
+  // Apaga a mensagem de quem digitou o comando (também as repetidas)
+  if (deleteTrigger) later(triggerDelay, () => dropMessage(message));
 }
 
 /**
@@ -213,4 +323,4 @@ async function initAll(client) {
   }
 }
 
-module.exports = { startTimer, stopTimer, handleMessage, initAll, fireEvent, buildEventMessage, buildWinMessage };
+module.exports = { startTimer, stopTimer, handleMessage, initAll, fireEvent, buildEventMessage, buildWinMessage, toPayload };

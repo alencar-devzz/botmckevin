@@ -1,6 +1,6 @@
 const EventoMoedas = require("../../database/models/EventoMoedas");
 const { newBlock, LAYOUTS } = require("../msgBuilder/store");
-const { TARGETS } = require("./defaults");
+const { TARGETS, SETTINGS_DEFAULTS } = require("./defaults");
 
 // ---- leitura ----
 
@@ -16,14 +16,23 @@ async function migrateLegacy(doc) {
   return (await EventoMoedas.findOneAndUpdate({ guildId: doc.guildId }, { $set: patch }, { new: true }).lean()) ?? doc;
 }
 
+/** Completa os ajustes que documentos antigos ainda não têm (o .lean() não aplica os padrões do schema). */
+function withDefaults(doc) {
+  const out = { ...doc };
+  for (const [key, value] of Object.entries(SETTINGS_DEFAULTS)) {
+    if (out[key] === undefined || out[key] === null) out[key] = value;
+  }
+  return out;
+}
+
 /** Devolve a config do servidor (cria se não existir). */
 async function getConfig(guildId) {
   let doc = await EventoMoedas.findOne({ guildId }).lean();
   if (!doc) {
     doc = await EventoMoedas.create({ guildId });
-    return doc.toObject ? doc.toObject() : doc;
+    return withDefaults(doc.toObject ? doc.toObject() : doc);
   }
-  return migrateLegacy(doc);
+  return withDefaults(await migrateLegacy(doc));
 }
 
 /** Bloco (texto, imagem, miniatura, formato, cor...) de "embed" ou "win", já com os padrões aplicados. */
@@ -34,6 +43,7 @@ function getBlock(config, target) {
   if (!LAYOUTS[block.layout]) block.layout = "box";
   block.text = String(block.text ?? "");
   block.wide = Boolean(block.wide);
+  block.mode = block.mode === "embed" ? "embed" : "v2";
   return block;
 }
 
@@ -66,4 +76,17 @@ async function addParticipant(guildId, userId) {
   ).lean();
 }
 
-module.exports = { getConfig, getBlock, updateConfig, clearActive, addParticipant };
+/**
+ * Registra a participação só se a pessoa ainda não participou (operação única no banco,
+ * sem corrida entre duas mensagens seguidas). Devolve true se entrou agora, false se já estava.
+ */
+async function addParticipantOnce(guildId, userId) {
+  const updated = await EventoMoedas.findOneAndUpdate(
+    { guildId, participants: { $ne: userId } },
+    { $addToSet: { participants: userId } },
+    { new: true }
+  ).lean();
+  return Boolean(updated);
+}
+
+module.exports = { getConfig, getBlock, updateConfig, clearActive, addParticipant, addParticipantOnce };

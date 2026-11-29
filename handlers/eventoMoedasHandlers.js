@@ -4,7 +4,8 @@ const store  = require("../utils/eventoMoedas/store");
 const engine = require("../utils/eventoMoedas/engine");
 const msgStore = require("../utils/msgBuilder/store");
 const { parseEmoji } = require("../utils/msgBuilder/render");
-const { TARGETS, LIMITS } = require("../utils/eventoMoedas/defaults");
+const { TARGETS, LIMITS, MAX_DELAY, COINS_LIMIT } = require("../utils/eventoMoedas/defaults");
+const { parseDuration, formatDuration } = require("../utils/eventoMoedas/time");
 const ui = require("../ui/eventoMoedas");
 const modals = require("../ui/eventoMoedasModals");
 
@@ -125,6 +126,24 @@ async function handleEventoMoedasButton(interaction) {
       return show(interaction, ui.janelaView(await store.getConfig(guildId)));
     case "recompensa":
       return show(interaction, ui.recompensaView(await store.getConfig(guildId)));
+    case "recompensa:edit":
+      return interaction.showModal(modals.buildRewardModal(await store.getConfig(guildId)));
+
+    // ---- limpeza de mensagens ----
+    case "limpeza":
+      return show(interaction, ui.limpezaView(await store.getConfig(guildId)));
+
+    case "limp:embed":
+    case "limp:win":
+    case "limp:trigger": {
+      const field = { "limp:embed": "deleteEmbed", "limp:win": "deleteWin", "limp:trigger": "deleteTrigger" }[action];
+      const config = await store.getConfig(guildId);
+      await store.updateConfig(guildId, { [field]: !config[field] });
+      return show(interaction, ui.limpezaView(await store.getConfig(guildId)));
+    }
+
+    case "limp:tempos":
+      return interaction.showModal(modals.buildTimesModal(await store.getConfig(guildId)));
 
     default:
       return;
@@ -171,6 +190,15 @@ async function handleEditorButton(interaction, rest) {
       return screen("media", await reload());
     }
 
+    // tipo da mensagem: Componentes V2 ou embed
+    case "mode": // alterna (botão da tela Resumo)
+      await store.updateConfig(guildId, { [path("mode")]: block.mode === "embed" ? "v2" : "embed" });
+      return screen("home", await reload());
+    case "mode_v2":
+    case "mode_embed":
+      await store.updateConfig(guildId, { [path("mode")]: act === "mode_embed" ? "embed" : "v2" });
+      return screen("look", await reload());
+
     // aparência
     case "hex":
       return interaction.showModal(modals.buildHexModal(target, block.color));
@@ -194,9 +222,7 @@ async function handleEditorButton(interaction, rest) {
         console.error("[EVENTO MOEDAS] Erro na prévia:", err);
         return warn(interaction, "Não foi possível gerar a prévia.");
       }
-      return interaction
-        .reply({ components: built.components, files: built.files, flags: V2 | EPHEMERAL, allowedMentions: { parse: [] } })
-        .catch(() => {});
+      return interaction.reply(engine.toPayload(built, { ephemeral: true, allowedMentions: { parse: [] } })).catch(() => {});
     }
 
     // restaurar padrão (com confirmação)
@@ -346,6 +372,44 @@ async function handleEventoMoedasModal(interaction) {
 
     await store.updateConfig(guildId, { command: cmd });
     return show(interaction, await homeOf(interaction));
+  }
+
+  // ---- recompensa: mínimo e máximo (máximo vazio = valor fixo) ----
+  if (key === "reward") {
+    const toInt = (raw) => (/^\s*[\d.,\s]+\s*$/.test(raw) ? Number(raw.replace(/\D/g, "")) : NaN);
+    const min = toInt(field("min"));
+    const maxRaw = field("max");
+    const max = maxRaw ? toInt(maxRaw) : min;
+
+    const bad = (n) => !Number.isInteger(n) || n < COINS_LIMIT.min || n > COINS_LIMIT.max;
+    if (bad(min) || bad(max)) {
+      return warn(interaction, `Digite só números, entre ${COINS_LIMIT.min.toLocaleString("pt-BR")} e ${COINS_LIMIT.max.toLocaleString("pt-BR")} moedas.`);
+    }
+    if (max < min) return warn(interaction, "O máximo precisa ser maior ou igual ao mínimo.");
+
+    await store.updateConfig(guildId, { coinsMin: min, coinsMax: max });
+    return show(interaction, ui.recompensaView(await store.getConfig(guildId)));
+  }
+
+  // ---- tempos da limpeza (campo vazio mantém o valor atual) ----
+  if (key === "tempos") {
+    const fields = [
+      ["embed", "embedDeleteMs", "Apagar a embed"],
+      ["winsend", "winSendDelayMs", "Enviar o ganhador"],
+      ["windel", "winDeleteMs", "Apagar a mensagem do ganhador"],
+      ["trigger", "triggerDeleteMs", "Apagar a mensagem de quem digitou"],
+    ];
+    const patch = {};
+    for (const [id, column, label] of fields) {
+      const raw = field(id);
+      if (!raw) continue;
+      const ms = parseDuration(raw);
+      if (ms === null) return warn(interaction, `Não entendi o tempo de "${label}". Use algo como 0, 10s, 5m ou 1h30m.`);
+      if (ms > MAX_DELAY[column]) return warn(interaction, `"${label}" aceita no máximo ${formatDuration(MAX_DELAY[column])}.`);
+      patch[column] = ms;
+    }
+    if (Object.keys(patch).length) await store.updateConfig(guildId, patch);
+    return show(interaction, ui.limpezaView(await store.getConfig(guildId)));
   }
 
   // ---- editor das mensagens: em:modal:ed:<alvo>:<ação> ----

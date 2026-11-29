@@ -11,6 +11,7 @@ const blockSchema = new Schema(
     color: { type: String, default: null }, // nome da cor pronta, #RRGGBB ou "none" (sem cor)
     layout: { type: String, default: "box" }, // box | plain | image (mesmos formatos do n!msg)
     wide:  { type: Boolean, default: false }, // espaçamento amplo nos separadores
+    mode:  { type: String, default: "v2" },   // v2 = Componentes V2 · embed = embed clássica do Discord
   },
   { _id: false }
 );
@@ -44,6 +45,17 @@ const eventoMoedasSchema = new Schema(
     // ---- recompensa ----
     coinsMin: { type: Number, default: 50 },
     coinsMax: { type: Number, default: 150 },
+
+    // ---- limpeza automática de mensagens ----
+    // Tempos em ms. 0 = na hora. Contados a partir do fim do evento (embed e envio do ganhador),
+    // do envio da mensagem do ganhador (winDeleteMs) ou da mensagem de quem digitou o comando (triggerDeleteMs).
+    deleteEmbed:     { type: Boolean, default: false }, // apagar a embed do evento quando ele termina
+    embedDeleteMs:   { type: Number,  default: 5 * 1000 },
+    winSendDelayMs:  { type: Number,  default: 0 },     // espera entre o fim do evento e o envio do ganhador
+    deleteWin:       { type: Boolean, default: false }, // apagar a mensagem do ganhador
+    winDeleteMs:     { type: Number,  default: 60 * 1000 },
+    deleteTrigger:   { type: Boolean, default: false }, // apagar a mensagem de quem digitou o comando
+    triggerDeleteMs: { type: Number,  default: 0 },
 
     // ---- mensagem do ganhador (mesmo editor da embed do evento) ----
     // Variáveis: {ganhador} {moedas} {servidor}
