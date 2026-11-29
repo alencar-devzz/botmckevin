@@ -1,5 +1,6 @@
 const { MessageFlags, SlashCommandBuilder, InteractionContextType } = require("discord.js");
 const { getBalance } = require("../utils/carteira/store");
+const { getConfig } = require("../utils/eventoMoedas/store");
 const { buildWalletPanel, buildNotice } = require("../ui/carteira");
 
 // /carteira: mostra o saldo de moedas de quem usou o comando (Evento de Moedas e outros sistemas de ganhos).
@@ -17,6 +18,16 @@ module.exports = {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
     try {
+      // Pode ser desligado em /menu → Comunidade e interação → Evento de Moedas
+      const config = await getConfig(interaction.guildId);
+      if (config.walletEnabled === false) {
+        return await interaction.editReply({
+          components: buildNotice("O comando /carteira está desativado neste servidor."),
+          flags: MessageFlags.IsComponentsV2,
+          allowedMentions: { parse: [] },
+        });
+      }
+
       const balance = await getBalance(interaction.guildId, interaction.user.id);
       const display = interaction.member ?? interaction.user;
 

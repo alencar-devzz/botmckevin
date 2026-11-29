@@ -76,6 +76,7 @@ const SETTINGS_DEFAULTS = {
   deleteTrigger: false,
   triggerDeleteMs: 0,
   closeAfterFirstMs: 0,
+  walletEnabled: true,
 };
 
 // Tempo máximo aceito em cada ajuste de tempo (ms)

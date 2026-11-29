@@ -71,6 +71,7 @@ function homeView(config, guild) {
         `**Intervalo entre eventos:** ${code(formatMs(config.intervalMs))} · **Janela para participar:** ${code(formatMs(config.windowMs))}`,
         `**Recompensa sorteada:** ${code(`${num(config.coinsMin)} – ${num(config.coinsMax)} moedas`)}`,
         `**Mensagem do evento:** ${getBlock(config, "embed").text.trim() ? "`personalizada`" : "`padrão`"} (${modeLabel(getBlock(config, "embed").mode)}) · **Mensagem do ganhador:** ${getBlock(config, "win").text.trim() ? "`personalizada`" : "`padrão`"} (${modeLabel(getBlock(config, "win").mode)})`,
+        `**Comando /carteira:** ${code(config.walletEnabled === false ? "desativado" : "ativado")}`,
         `**Limpeza:** embed ${code(onOff(config.deleteEmbed))} · ganhador ${code(onOff(config.deleteWin))} · mensagem de quem digitou ${code(onOff(config.deleteTrigger))}`,
         on && !channel.startsWith("<#") ? "-# O sistema está ativado, mas sem canal definido nenhum evento é enviado." : "",
         !on ? "-# O sistema está desativado: nenhum evento será enviado até você ativar." : "",
@@ -89,7 +90,7 @@ function homeView(config, guild) {
         btn("em:comando", "Texto de participação"),
         btn("em:emoji", "Emoji de reação")
       ),
-      row(btn("em:recompensa", "Recompensa"), btn("em:intervalo", "Intervalo"), btn("em:janela", "Janela"), btn("em:limpeza", "Limpeza de mensagens"))
+      row(btn("em:recompensa", "Recompensa"), btn("em:intervalo", "Intervalo"), btn("em:janela", "Janela"), btn("em:limpeza", "Limpeza de mensagens"), btn("em:carteira", config.walletEnabled === false ? "Carteira: desativada" : "Carteira: ativada", config.walletEnabled === false ? ButtonStyle.Danger : ButtonStyle.Success))
     )
     .addSeparatorComponents(divider())
     .addActionRowComponents(

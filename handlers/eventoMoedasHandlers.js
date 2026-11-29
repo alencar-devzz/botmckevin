@@ -89,6 +89,13 @@ async function handleEventoMoedasButton(interaction) {
       return show(interaction, await homeOf(interaction));
     }
 
+    // ---- liga/desliga o comando /carteira ----
+    case "carteira": {
+      const config = await store.getConfig(guildId);
+      await store.updateConfig(guildId, { walletEnabled: config.walletEnabled === false });
+      return show(interaction, await homeOf(interaction));
+    }
+
     // ---- emoji de reação ----
     case "emoji":
       return show(interaction, await emojiScreen(interaction));

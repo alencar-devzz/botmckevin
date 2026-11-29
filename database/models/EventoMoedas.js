@@ -42,6 +42,10 @@ const eventoMoedasSchema = new Schema(
     // ---- janela de participação após a embed (ms) ----
     windowMs: { type: Number, default: 60 * 1000 }, // 60 s
 
+    // ---- comando /carteira ----
+    // false = o /carteira responde que está desativado (as moedas continuam sendo creditadas normalmente)
+    walletEnabled: { type: Boolean, default: true },
+
     // ---- encerrar depois do 1º comando (ms) ----
     // 0 = desligado (o evento vai até o fim da janela). Acima de 0: quando a primeira pessoa digita o comando,
     // o evento encerra e sorteia o ganhador depois desse tempo (nunca passa do fim da janela).
