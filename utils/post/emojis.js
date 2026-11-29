@@ -3,10 +3,10 @@
 // preencha "instagram" com { name: "nome_do_emoji", id: "ID_DO_EMOJI" }.
 // (O emoji de cada botão também pode ser trocado pelo painel: Posts e Instagram → Botões do post.)
 const EMOJIS = {
-  like: { name: "emoji_5", id: "1569360138387718225" },
-  comment: { name: "emoji_7", id: "1569360233690570853" },
-  delete: { name: "emoji_6", id: "1569361711322894406" },
-  view: { name: "emoji_4", id: "1569361569958334555" },
+  like: { name: "emoji_5", id: "1576686210561343690" },
+  comment: { name: "emoji_7", id: "1576686216257085643" },
+  delete: { name: "emoji_6", id: "1576686222867300483" },
+  view: { name: "emoji_4", id: "1576686228282155158" },
   instagram: null,
 };
 

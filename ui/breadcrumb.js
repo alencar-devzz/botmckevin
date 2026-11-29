@@ -180,9 +180,9 @@ function extractBack(containers) {
 // O Discord só aceita 40 componentes por mensagem (contando tudo que está dentro). Cada opção em lista
 // custa 3 (seção + texto + botão) contra 1 do botão solto, então a conversão vai de cima para baixo e
 // para quando o limite chegaria. Telas muito cheias ficam com as últimas linhas como botões normais.
-const ARROW_EMOJI = { name: "right2", id: "1573414717114810448" };
-const ON_EMOJI = { name: "on3", id: "1573434230690545664" };
-const OFF_EMOJI = { name: "off3", id: "1573434379181621489" };
+const ARROW_EMOJI = { name: "right2", id: "1576686028587012217" };
+const ON_EMOJI = { name: "on3", id: "1576686157457264662" };
+const OFF_EMOJI = { name: "off3", id: "1576686163555524619" };
 const MAX_COMPONENTS = 40;
 
 function countComponents(node) {

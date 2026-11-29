@@ -250,7 +250,7 @@ function buildMetricsPanel(data, viewKey = "saude") {
     new ButtonBuilder()
       .setCustomId(`met:refresh:${view.key}`)
       .setStyle(ButtonStyle.Secondary)
-      .setEmoji({ name: "update", id: "1569724363954065498", animated: true })
+      .setEmoji({ name: "update", id: "1576686041258000476", animated: true })
   );
 
   return [head, body, buttons];

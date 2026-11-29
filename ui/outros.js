@@ -14,8 +14,8 @@ const { buildSearchButton } = require("./mainMenu");
 // mas com grupo fixo "outros" e lista própria de sistemas.
 
 const EMOJI = {
-  home: { name: "home", id: "1573393029203624197" },
-  open: { name: "settings", id: "1570940544614539264" },
+  home: { name: "home", id: "1576686016629051475" },
+  open: { name: "settings", id: "1576686034345787493" },
 };
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3500));

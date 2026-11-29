@@ -10,9 +10,9 @@ const {
   StringSelectMenuBuilder,
 } = require("discord.js");
 
-const HAMMER = "<:hammer:1569386750701215905>";
-const MEMBER = "<:member:1570579495746937002>";
-const HASHTAG = "<:hashtag:1570940895115616276>";
+const HAMMER = "<:hammer:1576686047008526498>";
+const MEMBER = "<:member:1576685957745352939>";
+const HASHTAG = "<:hashtag:1576686055740932290>";
 
 const PER_PAGE = 25; // limite de opções de um menu
 const BAR_WIDTH = 20;
@@ -25,8 +25,8 @@ const clip = (value, max) => String(value ?? "").slice(0, max);
 const unix = (ms = Date.now()) => Math.floor(ms / 1000);
 
 // Mesmos emojis dos botões de voltar e avançar do /menu
-const EMOJI_PREV = { name: "left2", id: "1573414733745365064" };
-const EMOJI_NEXT = { name: "right2", id: "1573414717114810448" };
+const EMOJI_PREV = { name: "left2", id: "1576686022643814480" };
+const EMOJI_NEXT = { name: "right2", id: "1576686028587012217" };
 
 function btn(id, label, style = ButtonStyle.Secondary, disabled = false) {
   return new ButtonBuilder().setCustomId(id).setLabel(label).setStyle(style).setDisabled(disabled);

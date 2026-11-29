@@ -19,7 +19,7 @@ const GLASS_PRESETS = {
 // Ícone da pílula. Padrão: emoji do próprio bot (baixado do CDN do Discord e guardado em memória).
 // Para trocar o padrão, mude o ID abaixo; o painel também aceita outro emoji ou link de imagem.
 // Se não carregar, desenha o logo à mão.
-const SPOTIFY_EMOJI_ID = "1571194086109487216";
+const SPOTIFY_EMOJI_ID = "1576686239384346847";
 const emojiUrl = (id) => `https://cdn.discordapp.com/emojis/${id}.png?size=128&quality=lossless`;
 const iconCache = new Map(); // url -> Promise<Image|null>
 const loadIcon = (url) => {

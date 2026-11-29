@@ -35,7 +35,7 @@ const OPCOES = [
 function buildComunidadePanel(page = 0) {
   return buildCategoryPanel({
     group: "comunidade",
-    title: "### <:member2:1572386159882014762> Comunidade e interação",
+    title: "### <:member2:1576685968679764251> Comunidade e interação",
     description: "Configurações da comunidade e interações.",
     options: OPCOES,
     page,

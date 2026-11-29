@@ -10,8 +10,8 @@ const {
 } = require("discord.js");
 const { PANEL_IMAGE } = require("../utils/ticketConfig");
 
-const SETA = "<:x12_setaenrr:1565522725001240789>";
-const NIKE = "<a:b26_nikesymbol:1561080240342827159>";
+const SETA = "<:x12_setaenrr:1576686073399222272>";
+const NIKE = "<a:b26_nikesymbol:1576686079791333567>";
 
 function botao(customId, label) {
   return new ActionRowBuilder().addComponents(
