@@ -105,7 +105,7 @@ function buildTimesModal(config) {
     textLabel({
       id: "embed",
       label: "Apagar a embed após",
-      description: `Depois do fim do evento. ${hint}`,
+      description: `Também vale para as mensagens ligadas a ela. ${hint}`,
       max: 12,
       value: formatShort(config.embedDeleteMs),
       placeholder: "Ex.: 10s",
@@ -121,7 +121,7 @@ function buildTimesModal(config) {
     textLabel({
       id: "windel",
       label: "Apagar a mensagem do ganhador após",
-      description: `Depois da embed sumir (ou do envio). ${hint}`,
+      description: `Só vale com a exclusão da embed desligada. ${hint}`,
       max: 12,
       value: formatShort(config.winDeleteMs),
       placeholder: "Ex.: 1m",
@@ -129,7 +129,7 @@ function buildTimesModal(config) {
     textLabel({
       id: "trigger",
       label: "Apagar mensagem de quem digitou após",
-      description: `Depois da embed sumir (ou da mensagem). ${hint}`,
+      description: `Só vale com a exclusão da embed desligada. ${hint}`,
       max: 12,
       value: formatShort(config.triggerDeleteMs),
       placeholder: "Ex.: 3s",

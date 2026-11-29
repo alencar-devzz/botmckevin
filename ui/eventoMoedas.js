@@ -231,7 +231,7 @@ function limpezaView(config) {
       text(
         [
           `**Embed do evento**  ${code(config.deleteEmbed ? "apagar" : "manter")}`,
-          `-# Quando o evento termina (com ou sem ganhador), a mensagem do evento é apagada.`,
+          `-# Quando o evento termina (com ou sem ganhador), a mensagem do evento é apagada. Com isso ligado, a mensagem do ganhador e a de quem digitou (se a exclusão delas estiver ativa) somem junto, no mesmo tempo.`,
           `**Apagar após:** ${code(formatDuration(config.embedDeleteMs))}  ·  contado a partir do fim do evento`,
         ].join("\n")
       )
@@ -244,7 +244,9 @@ function limpezaView(config) {
         [
           `**Mensagem do ganhador**  ${code(config.deleteWin ? "apagar" : "manter")}`,
           `**Enviar após:** ${code(formatDuration(config.winSendDelayMs))}  ·  contado a partir do fim do evento`,
-          `**Apagar após:** ${code(formatDuration(config.winDeleteMs))}  ·  ${config.deleteEmbed ? "contado a partir da exclusão da embed (ela some primeiro)" : "contado a partir do envio da mensagem do ganhador"}`,
+          config.deleteEmbed
+            ? `**Apagar:** junto com a embed, ${code(formatDuration(config.embedDeleteMs))} após o fim do evento`
+            : `**Apagar após:** ${code(formatDuration(config.winDeleteMs))}  ·  contado a partir do envio da mensagem do ganhador`,
           config.deleteWin ? "" : "-# O tempo de apagar só vale com a exclusão ativada.",
         ]
           .filter(Boolean)
@@ -258,11 +260,12 @@ function limpezaView(config) {
       text(
         [
           `**Mensagem de quem digitou o comando**  ${code(config.deleteTrigger ? "apagar" : "manter")}`,
-          `**Apagar após:** ${code(formatDuration(config.triggerDeleteMs))}  ·  ${config.deleteEmbed ? "contado a partir da exclusão da embed (ela some primeiro)" : "contado a partir da mensagem da pessoa"}`,
+          config.deleteEmbed
+            ? `**Apagar:** junto com a embed, ${code(formatDuration(config.embedDeleteMs))} após o fim do evento`
+            : `**Apagar após:** ${code(formatDuration(config.triggerDeleteMs))}  ·  contado a partir da mensagem da pessoa`,
           config.deleteTrigger && !config.deleteEmbed && config.triggerDeleteMs <= 0
             ? "-# Apagando na hora, o bot não reage com o emoji (a mensagem some antes). Ative a exclusão da embed ou use alguns segundos para a reação aparecer."
             : "-# Vale também para as mensagens repetidas de quem já digitou o comando.",
-          config.deleteTrigger && !config.deleteEmbed ? "-# Com a exclusão da embed ativada, estas mensagens só são apagadas depois que a embed sumir." : "",
         ]
           .filter(Boolean)
           .join("\n")
@@ -270,7 +273,7 @@ function limpezaView(config) {
     )
     .addActionRowComponents(row(toggle("em:limp:trigger", config.deleteTrigger)));
 
-  const tempos = box().addTextDisplayComponents(text("**Tempos**\n-# Digite como 0 (na hora), 10s, 5m, 1h ou 1h30m."));
+  const tempos = box().addTextDisplayComponents(text("**Tempos**\n-# Digite como 0 (na hora), 10s, 5m, 1h ou 1h30m. Com a exclusão da embed ligada, o tempo dela vale também para a mensagem do ganhador e a de quem digitou; os tempos próprios dessas duas só valem com a exclusão da embed desligada."));
   tempos.addActionRowComponents(row(btn("em:limp:tempos", "Editar tempos", ButtonStyle.Primary)));
   addBackButton(tempos, "em:home");
 

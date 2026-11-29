@@ -231,11 +231,11 @@ async function closeEvent(client, guildId, eventMessage) {
       })
     : null;
 
-  // Mensagens de quem digitou o comando: apagadas só depois da embed (tempo contado a partir daí)
+  // Mensagens de quem digitou o comando: com a exclusão da embed ligada, somem junto com ela (mesmo tempo)
   const triggers = triggerQueues.get(guildId) ?? [];
   triggerQueues.delete(guildId);
   if (triggers.length) {
-    const dropTriggers = () => triggers.forEach((m) => later(config.triggerDeleteMs, () => dropMessage(m)));
+    const dropTriggers = () => triggers.forEach((m) => later(embedGone ? 0 : config.triggerDeleteMs, () => dropMessage(m)));
     if (embedGone) embedGone.then(dropTriggers);
     else dropTriggers();
   }
@@ -256,8 +256,8 @@ async function closeEvent(client, guildId, eventMessage) {
       const built = await buildWinMessage(config, { mention, coins, guildName: guild.name });
       const sent = await channel.send(toPayload(built, { allowedMentions: { users: [winnerId] } }));
       if (config.deleteWin) {
-        // Só apaga depois que a embed foi apagada (tempo contado a partir daí, ou do envio se a embed já tinha sumido)
-        const dropWin = () => later(config.winDeleteMs, () => dropMessage(sent));
+        // Com a exclusão da embed ligada, some junto com ela (ou logo após o envio, se a embed já tinha sumido)
+        const dropWin = () => later(embedGone ? 0 : config.winDeleteMs, () => dropMessage(sent));
         if (embedGone) embedGone.then(dropWin);
         else dropWin();
       }
@@ -319,7 +319,7 @@ async function handleMessage(message) {
   const deleteTrigger = Boolean(config.deleteTrigger);
   const triggerDelay  = Number(config.triggerDeleteMs) || 0;
 
-  // As mensagens só são apagadas depois da embed quando a exclusão da embed está ligada;
+  // Com a exclusão da embed ligada, as mensagens somem junto com a embed (mesmo tempo);
   // senão cada uma é apagada pelo próprio tempo, a partir da mensagem da pessoa.
   const waitForEmbed = deleteTrigger && Boolean(config.deleteEmbed);
 
