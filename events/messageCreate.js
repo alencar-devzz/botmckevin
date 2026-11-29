@@ -3,6 +3,7 @@ const { claimEvent } = require("../utils/claimEvent");
 const { suppressMessage, clearSuppressed } = require("../utils/logs/suppress");
 const { track } = require("../utils/metrics");
 const { getAfk, removeAfk } = require("../utils/afk/store");
+const { handleMessage: handleEventoMoedas, handleTextCapture } = require("../handlers/eventoMoedasHandlers");
 
 // AFK: tira a pessoa do AFK quando ela escreve e avisa quando marcam alguém ausente em mensagem comum
 async function handleAfk(message, prefix) {
@@ -42,6 +43,12 @@ module.exports = {
   name: "messageCreate",
   async execute(message) {
     if (message.author.bot || !message.guild) return;
+
+    // Captura de texto do painel de configuração (Evento de Moedas e outros que usem awaitText)
+    if (await handleTextCapture(message)) return;
+
+    // Evento de Moedas: detecta o comando do drop e registra participação
+    handleEventoMoedas(message).catch(() => {});
 
     // Se o banco falhar, usa o prefixo padrão em vez de ignorar a mensagem (ou derrubar o bot)
     let prefix = DEFAULT_PREFIX;

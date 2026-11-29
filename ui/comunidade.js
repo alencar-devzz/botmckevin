@@ -25,6 +25,11 @@ const OPCOES = [
     description: "Recompensas por convite, detecção de fake e canal de conquistas.",
     value: "convites",
   },
+  {
+    label: "Evento de Moedas",
+    description: "Drops automáticos de moedas: embed periódica, comando e sorteio do ganhador.",
+    value: "eventoMoedas",
+  },
 ];
 
 function buildComunidadePanel(page = 0) {

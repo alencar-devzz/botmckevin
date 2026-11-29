@@ -1,0 +1,61 @@
+const { Schema, model, models } = require("mongoose");
+
+// Configuração global do Evento de Moedas de um servidor.
+// Um documento por servidor (guildId único).
+
+const blockSchema = new Schema(
+  {
+    text:  { type: String, default: "" },
+    image: { type: String, default: null }, // "db:<id>" ou link
+    thumb: { type: String, default: null },
+    color: { type: String, default: null }, // nome da cor pronta ou #RRGGBB
+  },
+  { _id: false }
+);
+
+const eventoMoedasSchema = new Schema(
+  {
+    guildId: { type: String, required: true, unique: true, index: true },
+
+    // ---- ativação ----
+    enabled: { type: Boolean, default: false },
+
+    // ---- canal onde a embed é enviada ----
+    channelId: { type: String, default: "" },
+
+    // ---- embed do evento ----
+    // Usa o mesmo formato "blocos" do msgBuilder para aproveitar o editor visual.
+    block: { type: blockSchema, default: () => ({}) },
+
+    // ---- comando para participar ----
+    command: { type: String, default: "pegar" }, // sem prefixo; ex.: "pegar" → n!pegar
+
+    // ---- emoji que o bot reage nas mensagens dos participantes ----
+    reactionEmoji: { type: String, default: "🪙" }, // emoji unicode ou "<:nome:id>"
+
+    // ---- intervalo entre eventos (ms) ----
+    intervalMs: { type: Number, default: 30 * 60 * 1000 }, // 30 min
+
+    // ---- janela de participação após a embed (ms) ----
+    windowMs: { type: Number, default: 60 * 1000 }, // 60 s
+
+    // ---- recompensa ----
+    coinsMin: { type: Number, default: 50 },
+    coinsMax: { type: Number, default: 150 },
+
+    // ---- mensagem do ganhador ----
+    // Variáveis: {ganhador} {moedas} {servidor}
+    winText: { type: String, default: "" },
+    winColor: { type: String, default: null },
+
+    // ---- estado interno do evento em andamento ----
+    // (atualizado em tempo real pelo engine — não configurável pelo usuário)
+    activeMessageId: { type: String, default: "" },
+    activeChannelId: { type: String, default: "" },
+    activeAt:        { type: Date,   default: null },   // quando a embed foi enviada
+    participants:    { type: [String], default: [] },   // userIds que digitaram o comando
+  },
+  { timestamps: true }
+);
+
+module.exports = models.EventoMoedas || model("EventoMoedas", eventoMoedasSchema);

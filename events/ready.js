@@ -5,6 +5,7 @@ const { getBotConfig, saveBotConfig, applyPresence } = require("../utils/botPres
 const { sweepCalls } = require("../utils/callHub");
 const { startCallKeeper } = require("../utils/callKeeper");
 const { restoreCardTimers } = require("../utils/spotify/autoDelete");
+const { initAll: initEventoMoedas } = require("../utils/eventoMoedas/engine");
 const { getSpotifyConfig } = require("../utils/spotify/store");
 const { prefetchCardImages } = require("../utils/spotify/card");
 
@@ -37,6 +38,13 @@ module.exports = {
       await restoreCardTimers(client);
     } catch (err) {
       console.error("[SPOTIFY] Erro ao retomar as exclusões automáticas:", err.message);
+    }
+
+    // Evento de Moedas: inicia os timers de todos os servidores com evento ativo
+    try {
+      await initEventoMoedas(client);
+    } catch (err) {
+      console.error("[EVENTO MOEDAS] Erro ao iniciar os timers:", err.message);
     }
 
     // n!spotify: já baixa o ícone da pílula de cada servidor (o primeiro card depois do reinício não espera por isso)

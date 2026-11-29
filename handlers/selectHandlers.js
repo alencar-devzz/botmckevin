@@ -18,6 +18,7 @@ const {
   openInvitesConfigPanel,
   handleInvitesConfigSelect,
 } = require("./convitesConfigHandlers");
+const { openEventoMoedasPanel, handleEventoMoedasSelect } = require("./eventoMoedasHandlers");
 const { handleTicketConfigSelect, openTicketHome } = require("./ticketConfigHandlers");
 const { buildModeracaoPanel } = require("../ui/moderacao");
 const { buildSelfPanel } = require("../ui/self");
@@ -150,6 +151,9 @@ async function openComunidadeOption(interaction, value) {
   if (value === "convites") {
     return openInvitesConfigPanel(interaction);
   }
+  if (value === "eventoMoedas") {
+    return openEventoMoedasPanel(interaction);
+  }
 }
 
 // Opções da categoria Outros (busca e cat:outros:open:*)
@@ -248,6 +252,11 @@ async function handleSelect(interaction) {
   // Configuração do comando /convites no /menu
   if (customId.startsWith("invcfg_")) {
     return handleInvitesConfigSelect(interaction);
+  }
+
+  // Evento de Moedas (selects com prefixo "em:")
+  if (customId.startsWith("em:") && customId.endsWith("_pick")) {
+    return handleEventoMoedasSelect(interaction);
   }
 
   // Configuração do comando cl no /menu
