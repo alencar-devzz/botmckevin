@@ -4,6 +4,7 @@ const { renderDraft, loadAssets } = require("../msgBuilder/render");
 const { newBlock, LIMITS, colorValue, isStored, storedId } = require("../msgBuilder/store");
 const { DEFAULT_EMBED_TEXT, DEFAULT_WIN_TEXT } = require("./defaults");
 const { addCoins } = require("../carteira/store");
+const { suppressMessage } = require("../logs/suppress");
 
 // ---- timers ----
 // Um timer por guildId: agenda o próximo evento.
@@ -42,6 +43,14 @@ function later(ms, fn) {
 
 // Apaga uma mensagem (se o bot não tiver permissão ou ela já sumiu, ignora)
 const dropMessage = (message) => message?.delete?.().catch(() => {});
+
+// Apaga a mensagem de quem digitou o comando. Como foi o bot que apagou, avisa o sistema de logs antes
+// para NÃO gerar "Mensagem apagada" (veja utils/logs/suppress.js).
+const dropTrigger = (message) => {
+  if (!message) return;
+  suppressMessage(message.id);
+  return dropMessage(message);
+};
 
 /**
  * Monta a mensagem (Components V2) de um bloco do editor, com o mesmo renderizador do n!msg.
@@ -244,7 +253,7 @@ async function closeEvent(client, guildId, eventMessage) {
   const triggers = triggerQueues.get(guildId) ?? [];
   triggerQueues.delete(guildId);
   if (triggers.length) {
-    const dropTriggers = () => triggers.forEach((m) => later(embedGone ? 0 : config.triggerDeleteMs, () => dropMessage(m)));
+    const dropTriggers = () => triggers.forEach((m) => later(embedGone ? 0 : config.triggerDeleteMs, () => dropTrigger(m)));
     if (embedGone) embedGone.then(dropTriggers);
     else dropTriggers();
   }
@@ -363,7 +372,7 @@ async function handleMessage(message) {
     if (!triggerQueues.has(guildId)) triggerQueues.set(guildId, []);
     triggerQueues.get(guildId).push(message);
   } else if (deleteTrigger) {
-    later(triggerDelay, () => dropMessage(message));
+    later(triggerDelay, () => dropTrigger(message));
   }
 }
 
