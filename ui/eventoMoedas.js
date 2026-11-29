@@ -244,7 +244,7 @@ function limpezaView(config) {
         [
           `**Mensagem do ganhador**  ${code(config.deleteWin ? "apagar" : "manter")}`,
           `**Enviar após:** ${code(formatDuration(config.winSendDelayMs))}  ·  contado a partir do fim do evento`,
-          `**Apagar após:** ${code(formatDuration(config.winDeleteMs))}  ·  contado a partir do envio da mensagem do ganhador`,
+          `**Apagar após:** ${code(formatDuration(config.winDeleteMs))}  ·  ${config.deleteEmbed ? "contado a partir da exclusão da embed (ela some primeiro)" : "contado a partir do envio da mensagem do ganhador"}`,
           config.deleteWin ? "" : "-# O tempo de apagar só vale com a exclusão ativada.",
         ]
           .filter(Boolean)
@@ -258,11 +258,14 @@ function limpezaView(config) {
       text(
         [
           `**Mensagem de quem digitou o comando**  ${code(config.deleteTrigger ? "apagar" : "manter")}`,
-          `**Apagar após:** ${code(formatDuration(config.triggerDeleteMs))}  ·  contado a partir da mensagem da pessoa`,
-          config.deleteTrigger && config.triggerDeleteMs <= 0
-            ? "-# Apagando na hora, o bot não reage com o emoji (a mensagem some antes). Para a reação aparecer, use alguns segundos."
+          `**Apagar após:** ${code(formatDuration(config.triggerDeleteMs))}  ·  ${config.deleteEmbed ? "contado a partir da exclusão da embed (ela some primeiro)" : "contado a partir da mensagem da pessoa"}`,
+          config.deleteTrigger && !config.deleteEmbed && config.triggerDeleteMs <= 0
+            ? "-# Apagando na hora, o bot não reage com o emoji (a mensagem some antes). Ative a exclusão da embed ou use alguns segundos para a reação aparecer."
             : "-# Vale também para as mensagens repetidas de quem já digitou o comando.",
-        ].join("\n")
+          config.deleteTrigger && !config.deleteEmbed ? "-# Com a exclusão da embed ativada, estas mensagens só são apagadas depois que a embed sumir." : "",
+        ]
+          .filter(Boolean)
+          .join("\n")
       )
     )
     .addActionRowComponents(row(toggle("em:limp:trigger", config.deleteTrigger)));

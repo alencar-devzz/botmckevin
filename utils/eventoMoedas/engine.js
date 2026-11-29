@@ -8,6 +8,8 @@ const { DEFAULT_EMBED_TEXT, DEFAULT_WIN_TEXT } = require("./defaults");
 // Um timer por guildId: agenda o próximo evento.
 const timers   = new Map(); // guildId → NodeJS.Timeout (interval timer)
 const windows  = new Map(); // guildId → NodeJS.Timeout (window close timer)
+// Mensagens de quem digitou o comando no evento atual: só são apagadas depois que a embed for apagada
+const triggerQueues = new Map(); // guildId → Message[]
 
 // ---- helpers ----
 
@@ -186,6 +188,8 @@ async function fireEvent(client, guildId) {
     return;
   }
 
+  triggerQueues.set(guildId, []); // começa um evento novo: fila de mensagens vazia
+
   // Salva estado do evento ativo
   await updateConfig(guildId, {
     activeMessageId: sent.id,
@@ -217,8 +221,24 @@ async function closeEvent(client, guildId, eventMessage) {
 
   await clearActive(guildId);
 
-  // Apaga a embed do evento (com ou sem ganhador), depois do tempo configurado
-  if (config.deleteEmbed) later(config.embedDeleteMs, () => dropMessage(eventMessage));
+  // Apaga a embed do evento (com ou sem ganhador), depois do tempo configurado.
+  // embedGone resolve quando a embed some: as outras exclusões esperam por ela.
+  const embedGone = config.deleteEmbed
+    ? new Promise((resolve) => {
+        later(config.embedDeleteMs, async () => {
+          try { await dropMessage(eventMessage); } finally { resolve(); }
+        });
+      })
+    : null;
+
+  // Mensagens de quem digitou o comando: apagadas só depois da embed (tempo contado a partir daí)
+  const triggers = triggerQueues.get(guildId) ?? [];
+  triggerQueues.delete(guildId);
+  if (triggers.length) {
+    const dropTriggers = () => triggers.forEach((m) => later(config.triggerDeleteMs, () => dropMessage(m)));
+    if (embedGone) embedGone.then(dropTriggers);
+    else dropTriggers();
+  }
 
   if (!config.participants?.length || !channel) return;
 
@@ -235,7 +255,12 @@ async function closeEvent(client, guildId, eventMessage) {
     try {
       const built = await buildWinMessage(config, { mention, coins, guildName: guild.name });
       const sent = await channel.send(toPayload(built, { allowedMentions: { users: [winnerId] } }));
-      if (config.deleteWin) later(config.winDeleteMs, () => dropMessage(sent));
+      if (config.deleteWin) {
+        // Só apaga depois que a embed foi apagada (tempo contado a partir daí, ou do envio se a embed já tinha sumido)
+        const dropWin = () => later(config.winDeleteMs, () => dropMessage(sent));
+        if (embedGone) embedGone.then(dropWin);
+        else dropWin();
+      }
     } catch { /* canal pode ter sido deletado */ }
   };
 
@@ -261,6 +286,7 @@ async function startTimer(client, guildId) {
 
 /** Para o timer de intervalo (e a janela ativa, se houver). */
 function stopTimer(guildId) {
+  triggerQueues.delete(guildId);
   const t = timers.get(guildId);
   if (t) { clearInterval(t); timers.delete(guildId); }
 
@@ -293,17 +319,26 @@ async function handleMessage(message) {
   const deleteTrigger = Boolean(config.deleteTrigger);
   const triggerDelay  = Number(config.triggerDeleteMs) || 0;
 
+  // As mensagens só são apagadas depois da embed quando a exclusão da embed está ligada;
+  // senão cada uma é apagada pelo próprio tempo, a partir da mensagem da pessoa.
+  const waitForEmbed = deleteTrigger && Boolean(config.deleteEmbed);
+
   // Só reage na primeira vez da pessoa (quem já digitou o comando não ganha outra reação).
   // Se a mensagem vai ser apagada na hora, não adianta reagir.
   // O discord.js entende tanto o emoji unicode quanto o formato <:nome:id> / <a:nome:id>
-  if (added && !(deleteTrigger && triggerDelay <= 0)) {
+  if (added && !(deleteTrigger && !waitForEmbed && triggerDelay <= 0)) {
     try {
       await message.react(config.reactionEmoji || "🪙");
     } catch { /* emoji inválido ou sem permissão */ }
   }
 
   // Apaga a mensagem de quem digitou o comando (também as repetidas)
-  if (deleteTrigger) later(triggerDelay, () => dropMessage(message));
+  if (waitForEmbed) {
+    if (!triggerQueues.has(guildId)) triggerQueues.set(guildId, []);
+    triggerQueues.get(guildId).push(message);
+  } else if (deleteTrigger) {
+    later(triggerDelay, () => dropMessage(message));
+  }
 }
 
 /**
