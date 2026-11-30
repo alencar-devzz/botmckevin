@@ -82,8 +82,6 @@ module.exports = [
         });
 
         await deliver(guild, cfg, {
-          cardOnly: !!png, // com a imagem pronta, vai só ela (sem o box de embed)
-          link: { label: "Ir para o canal", url: jumpUrl(guild.id, message.channelId, message.id) },
           title: "Mensagem apagada",
           thumbnail: avatarOf(author),
           items: [
@@ -207,8 +205,6 @@ module.exports = [
       });
 
       await deliver(guild, cfg, {
-        cardOnly: !!png,
-        link: { label: "Ir para a mensagem", url: newMessage.url },
         title: "Mensagem editada",
         thumbnail: avatarOf(author),
         items: [
