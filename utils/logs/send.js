@@ -1,4 +1,4 @@
-const { MessageFlags } = require("discord.js");
+const { MessageFlags, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const { getCategory, isLogsEnabled } = require("./store");
 const { buildLogComponents } = require("./render");
 
@@ -19,6 +19,22 @@ async function deliver(guild, cfg, spec) {
   if (!channel?.isTextBased?.()) return false;
 
   try {
+    // Card de mensagem: vai só a imagem (sem container/embed) e um botão de link cinza
+    if (spec.cardOnly && spec.files?.length) {
+      await channel.send({
+        files: spec.files,
+        components: spec.link
+          ? [
+              new ActionRowBuilder().addComponents(
+                new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(spec.link.label).setURL(spec.link.url)
+              ),
+            ]
+          : undefined,
+        allowedMentions: { parse: [] },
+      });
+      return true;
+    }
+
     await channel.send({
       components: buildLogComponents({ ...spec, guild }),
       files: spec.files?.length ? spec.files : undefined, // imagem do card e arquivos .txt

@@ -2,43 +2,39 @@ const { createCanvas, loadImage, GlobalFonts } = require("@napi-rs/canvas");
 
 // Card (imagem) que acompanha os logs de mensagem apagada e editada.
 //
-// ESTILO "PRETO E BRANCO, SEM CORES":
-//   - fundo preto liso, só preto, branco e cinza
-//   - selo branco no topo e servidor + #canal à direita
-//   - cada mensagem é um "balão de vidro" com avatar com anel, tag (ANTES / DEPOIS) e texto em área embutida
-//   - na edição, uma seta conecta o ANTES ao DEPOIS
-//   - IDs em células 2x2 com marcador lateral colorido
+// ESTILO "BANNER CINZA" (sem nenhuma cor e sem branco, só tons de cinza):
+//   - formato de banner (1400px de largura), fundo cinza-escuro com cantos bem arredondados
+//   - topo: "ORIGEM" com ícone, servidor, "›" e #canal; ícone grande do servidor à direita
+//   - título em letras maiúsculas pequenas ("MENSAGEM EDITADA") logo abaixo
+//   - editada: dois painéis lado a lado (ANTES | DEPOIS) | apagada: um painel largo
+//   - IDs em 4 colunas embaixo, separados por uma linha fina
+//   - avatares e ícones são convertidos para tons de cinza
 //
 // Se algo falhar (fonte, imagem, memória), renderMessageCard devolve null e o log sai só com o texto.
 //
 // spec = {
-//   guild,                        servidor (nome e ícone)
-//   channelName,                  nome do canal
+//   guild, channelName,
 //   label,                        "Mensagem apagada" | "Mensagem editada"
-//   boxes: [{ heading?, name, avatarUrl, time, content, note?, maxLines? }],
+//   by?,                          nome de quem apagou (chip ao lado do canal)
+//   boxes: [{ heading?, name, altName?, avatarUrl, time, content, note?, maxLines? }],
 //   ids: [["ID do usuário", "123"], ...],
-//   accent?                       cor (hex) para forçar outro tema
 // }
 
-const W = 1000;
+const W = 1400;
 const PAD = 40;
 const INNER_W = W - PAD * 2;
 
-// Sem cores: só preto, branco e cinza
-const THEMES = {
-  delete: { accent: "#e6e6e6" },
-  edit: { accent: "#e6e6e6" },
-  other: { accent: "#e6e6e6" },
-};
-const BEFORE_COLOR = "#8a8a8a";
-const AFTER_COLOR = "#ffffff";
-
-const INK = {
-  white: "#fafafa",
-  text: "#ececec",
-  dim: "#8a8a8a",
-  soft: "#c4c4c4",
-  dark: "#0a0a0a",
+// Só tons de cinza (nada de branco puro)
+const C = {
+  bg: "#141414",
+  panel: "#212121",
+  chip: "#2c2c2c",
+  line: "#2a2a2a",
+  text: "#d8d8d8",
+  textOld: "#8c8c8c",
+  soft: "#b4b4b4",
+  label: "#8a8a8a",
+  dim: "#777777",
 };
 
 // As fontes vêm do pacote dejavu-fonts-ttf (não dependem das fontes do servidor da Render)
@@ -81,12 +77,7 @@ function loadImageFromUrl(url) {
   return promise;
 }
 
-// ---------- utilidades de cor e desenho ----------
-function rgba(hex, alpha) {
-  const n = parseInt(hex.replace("#", ""), 16);
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
-}
-
+// ---------- utilidades de desenho ----------
 function roundRect(ctx, x, y, w, h, r) {
   const radius = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
@@ -98,31 +89,35 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function circleImage(ctx, img, cx, cy, size, fallbackColor, initial) {
+// Imagem em tons de cinza dentro de um quadrado arredondado (avatar / ícone)
+function grayImage(ctx, img, x, y, size, radius, initial) {
   ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
+  roundRect(ctx, x, y, size, size, radius);
   ctx.clip();
-  if (img) ctx.drawImage(img, cx - size / 2, cy - size / 2, size, size);
-  else {
-    ctx.fillStyle = rgba(fallbackColor, 0.28);
-    ctx.fillRect(cx - size / 2, cy - size / 2, size, size);
-    ctx.fillStyle = fallbackColor;
+  if (img) {
+    // desenha numa tela separada, tira a cor pixel a pixel e só então aplica no card
+    const tmp = createCanvas(size, size);
+    const t = tmp.getContext("2d");
+    t.drawImage(img, 0, 0, size, size);
+    const data = t.getImageData(0, 0, size, size);
+    const px = data.data;
+    for (let i = 0; i < px.length; i += 4) {
+      const g = Math.round(px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114);
+      px[i] = px[i + 1] = px[i + 2] = g;
+    }
+    t.putImageData(data, 0, 0);
+    ctx.drawImage(tmp, x, y);
+  } else {
+    ctx.fillStyle = "#1a1a1a";
+    ctx.fillRect(x, y, size, size);
+    ctx.fillStyle = C.soft;
     ctx.font = `${Math.round(size * 0.46)}px ${BOLD}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
-    ctx.fillText(String(initial || "?").slice(0, 1).toUpperCase(), cx, cy + size * 0.16);
+    ctx.fillText(String(initial || "?").slice(0, 1).toUpperCase(), x + size / 2, y + size * 0.66);
   }
   ctx.restore();
   ctx.textAlign = "left";
-}
-
-function ring(ctx, cx, cy, radius, color, width = 3) {
-  ctx.beginPath();
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = width;
-  ctx.stroke();
 }
 
 function setSpacing(ctx, px) {
@@ -171,7 +166,7 @@ function cleanForCard(text) {
     .replace(/<@!?\d+>/g, "@usuário")
     .replace(/<@&\d+>/g, "@cargo")
     .replace(/<#\d+>/g, "#canal")
-    .replace(/[\p{Extended_Pictographic}\uFE0F\u200D\u20E3]/gu, "");
+    .replace(/[\p{Extended_Pictographic}️‍⃣]/gu, "");
   if (!cleaned.trim() && original.trim()) return "(somente emoji ou símbolos)";
   return cleaned;
 }
@@ -239,27 +234,20 @@ function formatCardTime(date) {
   return `${get("day")}/${get("month")}/${get("year")} · ${get("hour")}:${get("minute")}:${get("second")}`;
 }
 
-function themeFor(label, forced) {
-  const l = String(label ?? "").toLowerCase();
-  const base = l.includes("apag") ? THEMES.delete : l.includes("edit") ? THEMES.edit : THEMES.other;
-  return forced ? { ...base, accent: forced } : base;
-}
-
-function tagColor(heading, accent) {
-  const h = String(heading ?? "").toLowerCase();
-  if (h.startsWith("antes")) return BEFORE_COLOR;
-  if (h.startsWith("depois")) return AFTER_COLOR;
-  return accent;
-}
-
 // ---------- o card ----------
+function panelLabel(heading, label) {
+  const h = String(heading ?? "");
+  if (h) return h.toUpperCase();
+  return String(label ?? "").toLowerCase().includes("apag") ? "CONTEÚDO APAGADO" : "MENSAGEM";
+}
+
 async function renderMessageCard(spec) {
   try {
     const { guild, channelName, label, boxes, ids } = spec;
-    const { accent: A } = themeFor(label, spec.accent);
 
     const guildName = cleanName(guild?.name, "Servidor");
     const channel = cleanName(channelName, "canal");
+    const byName = spec.by ? cleanName(spec.by, "") : "";
 
     const [guildIcon, ...avatars] = await Promise.all([
       loadImageFromUrl(guild?.iconURL?.({ extension: "png", size: 128 })),
@@ -267,261 +255,178 @@ async function renderMessageCard(spec) {
     ]);
 
     // ----- medidas -----
-    const HEAD_H = 56;
-    const DIV_Y = PAD + HEAD_H + 26;
-    const BOX_START = DIV_Y + 26;
-    const BP = 26; // respiro interno do balão
-    const AV_ROW = 56; // linha do avatar
-    const IN_X = 20; // respiro lateral da área do texto
-    const IN_Y = 16; // respiro vertical da área do texto
-    const LINE_H = 31;
-    const GAP = boxes.length > 1 ? 46 : 0;
+    const TITLE_Y = PAD + 112; // linha do título (baseline)
+    const PANELS_Y = TITLE_Y + 24;
+    const PP = 28; // respiro interno do painel
+    const AV = 48; // avatar
+    const LINE_H = 35;
+    const GAP = 28;
+    const panelW = (INNER_W - GAP * (boxes.length - 1)) / boxes.length;
+    const textW = panelW - PP * 2;
 
     const probe = createCanvas(10, 10).getContext("2d");
-    probe.font = `21px ${SANS}`;
-    const textW = INNER_W - BP * 2 - IN_X * 2 - 4;
+    probe.font = `24px ${SANS}`;
 
     const laid = boxes.map((b) => {
-      const body = wrapText(probe, cleanForCard(b.content) || " ", textW, b.maxLines ?? 12);
-      const insetH = IN_Y * 2 + 26 + (body.length - 1) * LINE_H;
-      const noteH = b.note ? 14 + 34 : 0;
-      return { body, insetH, height: BP + AV_ROW + 20 + insetH + noteH + BP };
+      const body = wrapText(probe, cleanForCard(b.content) || " ", textW, b.maxLines ?? (boxes.length > 1 ? 7 : 8));
+      const textH = body.length * LINE_H;
+      const noteH = b.note ? 14 + 36 : 0;
+      return { body, textH, height: PP + 18 + 16 + AV + 18 + textH + noteH + PP };
     });
-    const boxesH = laid.reduce((s, l) => s + l.height, 0) + GAP * (laid.length - 1);
+    const panelH = Math.max(176, ...laid.map((l) => l.height)); // todos do mesmo tamanho
 
-    const COLS = 2;
-    const CELL_H = 64;
-    const CELL_GAP = 14;
+    const COLS = Math.min(Math.max(ids.length, 1), 4);
+    const colW = INNER_W / COLS;
     const rows = Math.ceil(ids.length / COLS);
-    const FOOT_GAP = 30;
-    const footH = rows * CELL_H + (rows - 1) * CELL_GAP;
+    const ROW_H = 66;
+    const RULE_Y = PANELS_Y + panelH + 30;
+    const IDS_Y = RULE_Y + 30;
 
-    const H = BOX_START + boxesH + FOOT_GAP + footH + PAD;
+    const H = IDS_Y + rows * ROW_H + PAD - 14;
     const canvas = createCanvas(W, H);
     const ctx = canvas.getContext("2d");
     ctx.textBaseline = "alphabetic";
 
     // ----- fundo -----
     ctx.save();
-    roundRect(ctx, 0, 0, W, H, 28);
+    roundRect(ctx, 0, 0, W, H, 38);
     ctx.clip();
-
-    ctx.fillStyle = "#0b0b0b";
+    ctx.fillStyle = C.bg;
     ctx.fillRect(0, 0, W, H);
     ctx.restore();
 
-    roundRect(ctx, 1, 1, W - 2, H - 2, 28);
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+    // ----- topo: ORIGEM  [ícone] servidor › # canal  (+ POR fulano) -----
+    ctx.fillStyle = C.label;
+    ctx.font = `15px ${BOLD}`;
+    spacedText(ctx, "ORIGEM", PAD, PAD + 14, 2);
 
-    // ----- topo: selo da ação -----
-    const pillH = 38;
-    const pillY = PAD + (HEAD_H - pillH) / 2;
-    const pillText = String(label ?? "Log").toUpperCase();
-    ctx.font = `15px ${MONO_BOLD}`;
-    const pillTextW = spacedWidth(ctx, pillText, 2.5);
-    const pillW = 22 + 10 + 12 + pillTextW + 22;
-    ctx.fillStyle = A;
-    roundRect(ctx, PAD, pillY, pillW, pillH, pillH / 2);
-    ctx.fill();
-    ctx.fillStyle = INK.dark;
-    ctx.beginPath();
-    ctx.arc(PAD + 22 + 5, pillY + pillH / 2, 5, 0, Math.PI * 2);
-    ctx.fill();
-    spacedText(ctx, pillText, PAD + 22 + 10 + 12, pillY + pillH / 2 + 5, 2.5);
+    const rowY = PAD + 52; // centro da linha
+    grayImage(ctx, guildIcon, PAD, rowY - 18, 36, 18, guildName); // círculo (raio = metade)
+    ctx.fillStyle = C.text;
+    ctx.font = `28px ${BOLD}`;
+    const gName = fitText(ctx, guildName, 460);
+    ctx.fillText(gName, PAD + 50, rowY + 10);
+    let cx = PAD + 50 + ctx.measureText(gName).width + 18;
 
-    // ----- topo: servidor e canal (à direita) -----
-    const iconSize = 50;
-    const iconCx = W - PAD - 28;
-    const iconCy = PAD + HEAD_H / 2;
-    circleImage(ctx, guildIcon, iconCx, iconCy, iconSize, A, guildName);
-    ring(ctx, iconCx, iconCy, 28, A, 3);
+    ctx.fillStyle = C.dim;
+    ctx.font = `24px ${SANS}`;
+    ctx.fillText("›", cx, rowY + 9);
+    cx += 30;
 
-    const rightX = iconCx - 28 - 18;
-    const rightMax = INNER_W - pillW - 56 - 40;
-    ctx.textAlign = "right";
-    ctx.fillStyle = INK.white;
-    ctx.font = `22px ${BOLD}`;
-    ctx.fillText(fitText(ctx, guildName, rightMax), rightX, PAD + 25);
-    ctx.fillStyle = A;
-    ctx.font = `16px ${MONO}`;
-    ctx.fillText(fitText(ctx, `#${channel}`, rightMax), rightX, PAD + 49);
-    ctx.textAlign = "left";
+    const drawChip = (text, font, fill, color) => {
+      ctx.font = font;
+      const tw = ctx.measureText(text).width;
+      const cw = tw + 30;
+      roundRect(ctx, cx, rowY - 20, cw, 40, 12);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.fillStyle = color;
+      ctx.fillText(text, cx + 15, rowY + 7);
+      cx += cw + 12;
+    };
+    drawChip(`# ${fitText(ctx, channel, 320)}`, `22px ${BOLD}`, C.chip, C.soft);
+    if (byName) drawChip(`POR ${fitText(ctx, byName, 260)}`, `19px ${BOLD}`, C.chip, C.textOld);
 
-    // ----- divisória tracejada -----
-    ctx.save();
-    ctx.setLineDash([8, 8]);
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.13)";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(PAD, DIV_Y);
-    ctx.lineTo(W - PAD, DIV_Y);
-    ctx.stroke();
-    ctx.restore();
+    // ícone grande do servidor (canto direito)
+    grayImage(ctx, guildIcon, W - PAD - 76, PAD, 76, 24, guildName);
 
-    // ----- balões de mensagem -----
-    let y = BOX_START;
+    // título
+    ctx.fillStyle = C.label;
+    ctx.font = `17px ${BOLD}`;
+    spacedText(ctx, String(label ?? "Log").toUpperCase(), PAD, TITLE_Y, 2.2);
+
+    // ----- painéis -----
     boxes.forEach((b, i) => {
-      const { body, insetH, height } = laid[i];
-      const col = tagColor(b.heading, A);
-      const bx = PAD;
-      const bw = INNER_W;
+      const { body, textH } = laid[i];
+      const px = PAD + i * (panelW + GAP);
+      const py = PANELS_Y;
+      const isOld = String(b.heading ?? "").toLowerCase().startsWith("antes");
 
-      // vidro
-      ctx.fillStyle = "rgba(255, 255, 255, 0.045)";
-      roundRect(ctx, bx, y, bw, height, 22);
+      roundRect(ctx, px, py, panelW, panelH, 24);
+      ctx.fillStyle = C.panel;
       ctx.fill();
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
 
-      // fio colorido no topo do balão
-      ctx.save();
-      roundRect(ctx, bx, y, bw, height, 22);
-      ctx.clip();
-      const hair = ctx.createLinearGradient(bx, 0, bx + bw, 0);
-      hair.addColorStop(0, col);
-      hair.addColorStop(0.6, rgba(col, 0.15));
-      hair.addColorStop(1, rgba(col, 0));
-      ctx.fillStyle = hair;
-      ctx.fillRect(bx, y, bw, 3);
-      ctx.restore();
+      // rótulo do painel (ANTES / DEPOIS / CONTEÚDO APAGADO)
+      ctx.fillStyle = C.label;
+      ctx.font = `15px ${BOLD}`;
+      spacedText(ctx, panelLabel(b.heading, label), px + PP, py + PP + 12, 2);
 
-      // avatar com anel
-      const cx = bx + BP + 28;
-      const cy = y + BP + 28;
-      const author = cleanName(b.name, "Desconhecido");
-      circleImage(ctx, avatars[i], cx, cy, 46, col, author);
-      ring(ctx, cx, cy, 28, col, 3);
+      // avatar redondo + nome + data na mesma linha
+      const author = cleanName(b.name, cleanName(b.altName, "Desconhecido"));
+      const ay = py + PP + 18 + 16;
+      grayImage(ctx, avatars[i], px + PP, ay, AV, AV / 2, author);
+      const nameX = px + PP + AV + 16;
+      ctx.fillStyle = isOld ? C.soft : C.text;
+      ctx.font = `23px ${BOLD}`;
+      const nm = fitText(ctx, author, panelW - PP * 2 - AV - 16 - 200);
+      ctx.fillText(nm, nameX, ay + 31);
+      const nmW = ctx.measureText(nm).width;
+      ctx.fillStyle = C.dim;
+      ctx.font = `18px ${SANS}`;
+      const when = [b.timeLabel, b.time].filter(Boolean).join(" · ");
+      ctx.fillText(fitText(ctx, when, panelW - PP * 2 - AV - 16 - nmW - 18), nameX + nmW + 16, ay + 31);
 
-      // tag (ANTES / DEPOIS)
-      let tagW = 0;
-      if (b.heading) {
-        const tag = String(b.heading).toUpperCase();
-        ctx.font = `13px ${MONO_BOLD}`;
-        tagW = spacedWidth(ctx, tag, 2.5) + 30;
-        const tx = bx + bw - BP - tagW;
-        ctx.fillStyle = rgba(col, 0.15);
-        roundRect(ctx, tx, cy - 15, tagW, 30, 15);
-        ctx.fill();
-        ctx.strokeStyle = col;
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        ctx.fillStyle = col;
-        spacedText(ctx, tag, tx + 15, cy + 5, 2.5);
-      }
-
-      // autor e data (empilhados)
-      const nameX = cx + 28 + 18;
-      ctx.fillStyle = INK.white;
-      ctx.font = `22px ${BOLD}`;
-      ctx.fillText(fitText(ctx, author, bw - BP * 2 - 56 - 18 - tagW - 24), nameX, cy - 3);
-      ctx.fillStyle = INK.dim;
-      ctx.font = `15px ${MONO}`;
-      ctx.fillText(String(b.time ?? ""), nameX, cy + 21);
-
-      // área embutida com o texto
-      const ix = bx + BP;
-      const iy = y + BP + AV_ROW + 20;
-      const iw = bw - BP * 2;
-      ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
-      roundRect(ctx, ix, iy, iw, insetH, 14);
-      ctx.fill();
-      ctx.save();
-      roundRect(ctx, ix, iy, iw, insetH, 14);
-      ctx.clip();
-      ctx.fillStyle = col;
-      ctx.fillRect(ix, iy, 4, insetH);
-      ctx.restore();
-
-      ctx.fillStyle = INK.text;
-      ctx.font = `21px ${SANS}`;
-      let ty = iy + IN_Y + 21;
+      // texto
+      const ty0 = ay + AV + 18;
+      ctx.fillStyle = isOld ? C.textOld : C.text;
+      ctx.font = `24px ${SANS}`;
+      let ty = ty0 + 25;
       for (const line of body) {
-        ctx.fillText(line, ix + IN_X + 4, ty);
+        ctx.fillText(line, px + PP, ty);
         ty += LINE_H;
       }
 
       // nota (ex.: "2 anexo(s)")
       if (b.note) {
         const note = cleanForCard(b.note);
-        ctx.font = `15px ${MONO}`;
-        const nw = ctx.measureText(note).width + 40;
-        const ny = iy + insetH + 14;
-        ctx.fillStyle = "rgba(255, 255, 255, 0.07)";
-        roundRect(ctx, ix, ny, nw, 34, 17);
+        ctx.font = `17px ${SANS}`;
+        const nw = ctx.measureText(note).width + 30;
+        const ny = ty0 + textH + 14;
+        roundRect(ctx, px + PP, ny, nw, 36, 12);
+        ctx.fillStyle = C.chip;
         ctx.fill();
-        ctx.fillStyle = col;
-        ctx.beginPath();
-        ctx.arc(ix + 18, ny + 17, 4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = INK.soft;
-        ctx.fillText(note, ix + 32, ny + 22);
+        ctx.fillStyle = C.soft;
+        ctx.fillText(note, px + PP + 15, ny + 24);
       }
-
-      // conector até o próximo balão
-      if (i < boxes.length - 1) {
-        const top = y + height;
-        const bottom = top + GAP;
-        const mid = (top + bottom) / 2;
-        ctx.save();
-        ctx.setLineDash([4, 5]);
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.28)";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(cx, top);
-        ctx.lineTo(cx, bottom);
-        ctx.stroke();
-        ctx.restore();
-
-        ctx.fillStyle = "#141414";
-        ctx.beginPath();
-        ctx.arc(cx, mid, 15, 0, Math.PI * 2);
-        ctx.fill();
-        ring(ctx, cx, mid, 15, A, 2);
-        ctx.strokeStyle = A;
-        ctx.lineWidth = 2.5;
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        ctx.beginPath();
-        ctx.moveTo(cx - 6, mid - 3);
-        ctx.lineTo(cx, mid + 4);
-        ctx.lineTo(cx + 6, mid - 3);
-        ctx.stroke();
-        ctx.lineCap = "butt";
-      }
-
-      y += height + GAP;
     });
-    y -= GAP;
 
-    // ----- IDs em células 2x2 -----
-    y += FOOT_GAP;
-    const cellW = (INNER_W - CELL_GAP) / COLS;
-    ids.forEach(([idLabel, value], i) => {
-      const x = PAD + (i % COLS) * (cellW + CELL_GAP);
-      const cyy = y + Math.floor(i / COLS) * (CELL_H + CELL_GAP);
-
-      ctx.fillStyle = "rgba(255, 255, 255, 0.035)";
-      roundRect(ctx, x, cyy, cellW, CELL_H, 14);
+    // seta entre ANTES e DEPOIS
+    if (boxes.length > 1) {
+      const mx = PAD + panelW + GAP / 2;
+      const my = PANELS_Y + panelH / 2;
+      ctx.fillStyle = C.chip;
+      ctx.beginPath();
+      ctx.arc(mx, my, 24, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.07)";
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = C.bg;
+      ctx.lineWidth = 5;
       ctx.stroke();
-      ctx.save();
-      roundRect(ctx, x, cyy, cellW, CELL_H, 14);
-      ctx.clip();
-      ctx.fillStyle = A;
-      ctx.fillRect(x, cyy, 4, CELL_H);
-      ctx.restore();
+      ctx.strokeStyle = C.soft;
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(mx - 8, my);
+      ctx.lineTo(mx + 8, my);
+      ctx.moveTo(mx + 2, my - 7);
+      ctx.lineTo(mx + 9, my);
+      ctx.lineTo(mx + 2, my + 7);
+      ctx.stroke();
+      ctx.lineCap = "butt";
+    }
 
-      ctx.fillStyle = INK.dim;
-      ctx.font = `12px ${MONO_BOLD}`;
-      spacedText(ctx, String(idLabel).toUpperCase(), x + 22, cyy + 25, 2.2);
-      ctx.fillStyle = INK.white;
-      ctx.font = `18px ${MONO}`;
-      ctx.fillText(String(value ?? "—"), x + 22, cyy + 50);
+    // ----- linha fina + IDs em colunas -----
+    ctx.fillStyle = C.line;
+    ctx.fillRect(PAD, RULE_Y, INNER_W, 1.5);
+    ids.forEach(([idLabel, value], i) => {
+      const x = PAD + (i % COLS) * colW;
+      const y = IDS_Y + Math.floor(i / COLS) * ROW_H;
+      ctx.fillStyle = C.label;
+      ctx.font = `15px ${BOLD}`;
+      spacedText(ctx, fitText(ctx, String(idLabel).toUpperCase(), colW - 30), x, y + 14, 1.6);
+      ctx.fillStyle = C.text;
+      ctx.font = `22px ${MONO}`;
+      ctx.fillText(fitText(ctx, String(value ?? "—"), colW - 24), x, y + 46);
     });
 
     return await canvas.encode("png");

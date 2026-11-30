@@ -53,15 +53,21 @@ module.exports = [
             : "(sem texto)";
         const attachments = message.attachments?.size || stored?.attachments?.length || 0;
 
+        // Só mostra "Por" quando quem apagou não foi o próprio autor (moderador ou o bot)
+        const byOther = entry?.executor && entry.executor.id !== author?.id;
+
         // Imagem com a mensagem apagada (se não conseguir montar, o conteúdo vai em texto)
         const png = await renderMessageCard({
           guild,
           channelName: message.channel?.name ?? "canal",
           label: "Mensagem apagada",
+          by: byOther ? nameOf(entry.executor) : null,
           boxes: [
             {
               name: nameOf(author),
+              altName: author?.username,
               avatarUrl: avatarOf(author),
+              timeLabel: "ENVIADA",
               time: formatCardTime(message.createdTimestamp ?? Date.now()),
               content,
               note: attachments ? `${attachments} anexo(s)` : null,
@@ -75,10 +81,9 @@ module.exports = [
           ],
         });
 
-        // Só mostra "Por" quando quem apagou não foi o próprio autor (moderador ou o bot)
-        const byOther = entry?.executor && entry.executor.id !== author?.id;
-
         await deliver(guild, cfg, {
+          cardOnly: !!png, // com a imagem pronta, vai só ela (sem o box de embed)
+          link: { label: "Ir para o canal", url: jumpUrl(guild.id, message.channelId, message.id) },
           title: "Mensagem apagada",
           thumbnail: avatarOf(author),
           items: [
@@ -165,7 +170,8 @@ module.exports = [
       if (!cfg) return;
 
       const author = newMessage.author;
-      const time = formatCardTime(newMessage.createdTimestamp ?? Date.now());
+      const sentTime = formatCardTime(newMessage.createdTimestamp ?? Date.now());
+      const editedTime = formatCardTime(newMessage.editedTimestamp ?? Date.now());
       const png = await renderMessageCard({
         guild,
         channelName: newMessage.channel?.name ?? "canal",
@@ -174,16 +180,20 @@ module.exports = [
           {
             heading: "Antes",
             name: nameOf(author),
+            altName: author.username,
             avatarUrl: avatarOf(author),
-            time,
+            timeLabel: "ENVIADA",
+            time: sentTime,
             content: before ?? "(indisponível: a mensagem não foi salva)",
             maxLines: 8,
           },
           {
             heading: "Depois",
             name: nameOf(author),
+            altName: author.username,
             avatarUrl: avatarOf(author),
-            time,
+            timeLabel: "EDITADA",
+            time: editedTime,
             content: newMessage.content || "(sem texto)",
             maxLines: 8,
           },
@@ -197,6 +207,8 @@ module.exports = [
       });
 
       await deliver(guild, cfg, {
+        cardOnly: !!png,
+        link: { label: "Ir para a mensagem", url: newMessage.url },
         title: "Mensagem editada",
         thumbnail: avatarOf(author),
         items: [
