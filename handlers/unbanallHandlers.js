@@ -18,7 +18,7 @@ const {
 } = require("../utils/unbanall/state");
 const { markMassUnban, endMassUnban, markCommandExit, clearCommandExit } = require("../utils/logs/suppress");
 const { activeCategory, deliver } = require("../utils/logs/send");
-const { COLORS, code } = require("../utils/logs/format");
+const { code, userChip, field, group } = require("../utils/logs/format");
 
 const V2 = MessageFlags.IsComponentsV2;
 const EPHEMERAL = MessageFlags.Ephemeral;
@@ -235,12 +235,17 @@ async function runJob(session, job, execute) {
 async function sendSummaryLog(guild, job) {
   const cfg = await activeCategory(guild, "banimentos");
   if (!cfg) return;
+  const executor = guild.client.users.cache.get(job.executorId);
   await deliver(guild, cfg, {
-    title: `Desbanimento em massa — ${guild.name}`,
-    color: COLORS.green,
-    groups: [
-      [`**Executado por:** <@${job.executorId}>`, `**Desbanidos:** ${code(job.ok)}`, `**Falhas:** ${code(job.failed)}`],
-      [`**Motivo:** ${job.reason}`],
+    title: "Desbanimento em massa",
+    thumbnail: executor?.displayAvatarURL?.(),
+    items: [
+      group("Detalhes", [
+        field("Desbanidos", code(job.ok)),
+        field("Falhas", code(job.failed)),
+        field("Motivo", job.reason),
+      ]),
+      field("Por", executor ? userChip(executor) : `<@${job.executorId}>`),
     ],
   });
 }

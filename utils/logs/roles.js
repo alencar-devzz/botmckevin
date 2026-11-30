@@ -1,8 +1,8 @@
 const { AuditLogEvent, PermissionsBitField } = require("discord.js");
 const { activeCategory, deliver } = require("./send");
-const { findAudit, executorText } = require("./audit");
+const { findAudit } = require("./audit");
 const { add, listLimited } = require("./batch");
-const { COLORS, code, permName } = require("./format");
+const { code, roleChip, executorChip, permName, field, group } = require("./format");
 const { aboveBot } = require("./botRole");
 
 const skipByBot = (cfg, entry) => Boolean(cfg.ignoreBots && entry?.executor?.bot);
@@ -26,45 +26,28 @@ async function flushCreateDelete(guild, cfg, items, { created }) {
   if (items.length === 1) {
     const i = items[0];
     return deliver(guild, cfg, {
-      title: `${created ? "Cargo criado" : "Cargo excluído"} — ${guild.name}`,
-      color: created ? COLORS.green : COLORS.red,
-      groups: [
-        [
-          created
-            ? `**Cargo:** <@&${i.id}> — ${code(i.name)} (${code(i.id)})`
-            : `**Cargo:** ${code(i.name)} (${code(i.id)})`,
-          `**Executado por:** ${executorText(entry)}`,
-        ],
+      title: created ? "Cargo criado" : "Cargo excluído",
+      items: [
+        group("Cargo", [created ? roleChip(i) : code(`${i.name} (${i.id})`)]),
+        field("Por", executorChip(entry)),
       ],
     });
   }
 
-  const lines = items.map((i) => (created ? `<@&${i.id}> — ${code(i.name)}` : code(i.name)));
+  const lines = items.map((i) => (created ? `<@&${i.id}> ${code(i.name)}` : code(i.name)));
   return deliver(guild, cfg, {
-    title: `${created ? "Cargos criados" : "Cargos excluídos"} em massa — ${guild.name}`,
-    color: created ? COLORS.green : COLORS.red,
-    groups: [
-      [`**Executado por:** ${executorText(entry)}`, `**Total:** ${code(items.length)}`],
-      listLimited(lines, 20),
-    ],
+    title: created ? "Cargos criados" : "Cargos excluídos",
+    items: [group(`Cargos (${items.length})`, listLimited(lines, 20)), field("Por", executorChip(entry))],
   });
 }
 
 // ---------- editados ----------
-function renderRoleChanges(i) {
-  const groups = [];
-  if (i.changes.length) groups.push(i.changes);
-  if (i.addedPerms.length || i.removedPerms.length) {
-    const lines = ["**Permissões alteradas:**"];
-    if (i.addedPerms.length) {
-      lines.push(`+ Adicionadas: ${i.addedPerms.slice(0, 12).map((p) => code(permName(p))).join(" ")}`);
-    }
-    if (i.removedPerms.length) {
-      lines.push(`- Removidas: ${i.removedPerms.slice(0, 12).map((p) => code(permName(p))).join(" ")}`);
-    }
-    groups.push(lines);
-  }
-  return groups;
+// Linhas do bloco "Alterações": o que mudou + permissões adicionadas e removidas
+function changeNodes(i, limit = 12) {
+  const nodes = [...i.changes];
+  if (i.addedPerms.length) nodes.push(field("Permissões adicionadas", i.addedPerms.slice(0, limit).map((p) => code(permName(p))).join(" ")));
+  if (i.removedPerms.length) nodes.push(field("Permissões removidas", i.removedPerms.slice(0, limit).map((p) => code(permName(p))).join(" ")));
+  return nodes;
 }
 
 async function flushUpdate(guild, cfg, items) {
@@ -74,34 +57,21 @@ async function flushUpdate(guild, cfg, items) {
   if (items.length === 1) {
     const i = items[0];
     return deliver(guild, cfg, {
-      title: `Cargo editado — ${guild.name}`,
-      color: COLORS.white,
-      groups: [
-        [`**Cargo:** <@&${i.id}> — ${code(i.name)} (${code(i.id)})`, `**Executado por:** ${executorText(entry)}`],
-        ...renderRoleChanges(i),
+      title: "Cargo editado",
+      items: [
+        group("Cargo", [roleChip(i)]),
+        group("Alterações", changeNodes(i)),
+        field("Por", executorChip(entry)),
       ],
     });
   }
 
-  const ids = [...new Set(items.map((i) => i.id))];
-  const groups = [
-    [`**Executado por:** ${executorText(entry)}`, `**Cargos editados:** ${code(ids.length)}`],
-  ];
-
   // Um bloco compacto por cargo (limitado)
-  for (const i of items.slice(0, 6)) {
-    const lines = [`**<@&${i.id}>**`, ...i.changes.slice(0, 3)];
-    if (i.addedPerms.length) lines.push(`+ ${i.addedPerms.slice(0, 6).map((p) => code(permName(p))).join(" ")}`);
-    if (i.removedPerms.length) lines.push(`- ${i.removedPerms.slice(0, 6).map((p) => code(permName(p))).join(" ")}`);
-    groups.push(lines);
-  }
-  if (items.length > 6) groups.push([`… e mais ${items.length - 6} cargo(s) editado(s)`]);
+  const nodes = items.slice(0, 6).map((i) => group(`<@&${i.id}>`, changeNodes(i, 6).slice(0, 5)));
+  if (items.length > 6) nodes.push(field("Outros cargos", code(`${items.length - 6} editado(s)`)));
+  nodes.push(field("Por", executorChip(entry)));
 
-  return deliver(guild, cfg, {
-    title: `Cargos editados em massa — ${guild.name}`,
-    color: COLORS.white,
-    groups,
-  });
+  return deliver(guild, cfg, { title: "Cargos editados", items: nodes });
 }
 
 module.exports = [

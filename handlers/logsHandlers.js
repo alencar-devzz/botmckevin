@@ -14,7 +14,7 @@ const {
   setLogsEnabled,
 } = require("../utils/logs/store");
 const { deliver } = require("../utils/logs/send");
-const { COLORS } = require("../utils/logs/format");
+const { userChip, field, group } = require("../utils/logs/format");
 const { buildLogsPanel, buildLogCategoryPanel, buildLogsAllPanel } = require("../ui/logs");
 
 const EPHEMERAL = MessageFlags.Ephemeral;
@@ -131,15 +131,14 @@ async function handleLogsButton(interaction) {
       await interaction.deferUpdate();
       const cfg = await getCategory(guild.id, key);
       const sent = await deliver(guild, cfg, {
-        title: `Teste de log — ${guild.name}`,
-        color: COLORS.white,
+        title: "Teste de log",
         thumbnail: interaction.user.displayAvatarURL(),
-        groups: [
-          [
-            `**Categoria:** ${LOG_CATEGORIES[key].label}`,
-            `**Solicitado por:** <@${interaction.user.id}>`,
-          ],
-          ["Se você está vendo esta mensagem, os logs desta categoria estão funcionando."],
+        items: [
+          group("Usuário", [userChip(interaction.user)]),
+          group("Detalhes", [
+            field("Categoria", LOG_CATEGORIES[key].label),
+            field("Resultado", "Se você está vendo esta mensagem, os logs desta categoria estão funcionando."),
+          ]),
         ],
       });
       await interaction.editReply({ components: await categoryPanel(guild, key) });

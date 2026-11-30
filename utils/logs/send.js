@@ -20,7 +20,8 @@ async function deliver(guild, cfg, spec) {
 
   try {
     await channel.send({
-      components: buildLogComponents(spec),
+      components: buildLogComponents({ ...spec, guild }),
+      files: spec.files?.length ? spec.files : undefined, // imagem do card e arquivos .txt
       flags: MessageFlags.IsComponentsV2,
       allowedMentions: { parse: [] }, // as menções aparecem, mas ninguém é notificado
     });

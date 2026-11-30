@@ -1,11 +1,11 @@
 const { activeCategory, deliver } = require("./send");
 const { add, listLimited } = require("./batch");
-const { COLORS, userBlock, channelBlock, code } = require("./format");
+const { userChip, channelChip, code, field, group } = require("./format");
 
 const members = (channel) => [...channel.members.values()];
-const listUsers = (list) => (list.length ? list.map((m) => `<@${m.id}>`).join(" ") : code("ninguém"));
+const listUsers = (list) => (list.length ? list.map((m) => `<@${m.id}>`).join(", ") : code("ninguém"));
 
-// Um evento sozinho continua com a embed detalhada; vários seguidos viram uma embed única
+// Um evento sozinho continua com o log detalhado; vários seguidos viram um log único
 async function flushVoice(guild, cfg, items) {
   if (items.length === 1) return deliver(guild, cfg, items[0].spec);
 
@@ -14,29 +14,22 @@ async function flushVoice(guild, cfg, items) {
   const moves = items.filter((i) => i.kind === "move");
   const people = new Set(items.map((i) => i.userId));
 
-  const groups = [
-    [
-      `**Total de eventos:** ${code(items.length)}`,
-      `**Pessoas envolvidas:** ${code(people.size)}`,
-      `**Entraram:** ${code(joins.length)} · **Saíram:** ${code(leaves.length)} · **Trocaram de call:** ${code(moves.length)}`,
-    ],
+  const nodes = [
+    group("Resumo", [
+      field("Total de eventos", code(items.length)),
+      field("Pessoas envolvidas", code(people.size)),
+      field("Entraram", code(joins.length)),
+      field("Saíram", code(leaves.length)),
+      field("Trocaram de call", code(moves.length)),
+    ]),
   ];
-  if (joins.length) {
-    groups.push(["**Entraram**", ...listLimited(joins.map((i) => `<@${i.userId}> → <#${i.toId}>`))]);
-  }
-  if (leaves.length) {
-    groups.push(["**Saíram**", ...listLimited(leaves.map((i) => `<@${i.userId}> ← <#${i.fromId}>`))]);
-  }
+  if (joins.length) nodes.push(group("Entraram", listLimited(joins.map((i) => `<@${i.userId}> → <#${i.toId}>`))));
+  if (leaves.length) nodes.push(group("Saíram", listLimited(leaves.map((i) => `<@${i.userId}> ← <#${i.fromId}>`))));
   if (moves.length) {
-    groups.push(["**Trocaram de call**", ...listLimited(moves.map((i) => `<@${i.userId}> <#${i.fromId}> → <#${i.toId}>`))]);
+    nodes.push(group("Trocaram de call", listLimited(moves.map((i) => `<@${i.userId}> <#${i.fromId}> → <#${i.toId}>`))));
   }
 
-  const color = leaves.length && !joins.length && !moves.length ? COLORS.red : COLORS.white;
-  return deliver(guild, cfg, {
-    title: `Voz — Atividade em massa — ${guild.name}`,
-    color,
-    groups,
-  });
+  return deliver(guild, cfg, { title: "Atividade em massa nas calls", items: nodes });
 }
 
 module.exports = [
@@ -62,11 +55,13 @@ module.exports = [
           toId: newState.channelId,
           spec: {
             ...base,
-            title: `Voz — Entrou — ${guild.name}`,
-            color: COLORS.green,
-            groups: [
-              [userBlock(member.user)],
-              [channelBlock(newState.channel), `**Na call (${inCall.length}):** ${listUsers(inCall)}`],
+            title: "Membro entrou na call",
+            items: [
+              group("Usuário", [userChip(member.user)]),
+              group("Detalhes", [
+                field("Canal", channelChip(newState.channel)),
+                field(`Na call (${inCall.length})`, listUsers(inCall)),
+              ]),
             ],
           },
         };
@@ -78,11 +73,13 @@ module.exports = [
           fromId: oldState.channelId,
           spec: {
             ...base,
-            title: `Voz — Saiu — ${guild.name}`,
-            color: COLORS.red,
-            groups: [
-              [userBlock(member.user)],
-              [channelBlock(oldState.channel), `**Restam (${left.length}):** ${listUsers(left)}`],
+            title: "Membro saiu da call",
+            items: [
+              group("Usuário", [userChip(member.user)]),
+              group("Detalhes", [
+                field("Canal", channelChip(oldState.channel)),
+                field(`Restam (${left.length})`, listUsers(left)),
+              ]),
             ],
           },
         };
@@ -95,15 +92,14 @@ module.exports = [
           toId: newState.channelId,
           spec: {
             ...base,
-            title: `Voz — Trocou de call — ${guild.name}`,
-            color: COLORS.white,
-            groups: [
-              [userBlock(member.user)],
-              [
-                channelBlock(oldState.channel, "De"),
-                channelBlock(newState.channel, "Para"),
-                `**Na call (${inNew.length}):** ${listUsers(inNew)}`,
-              ],
+            title: "Membro trocou de call",
+            items: [
+              group("Usuário", [userChip(member.user)]),
+              group("Detalhes", [
+                field("De", channelChip(oldState.channel)),
+                field("Para", channelChip(newState.channel)),
+                field(`Na call (${inNew.length})`, listUsers(inNew)),
+              ]),
             ],
           },
         };

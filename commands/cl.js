@@ -2,7 +2,7 @@ const { ChannelType, PermissionFlagsBits } = require("discord.js");
 const { getClConfig, canUseCl } = require("../utils/cl/store");
 const { suppressMessage, clearSuppressed } = require("../utils/logs/suppress");
 const { activeCategory, deliver } = require("../utils/logs/send");
-const { COLORS, userBlock, channelBlock, code } = require("../utils/logs/format");
+const { userChip, channelChip, code, field, group } = require("../utils/logs/format");
 
 const DAY14 = 14 * 24 * 60 * 60 * 1000;
 const BULK_LIMIT = DAY14 - 5 * 60 * 1000; // margem de segurança do bulkDelete (14 dias)
@@ -164,24 +164,26 @@ async function sendLog({ message, cfg, results, total, startedAt }) {
   const category = await activeCategory(guild, "mensagens");
   if (!category) return;
 
-  const info = [
-    channelBlock(message.channel, "Usado em"),
-    `**Total de mensagens apagadas:** ${code(total)}`,
-    `**Alcance:** ${code(cfg.scope === "guild" ? "Todos os canais" : "Canal atual")}`,
-    `**Duração:** ${code(formatDuration(Date.now() - startedAt))}`,
+  const affected = results.filter((r) => r.deleted);
+  const details = [
+    field("Alcance", code(cfg.scope === "guild" ? "Todos os canais" : "Canal atual")),
+    field("Duração", code(formatDuration(Date.now() - startedAt))),
   ];
-  const groups = [[userBlock(message.author, "Executado por")], info];
-
-  if (cfg.scope === "guild") {
-    const lines = results.filter((r) => r.deleted).slice(0, 8).map((r) => `<#${r.channel.id}> (${r.deleted})`);
-    if (lines.length) groups.push([`**Canais afetados (${results.filter((r) => r.deleted).length}):** ${lines.join(" ")}`]);
+  if (cfg.scope === "guild" && affected.length) {
+    details.push(
+      field(`Canais afetados (${affected.length})`, affected.slice(0, 8).map((r) => `<#${r.channel.id}> (${r.deleted})`).join(", "))
+    );
   }
 
   await deliver(guild, category, {
-    title: `Limpeza pelo comando cl — ${guild.name}`,
-    color: COLORS.red,
+    title: "Mensagens limpas",
     thumbnail: message.author.displayAvatarURL(),
-    groups,
+    items: [
+      field("Canal", channelChip(message.channel)),
+      field("Quantidade", code(total)),
+      group("Detalhes", details),
+      field("Por", userChip(message.author)),
+    ],
   });
 }
 

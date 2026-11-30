@@ -3,7 +3,7 @@ const { buildNukeMessage } = require("./render");
 const { migrateChannelId } = require("./migrate");
 const { suppressChannelDelete, suppressChannelCreate } = require("../logs/suppress");
 const { activeCategory, deliver } = require("../logs/send");
-const { COLORS, userBlock, channelBlock, code } = require("../logs/format");
+const { userChip, channelChip, deletedChannelChip, channelTypeName, code, field, group } = require("../logs/format");
 
 // Só canais de texto e de anúncios podem ser recriados (têm mensagens e a mensagem de aviso vai neles)
 const NUKEABLE = [ChannelType.GuildText, ChannelType.GuildAnnouncement];
@@ -43,18 +43,17 @@ async function sendNukeLog({ guild, executor, oldChannel, newChannel, startedAt,
   const category = await activeCategory(guild, "canais");
   if (!category) return;
   await deliver(guild, category, {
-    title: `Canal nukado — ${guild.name}`,
-    color: COLORS.red,
+    title: "Canal nukado",
     thumbnail: executor.displayAvatarURL(),
-    groups: [
-      [userBlock(executor.user ?? executor, "Executado por")],
-      [
-        channelBlock(newChannel, "Canal novo"),
-        `**Canal antigo:** ${code(`#${oldChannel.name}`)} (${code(oldChannel.id)})`,
-        `**Categoria:** ${oldChannel.parent?.name ?? "Nenhuma"}`,
-        `**Duração:** ${code(formatDuration(Date.now() - startedAt))}`,
-        ...(migrated ? [`**Configurações do bot atualizadas:** ${code(migrated)}`] : []),
-      ],
+    items: [
+      group("Canal", [channelChip(newChannel, true), field("Tipo", channelTypeName(newChannel.type))]),
+      group("Detalhes", [
+        field("Canal antigo", deletedChannelChip(oldChannel.name, oldChannel.id)),
+        oldChannel.parent?.name && field("Categoria", oldChannel.parent.name),
+        field("Duração", code(formatDuration(Date.now() - startedAt))),
+        migrated ? field("Configurações do bot atualizadas", code(migrated)) : null,
+      ]),
+      field("Por", userChip(executor.user ?? executor)),
     ],
   });
 }

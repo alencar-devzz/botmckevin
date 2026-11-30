@@ -4,67 +4,55 @@ const {
   SectionBuilder,
   SeparatorBuilder,
   ThumbnailBuilder,
-  ActionRowBuilder,
-  ButtonBuilder,
-  ButtonStyle,
+  MediaGalleryBuilder,
+  MediaGalleryItemBuilder,
+  FileBuilder,
 } = require("discord.js");
-const { formatDateTime } = require("./format");
+const { listText, stamp } = require("./format");
 
-const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 1500));
+const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3800));
 
-// Transforma uma linha "crua" em item de lista:
-// • linha em negrito (campo ou mini-cabeçalho)      -> bullet de topo
-// • linha que já era um bullet simples (ex: diffs)   -> vira sub-item (recuado)
-// • qualquer outra linha solta (chip, item de lista) -> sub-item do campo anterior
-// Blocos de código (```) nunca são mexidos, pra não quebrar a formatação.
-function styleLine(raw) {
-  const line = String(raw);
-  if (line.startsWith("```")) return line;
-  if (line.startsWith("**")) return `• ${line}`;
-  if (line.startsWith("• ")) return `   ◦ ${line.slice(2)}`;
-  if (line.startsWith("◦")) return `   ${line}`;
-  return `   ◦ ${line}`;
-}
+// Formato antigo (title + groups): cada linha vira um item da lista
+const legacyItems = (groups = []) =>
+  groups.flat().map((line) => String(line).replace(/^[•◦]\s*/, "").replaceAll("```", "'"));
 
-const styleGroup = (lines) => lines.map(styleLine);
-
-// spec = { title, color, thumbnail, groups, openUrl }
-// groups: lista de blocos; cada bloco é uma lista de linhas. O primeiro vai junto do título e da miniatura.
+// spec = { guild, title, thumbnail, items, gallery, fileName }
+//   items:    lista de nós (field/group de ./format) que vira a lista em markdown
+//   gallery:  nomes de anexos (imagens) mostrados logo abaixo da lista
+//   fileName: nome de um anexo (arquivo) mostrado logo abaixo da lista
+// Visual: container sem cor, "## Título", lista com marcadores, linha e rodapé "servidor · data".
 function buildLogComponents(spec) {
-  const container = new ContainerBuilder().setAccentColor(spec.color);
-  const [first = [], ...rest] = spec.groups;
+  const container = new ContainerBuilder();
+  const items = spec.items ?? legacyItems(spec.groups);
 
-  const head = [text(`## ${spec.title}`)];
-  if (first.length) head.push(text(styleGroup(first).join("\n")));
+  const body = [`## ${spec.title}`];
+  const list = listText(items);
+  if (list) body.push(list);
 
   if (spec.thumbnail) {
     container.addSectionComponents(
       new SectionBuilder()
-        .addTextDisplayComponents(...head)
+        .addTextDisplayComponents(text(body.join("\n")))
         .setThumbnailAccessory(new ThumbnailBuilder().setURL(spec.thumbnail))
     );
   } else {
-    container.addTextDisplayComponents(...head);
+    container.addTextDisplayComponents(text(body.join("\n")));
   }
 
-  rest.forEach((group, index) => {
-    container.addSeparatorComponents(new SeparatorBuilder());
-    container.addTextDisplayComponents(text(styleGroup(group).join("\n")));
-    // Botão de atalho logo depois do segundo bloco (ex: "Abrir mensagem")
-    if (spec.openUrl && index === 0) {
-      container.addActionRowComponents(
-        new ActionRowBuilder().addComponents(
-          new ButtonBuilder()
-            .setStyle(ButtonStyle.Link)
-            .setLabel("Abrir mensagem")
-            .setURL(spec.openUrl)
-        )
-      );
-    }
-  });
+  if (spec.gallery?.length) {
+    container.addMediaGalleryComponents(
+      new MediaGalleryBuilder().addItems(
+        ...spec.gallery.map((name) => new MediaGalleryItemBuilder().setURL(`attachment://${name}`))
+      )
+    );
+  }
+  if (spec.fileName) {
+    container.addFileComponents(new FileBuilder().setURL(`attachment://${spec.fileName}`));
+  }
 
+  const footer = spec.guild?.name ? `${spec.guild.name} · ${stamp(new Date())}` : stamp(new Date());
   container.addSeparatorComponents(new SeparatorBuilder());
-  container.addTextDisplayComponents(text(`-# ${formatDateTime()}`));
+  container.addTextDisplayComponents(text(`-# ${footer}`));
 
   return [container];
 }

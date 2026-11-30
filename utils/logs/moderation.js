@@ -1,10 +1,9 @@
 const { AuditLogEvent } = require("discord.js");
 const { activeCategory, deliver } = require("./send");
-const { findAudit, executorText, originLabel } = require("./audit");
-const { COLORS, userBrief, unix, code } = require("./format");
-const { consumeRoleChange } = require("./suppress");
+const { findAudit } = require("./audit");
+const { code, userChip, executorChip, roleMentions, stamp, humanDuration, field, group } = require("./format");
+const { consumeRoleChange, getCommandExit, isMassUnban } = require("./suppress");
 const { aboveBot } = require("./botRole");
-const { getCommandExit, isMassUnban } = require("./suppress");
 
 module.exports = [
   // Banimento
@@ -17,12 +16,12 @@ module.exports = [
 
       const entry = await findAudit(guild, AuditLogEvent.MemberBanAdd, user.id);
       await deliver(guild, cfg, {
-        title: `Banimento${originLabel(entry, guild.client)} — ${guild.name}`,
-        color: COLORS.red,
+        title: "Membro banido",
         thumbnail: user.displayAvatarURL(),
-        groups: [
-          [userBrief(user), `**Executado por:** ${executorText(entry)}`],
-          [`**Motivo:** ${entry?.reason ?? ban.reason ?? "Não informado"}`],
+        items: [
+          group("Usuário", [userChip(user)]),
+          group("Detalhes", [field("Motivo", entry?.reason ?? ban.reason ?? "Não informado")]),
+          field("Por", executorChip(entry)),
         ],
       });
     },
@@ -39,12 +38,12 @@ module.exports = [
 
       const entry = await findAudit(guild, AuditLogEvent.MemberBanRemove, user.id);
       await deliver(guild, cfg, {
-        title: `Unban${originLabel(entry, guild.client)} — ${guild.name}`,
-        color: COLORS.green,
+        title: "Membro desbanido",
         thumbnail: user.displayAvatarURL(),
-        groups: [
-          [`**Usuário:** ${user.username} (${user.id})`, `**Executado por:** ${executorText(entry)}`],
-          [`**Motivo:** ${entry?.reason ?? "Não informado"}`],
+        items: [
+          group("Usuário", [userChip(user)]),
+          group("Detalhes", [field("Motivo", entry?.reason ?? "Não informado")]),
+          field("Por", executorChip(entry)),
         ],
       });
     },
@@ -61,6 +60,7 @@ module.exports = [
       if (getCommandExit(guild.id, user.id)) return;
 
       // ----- castigo aplicado / removido -----
+      const eventTime = Date.now(); // a duração é medida já na chegada do evento (a busca na auditoria demora)
       const before = oldMember.communicationDisabledUntilTimestamp ?? null;
       const after = newMember.communicationDisabledUntilTimestamp ?? null;
       const punished = after && after > Date.now();
@@ -72,22 +72,20 @@ module.exports = [
           const entry = await findAudit(guild, AuditLogEvent.MemberUpdate, user.id, {
             match: (e) => e.changes?.some((c) => c.key === "communication_disabled_until"),
           });
+          const reason = entry?.reason ?? "Não informado";
 
-          const groups = [[userBrief(user), `**Executado por:** ${executorText(entry)}`]];
-          if (punished) {
-            groups.push([
-              `**Termina em:** <t:${unix(after)}:F> (<t:${unix(after)}:R>)`,
-              `**Motivo:** ${entry?.reason ?? "Não informado"}`,
-            ]);
-          } else {
-            groups.push([`**Motivo:** ${entry?.reason ?? "Não informado"}`]);
-          }
+          const details = punished
+            ? [
+                field("Duração", code(humanDuration(after - eventTime))),
+                field("Expira", stamp(after, "R")),
+                field("Motivo", reason),
+              ]
+            : [field("Motivo", reason)];
 
           await deliver(guild, cfg, {
-            title: `${punished ? "Castigo aplicado" : "Castigo removido"}${originLabelSafe(entry, guild)} — ${guild.name}`,
-            color: punished ? COLORS.red : COLORS.green,
+            title: punished ? "Membro silenciado" : "Silenciamento removido",
             thumbnail: user.displayAvatarURL(),
-            groups,
+            items: [group("Usuário", [userChip(user)]), group("Detalhes", details), field("Por", executorChip(entry))],
           });
         }
       }
@@ -108,30 +106,20 @@ module.exports = [
 
       const entry = await findAudit(guild, AuditLogEvent.MemberRoleUpdate, user.id);
       if (entry?.executor?.bot && cfg.ignoreBots) return;
-      const byBot = entry?.executor?.bot;
 
-      // Todos os cargos da mesma alteração vão numa embed só
-      // @cargo · `nome` · `id`
-      const roleLine = (role) => `<@&${role.id}> · ${code(role.name)} · ${code(role.id)}`;
-      const groups = [[userBrief(user), `**Executado por:** ${executorText(entry)}`]];
-      if (added.size) groups.push([`**Cargos adicionados (${added.size}):**`, ...[...added.values()].map(roleLine)]);
-      if (removed.size) groups.push([`**Cargos removidos (${removed.size}):**`, ...[...removed.values()].map(roleLine)]);
-
-      const title =
-        added.size && removed.size
-          ? "Cargos alterados"
-          : `Cargo${(added.size || removed.size) > 1 ? "s" : ""} ${added.size ? "adicionado" : "removido"}${(added.size || removed.size) > 1 ? "s" : ""}`;
+      // Todos os cargos da mesma alteração vão num log só
+      const title = added.size && removed.size ? "Cargos alterados" : added.size ? "Cargo adicionado" : "Cargo removido";
 
       await deliver(guild, cfg, {
-        title: `${title}${byBot ? " (Bot)" : ""} — ${guild.name}`,
-        color: added.size && removed.size ? COLORS.white : added.size ? COLORS.green : COLORS.red,
+        title,
         thumbnail: user.displayAvatarURL(),
-        groups,
+        items: [
+          group("Membro", [userChip(user)]),
+          added.size && field("Cargos adicionados", roleMentions(added.values())),
+          removed.size && field("Cargos removidos", roleMentions(removed.values())),
+          field("Por", executorChip(entry)),
+        ],
       });
     },
   },
 ];
-
-function originLabelSafe(entry, guild) {
-  return originLabel(entry, guild.client);
-}

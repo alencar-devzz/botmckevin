@@ -1,8 +1,10 @@
-const { AuditLogEvent } = require("discord.js");
+const { AuditLogEvent, AttachmentBuilder } = require("discord.js");
 const { activeCategory, deliver } = require("./send");
 const { findAudit } = require("./audit");
 const { isSuppressed } = require("./suppress");
-const { COLORS, userBlock, channelBlock, codeBlock, code } = require("./format");
+const { code, userChip, executorChip, channelChip, inlineText, field, group } = require("./format");
+const { renderMessageCard, formatCardTime } = require("./card");
+const { buildTranscript } = require("./transcript");
 const {
   getStored,
   getManyStored,
@@ -10,6 +12,14 @@ const {
   removeStored,
   authorFromStored,
 } = require("./messageStore");
+
+const CARD_NAME = "mensagem.png";
+
+const jumpUrl = (guildId, channelId, messageId) => `https://discord.com/channels/${guildId}/${channelId}/${messageId}`;
+const avatarOf = (user) => user?.displayAvatarURL?.({ extension: "png", size: 128 });
+const nameOf = (user) => user?.globalName ?? user?.username ?? "Desconhecido";
+const channelText = (message) =>
+  message.channel ? channelChip(message.channel) : `<#${message.channelId}>`;
 
 module.exports = [
   // Mensagem apagada
@@ -35,45 +45,54 @@ module.exports = [
             })
           : null;
 
-        let executor;
-        if (entry?.executor) {
-          const tag =
-            entry.executor.id === message.client.user.id
-              ? "ação automática do bot"
-              : entry.executor.id === author?.id
-                ? "o próprio autor"
-                : "moderador";
-          executor = `**Executor:** <@${entry.executor.id}> — ${code(entry.executor.username)} (${tag})`;
-        } else if (author) {
-          executor = `**Executor:** <@${author.id}> — ${code(author.username)} (o próprio autor)`;
-        } else {
-          executor = "**Executor:** `Desconhecido`";
-        }
-
         const text = message.content || stored?.content;
         const content = text
           ? text
           : message.partial && !stored
             ? "(indisponível: a mensagem não foi salva)"
             : "(sem texto)";
-
         const attachments = message.attachments?.size || stored?.attachments?.length || 0;
-        const info = [
-          message.channel ? channelBlock(message.channel) : `**Canal:** <#${message.channelId}>`,
-          executor,
-          `**Mensagem ID:** ${code(message.id)}`,
-        ];
-        if (attachments) info.push(`**Anexos:** ${code(attachments)}`);
+
+        // Imagem com a mensagem apagada (se não conseguir montar, o conteúdo vai em texto)
+        const png = await renderMessageCard({
+          guild,
+          channelName: message.channel?.name ?? "canal",
+          label: "Mensagem apagada",
+          boxes: [
+            {
+              name: nameOf(author),
+              avatarUrl: avatarOf(author),
+              time: formatCardTime(message.createdTimestamp ?? Date.now()),
+              content,
+              note: attachments ? `${attachments} anexo(s)` : null,
+            },
+          ],
+          ids: [
+            ["ID do usuário", author?.id ?? "—"],
+            ["ID do servidor", guild.id],
+            ["ID do canal", message.channelId],
+            ["ID da mensagem", message.id],
+          ],
+        });
+
+        // Só mostra "Por" quando quem apagou não foi o próprio autor (moderador ou o bot)
+        const byOther = entry?.executor && entry.executor.id !== author?.id;
 
         await deliver(guild, cfg, {
-          title: `Mensagem apagada — ${guild.name}`,
-          color: COLORS.red,
-          thumbnail: author?.displayAvatarURL(),
-          groups: [
-            [author ? userBlock(author, "Autor") : "**Autor:** `Desconhecido`"],
-            info,
-            ["**Conteúdo**", codeBlock(content)],
+          title: "Mensagem apagada",
+          thumbnail: avatarOf(author),
+          items: [
+            group("Autor", [author ? userChip(author) : code("Desconhecido")]),
+            group("Detalhes", [
+              field("Canal", channelText(message)),
+              field("Mensagem", `[Clique aqui](${jumpUrl(guild.id, message.channelId, message.id)})`),
+              !png && field("Conteúdo", code(inlineText(content))),
+              !png && attachments ? field("Anexos", code(attachments)) : null,
+            ]),
+            byOther && field("Por", executorChip(entry)),
           ],
+          gallery: png ? [CARD_NAME] : undefined,
+          files: png ? [new AttachmentBuilder(png, { name: CARD_NAME })] : undefined,
         });
       } finally {
         removeStored(message.id); // a mensagem não existe mais: libera o espaço no Mongo
@@ -100,21 +119,31 @@ module.exports = [
         tries: 1,
         delay: 800,
       });
-      const authors = new Set(
-        list.map((m) => m.author?.id ?? stored.get(m.id)?.authorId).filter(Boolean)
-      );
+
+      // .txt com o que deu para recuperar de cada mensagem
+      let missing = 0;
+      const entries = list.map((m) => {
+        const saved = stored.get(m.id);
+        const content = m.content || saved?.content || "";
+        if (!m.content && !saved) missing++;
+        return {
+          author: m.author?.username ?? saved?.authorUsername,
+          authorId: m.author?.id ?? saved?.authorId,
+          createdAt: m.createdTimestamp,
+          content,
+          attachments: saved?.attachments?.map((a) => a.url) ?? [...(m.attachments?.values() ?? [])].map((a) => a.url),
+        };
+      });
 
       await deliver(guild, cfg, {
-        title: `Mensagens apagadas em massa — ${guild.name}`,
-        color: COLORS.red,
-        groups: [
-          [
-            channelBlock(channel),
-            `**Executado por:** ${entry?.executor ? `<@${entry.executor.id}>` : "`Desconhecido`"}`,
-            `**Total de mensagens apagadas:** ${code(messages.size)}`,
-            `**Autores identificados:** ${code(authors.size)}`,
-          ],
+        title: "Mensagens apagadas em massa",
+        items: [
+          field("Canal", channelChip(channel)),
+          field("Quantidade", `${code(list.length)} *(− ${missing} sem registro)*`),
+          field("Por", executorChip(entry)),
         ],
+        fileName: "mensagens.txt",
+        files: [buildTranscript(entries)],
       });
     },
   },
@@ -135,17 +164,52 @@ module.exports = [
       const cfg = await activeCategory(guild, "mensagens", newMessage.author.bot);
       if (!cfg) return;
 
-      await deliver(guild, cfg, {
-        title: `Mensagem editada — ${guild.name}`,
-        color: COLORS.white,
-        thumbnail: newMessage.author.displayAvatarURL(),
-        openUrl: newMessage.url,
-        groups: [
-          [userBlock(newMessage.author, "Autor")],
-          [channelBlock(newMessage.channel), `**Mensagem ID:** ${code(newMessage.id)}`],
-          ["**Antes**", codeBlock(before ?? "(indisponível: a mensagem não foi salva)")],
-          ["**Depois**", codeBlock(newMessage.content)],
+      const author = newMessage.author;
+      const time = formatCardTime(newMessage.createdTimestamp ?? Date.now());
+      const png = await renderMessageCard({
+        guild,
+        channelName: newMessage.channel?.name ?? "canal",
+        label: "Mensagem editada",
+        boxes: [
+          {
+            heading: "Antes",
+            name: nameOf(author),
+            avatarUrl: avatarOf(author),
+            time,
+            content: before ?? "(indisponível: a mensagem não foi salva)",
+            maxLines: 8,
+          },
+          {
+            heading: "Depois",
+            name: nameOf(author),
+            avatarUrl: avatarOf(author),
+            time,
+            content: newMessage.content || "(sem texto)",
+            maxLines: 8,
+          },
         ],
+        ids: [
+          ["ID do usuário", author.id],
+          ["ID do servidor", guild.id],
+          ["ID do canal", newMessage.channelId],
+          ["ID da mensagem", newMessage.id],
+        ],
+      });
+
+      await deliver(guild, cfg, {
+        title: "Mensagem editada",
+        thumbnail: avatarOf(author),
+        items: [
+          group("Autor", [userChip(author)]),
+          group("Detalhes", [
+            field("Canal", channelText(newMessage)),
+            field("Mensagem", `[Clique aqui](${newMessage.url})`),
+            !png && field("Antes", code(inlineText(before ?? "indisponível"))),
+            !png && field("Depois", code(inlineText(newMessage.content))),
+          ]),
+        ],
+        gallery: png ? [CARD_NAME] : undefined,
+        files: png ? [new AttachmentBuilder(png, { name: CARD_NAME })] : undefined,
       });
     },
   },

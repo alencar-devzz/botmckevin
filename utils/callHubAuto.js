@@ -14,7 +14,7 @@ const {
 const { buildCallPanel } = require("../ui/callPanel");
 const { activeCategory, deliver } = require("./logs/send");
 const { getCategory, updateCategory } = require("./logs/store");
-const { COLORS, userBlock, channelBlock, code } = require("./logs/format");
+const { userChip, channelChip, code, field, group } = require("./logs/format");
 const { isLocked } = require("./callHub");
 
 // Comportamento automático do Gerenciador de calls.
@@ -167,8 +167,8 @@ function checkCooldown(cfg, member) {
 
 // ======================= Registro das ações =======================
 
-// Mesmo estilo dos outros logs (utils/logs): título, cores (verde = bom, vermelho = ruim, branco = banal),
-// miniatura de quem fez, blocos com as informações e data/hora no fim.
+// Mesmo estilo dos outros logs (utils/logs): título, miniatura de quem fez, lista com as informações
+// e servidor · data no fim (sem cor). O segundo valor de cada ação (tom) não é mais usado.
 // Vai para o canal da categoria "Painel de calls" em n!menu → Logs e registros
 // (o mesmo canal escolhido em Gerenciador de calls → Comportamento).
 const LOG_ACTIONS = {
@@ -210,28 +210,27 @@ async function logAction(guild, cfg, { actor, key, channel, targets = [], lines 
     const dest = await activeCategory(guild, "painelcalls", Boolean(actor?.user?.bot));
     if (!dest) return;
 
-    const [label, baseTone] = LOG_ACTIONS[key] ?? [key, "white"];
+    const [label] = LOG_ACTIONS[key] ?? [key];
     const inCall = [...channel.members.values()].filter((m) => !m.user.bot);
-    const people = inCall.length ? inCall.map((m) => `<@${m.id}>`).join(" ") : code("ninguém");
-
-    const groups = [
-      actor ? [userBlock(actor.user, "Usuário")] : ["**Executado por:** `Sistema` (automático)"],
-      [
-        channelBlock(channel, "Call"),
-        `**Acesso:** ${code(isLocked(channel) ? "privada" : "pública")} · **Limite:** ${code(channel.userLimit ? channel.userLimit : "sem limite")}`,
-        `**Na call (${inCall.length}):** ${people}`,
-      ],
-    ];
+    const people = inCall.length ? inCall.map((m) => `<@${m.id}>`).join(", ") : code("ninguém");
 
     const unique = [...new Set(targets)];
-    const extra = [unique.length ? `**Pessoas afetadas (${unique.length}):** ${unique.map((id) => `<@${id}>`).join(" ")}` : null, ...lines].filter(Boolean);
-    if (extra.length) groups.push(extra);
+    const items = [
+      actor ? group("Usuário", [userChip(actor.user)]) : field("Por", `${code("Sistema")} (automático)`),
+      group("Detalhes", [
+        field("Call", channelChip(channel)),
+        field("Acesso", code(isLocked(channel) ? "privada" : "pública")),
+        field("Limite", code(channel.userLimit ? channel.userLimit : "sem limite")),
+        field(`Na call (${inCall.length})`, people),
+        unique.length ? field(`Pessoas afetadas (${unique.length})`, unique.map((id) => `<@${id}>`).join(", ")) : null,
+        ...lines.filter((l) => l && !String(l).startsWith("**Limite:**")), // o limite já aparece acima
+      ]),
+    ];
 
     await deliver(guild, dest, {
-      title: `Painel de calls — ${title ?? label} — ${guild.name}`,
-      color: COLORS[tone ?? baseTone],
+      title: `Painel de calls — ${title ?? label}`,
       thumbnail: actor?.displayAvatarURL?.(),
-      groups,
+      items,
     });
   } catch (err) {
     console.error("[CALLS] Não consegui registrar a ação do painel:", err.message);

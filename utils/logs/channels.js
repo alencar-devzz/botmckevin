@@ -1,8 +1,17 @@
 const { AuditLogEvent } = require("discord.js");
 const { activeCategory, deliver } = require("./send");
-const { findAudit, executorText } = require("./audit");
+const { findAudit } = require("./audit");
 const { add, listLimited } = require("./batch");
-const { COLORS, code, channelBlock, channelTypeName, diffOverwrites } = require("./format");
+const {
+  code,
+  channelChip,
+  deletedChannelChip,
+  executorChip,
+  channelTypeName,
+  diffOverwrites,
+  field,
+  group,
+} = require("./format");
 const { consumeChannelCreate, consumeChannelDelete } = require("./suppress");
 
 const categoryName = (channel) => channel.parent?.name ?? "Nenhuma";
@@ -22,6 +31,9 @@ const typeSummary = (items) => {
     .join(" · ");
 };
 
+// Canal: chip, tipo e (se tiver) a categoria
+const channelInfo = (chip, i) => group("Canal", [chip, field("Tipo", i.typeName), i.parent !== "Nenhuma" && field("Categoria", i.parent)]);
+
 // ---------- criados / excluídos (um log só por rajada) ----------
 async function flushCreateDelete(guild, cfg, items, { created }) {
   const entry = await lookup(guild, created ? AuditLogEvent.ChannelCreate : AuditLogEvent.ChannelDelete, items);
@@ -30,32 +42,23 @@ async function flushCreateDelete(guild, cfg, items, { created }) {
   if (items.length === 1) {
     const i = items[0];
     return deliver(guild, cfg, {
-      title: `${created ? "Canal criado" : "Canal excluído"} — ${guild.name}`,
-      color: created ? COLORS.green : COLORS.red,
-      groups: [
-        [
-          created ? channelBlock(i.channel) : `**Canal:** ${code(`#${i.name}`)} (${code(i.id)})`,
-          `**Tipo:** ${i.typeName}`,
-          `**Categoria:** ${i.parent}`,
-          `**Executado por:** ${executorText(entry)}`,
-        ],
+      title: created ? "Canal criado" : "Canal excluído",
+      items: [
+        channelInfo(created ? channelChip(i.channel, true) : deletedChannelChip(i.name, i.id), i),
+        field("Por", executorChip(entry)),
       ],
     });
   }
 
   const lines = items.map((i) =>
-    created ? `<#${i.id}> — ${code(i.name)} (${i.typeName})` : `${code(`#${i.name}`)} (${i.typeName})`
+    created ? `<#${i.id}> ${code(i.name)} · ${i.typeName}` : `${deletedChannelChip(i.name, i.id)} · ${i.typeName}`
   );
   return deliver(guild, cfg, {
-    title: `${created ? "Canais criados" : "Canais excluídos"} em massa — ${guild.name}`,
-    color: created ? COLORS.green : COLORS.red,
-    groups: [
-      [
-        `**Executado por:** ${executorText(entry)}`,
-        `**Total:** ${code(items.length)}`,
-        `**Tipos:** ${typeSummary(items)}`,
-      ],
-      listLimited(lines, 20),
+    title: created ? "Canais criados" : "Canais excluídos",
+    items: [
+      group(`Canais (${items.length})`, listLimited(lines, 20)),
+      field("Tipos", typeSummary(items)),
+      field("Por", executorChip(entry)),
     ],
   });
 }
@@ -68,17 +71,14 @@ const UPDATE_TYPES = [
   AuditLogEvent.ChannelOverwriteDelete,
 ];
 
-function renderChanges(item) {
-  const groups = [];
-  if (item.changes.length) groups.push(item.changes.slice(0, 8));
-  let budget = 12;
-  for (const group of item.permGroups.slice(0, 4)) {
-    const lines = group.lines.slice(0, budget);
-    budget -= lines.length;
-    if (!lines.length) break;
-    groups.push([`**Permissões de ${group.who} alteradas:**`, ...lines]);
+// Linhas do bloco "Alterações": o que mudou + quem teve as permissões alteradas
+function changeNodes(item) {
+  const nodes = [...item.changes.slice(0, 8)];
+  if (item.permGroups.length) {
+    const who = item.permGroups.slice(0, 10).map((g) => g.who);
+    nodes.push(field("Permissões alteradas", who.join(", ") + (item.permGroups.length > 10 ? " …" : "")));
   }
-  return groups;
+  return nodes;
 }
 
 async function flushUpdate(guild, cfg, items) {
@@ -88,16 +88,11 @@ async function flushUpdate(guild, cfg, items) {
   if (items.length === 1) {
     const i = items[0];
     return deliver(guild, cfg, {
-      title: `Canal editado — ${guild.name}`,
-      color: COLORS.white,
-      groups: [
-        [
-          channelBlock(i.channel),
-          `**Tipo:** ${i.typeName}`,
-          `**Categoria:** ${i.parent}`,
-          `**Executado por:** ${executorText(entry)}`,
-        ],
-        ...renderChanges(i),
+      title: "Canal editado",
+      items: [
+        group("Canal", [channelChip(i.channel, true), field("Tipo", i.typeName)]),
+        group("Alterações", changeNodes(i)),
+        field("Por", executorChip(entry)),
       ],
     });
   }
@@ -110,31 +105,21 @@ async function flushUpdate(guild, cfg, items) {
     bySignature.get(sig).push(i);
   }
 
-  const groups = [
-    [
-      `**Executado por:** ${executorText(entry)}`,
-      `**Canais editados:** ${code(new Set(items.map((i) => i.id)).size)}`,
-    ],
-  ];
-
+  const nodes = [];
   let shown = 0;
   for (const list of bySignature.values()) {
     if (shown >= 3) break;
     shown++;
     const ids = [...new Set(list.map((i) => i.id))];
-    groups.push([
-      `**Alteração em ${ids.length} canal(is):**`,
-      ids.slice(0, 15).map((id) => `<#${id}>`).join(" ") + (ids.length > 15 ? ` … +${ids.length - 15}` : ""),
-    ]);
-    groups.push(...renderChanges(list[0]).slice(0, 2));
+    nodes.push(
+      group(`Canais (${ids.length})`, [ids.slice(0, 15).map((id) => `<#${id}>`).join(", ") + (ids.length > 15 ? ` … +${ids.length - 15}` : "")])
+    );
+    nodes.push(group("Alterações", changeNodes(list[0])));
   }
-  if (bySignature.size > shown) groups.push([`… e mais ${bySignature.size - shown} tipo(s) de alteração`]);
+  if (bySignature.size > shown) nodes.push(field("Outras alterações", code(`${bySignature.size - shown} tipo(s)`)));
+  nodes.push(field("Por", executorChip(entry)));
 
-  return deliver(guild, cfg, {
-    title: `Canais editados em massa — ${guild.name}`,
-    color: COLORS.white,
-    groups,
-  });
+  return deliver(guild, cfg, { title: "Canais editados", items: nodes });
 }
 
 module.exports = [
