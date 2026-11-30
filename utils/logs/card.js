@@ -89,24 +89,13 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-// Imagem em tons de cinza dentro de um quadrado arredondado (avatar / ícone)
-function grayImage(ctx, img, x, y, size, radius, initial) {
+// Imagem colorida dentro de um quadrado arredondado (avatar / ícone)
+function roundImage(ctx, img, x, y, size, radius, initial) {
   ctx.save();
   roundRect(ctx, x, y, size, size, radius);
   ctx.clip();
   if (img) {
-    // desenha numa tela separada, tira a cor pixel a pixel e só então aplica no card
-    const tmp = createCanvas(size, size);
-    const t = tmp.getContext("2d");
-    t.drawImage(img, 0, 0, size, size);
-    const data = t.getImageData(0, 0, size, size);
-    const px = data.data;
-    for (let i = 0; i < px.length; i += 4) {
-      const g = Math.round(px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114);
-      px[i] = px[i + 1] = px[i + 2] = g;
-    }
-    t.putImageData(data, 0, 0);
-    ctx.drawImage(tmp, x, y);
+    ctx.drawImage(img, x, y, size, size); // cores originais
   } else {
     ctx.fillStyle = "#1a1a1a";
     ctx.fillRect(x, y, size, size);
@@ -301,7 +290,7 @@ async function renderMessageCard(spec) {
     spacedText(ctx, "ORIGEM", PAD, PAD + 14, 2);
 
     const rowY = PAD + 52; // centro da linha
-    grayImage(ctx, guildIcon, PAD, rowY - 18, 36, 18, guildName); // círculo (raio = metade)
+    roundImage(ctx, guildIcon, PAD, rowY - 18, 36, 18, guildName); // círculo (raio = metade)
     ctx.fillStyle = C.text;
     ctx.font = `28px ${BOLD}`;
     const gName = fitText(ctx, guildName, 460);
@@ -328,7 +317,7 @@ async function renderMessageCard(spec) {
     if (byName) drawChip(`POR ${fitText(ctx, byName, 260)}`, `19px ${BOLD}`, C.chip, C.textOld);
 
     // ícone grande do servidor (canto direito)
-    grayImage(ctx, guildIcon, W - PAD - 76, PAD, 76, 24, guildName);
+    roundImage(ctx, guildIcon, W - PAD - 76, PAD, 76, 24, guildName);
 
     // título
     ctx.fillStyle = C.label;
@@ -354,7 +343,7 @@ async function renderMessageCard(spec) {
       // avatar redondo + nome + data na mesma linha
       const author = cleanName(b.name, cleanName(b.altName, "Desconhecido"));
       const ay = py + PP + 18 + 16;
-      grayImage(ctx, avatars[i], px + PP, ay, AV, AV / 2, author);
+      roundImage(ctx, avatars[i], px + PP, ay, AV, AV / 2, author);
       const nameX = px + PP + AV + 16;
       ctx.fillStyle = isOld ? C.soft : C.text;
       ctx.font = `23px ${BOLD}`;
