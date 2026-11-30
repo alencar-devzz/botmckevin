@@ -1,7 +1,7 @@
 const { ChannelType, PermissionsBitField } = require("discord.js");
 
-// Cores: verde forte = coisas boas, vermelho forte = coisas ruins, branco = coisas banais
-const COLORS = { green: 0x00c853, red: 0xe50000, white: 0xffffff };
+// Cores: verde = coisas boas, vermelho = coisas ruins, cinza claro = coisas banais/neutras
+const COLORS = { green: 0x2fd675, red: 0xff4d4d, white: 0xd9dee3 };
 
 const code = (value) => `\`${String(value ?? "").replaceAll("`", "'")}\``;
 
