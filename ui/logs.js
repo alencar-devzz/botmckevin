@@ -128,7 +128,8 @@ function buildLogCategoryPanel(guild, key, cfg) {
         button(`logs_toggle:${key}`, cfg.enabled ? "Desativar" : "Ativar", {
           style: cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success,
         }),
-        button(`logs_bots:${key}`, `Ignorar bots: ${cfg.ignoreBots ? "Sim" : "Não"}`),
+        // A categoria Bots só registra bots, então não tem "Ignorar bots"
+        ...(info.noIgnoreBots ? [] : [button(`logs_bots:${key}`, `Ignorar bots: ${cfg.ignoreBots ? "Sim" : "Não"}`)]),
         button(`logs_test:${key}`, "Enviar teste", { disabled: !cfg.channelId }),
         button(`logs_clear:${key}`, "Remover canal", {
           style: ButtonStyle.Danger,
@@ -143,9 +144,9 @@ function buildLogCategoryPanel(guild, key, cfg) {
   const events = new ContainerBuilder()
     .addTextDisplayComponents(
       text("### O que é registrado"),
-      text(info.events.map((line) => `• ${line}`).join("\n")),
-      text(`-# Ignorar bots: ${info.botsHint}`)
+      text(info.events.map((line) => `• ${line}`).join("\n"))
     );
+  if (!info.noIgnoreBots) events.addTextDisplayComponents(text(`-# Ignorar bots: ${info.botsHint}`));
   addBackButton(events, "logs_back");
 
   return [tabHeader(info.label, info.label), config, events];

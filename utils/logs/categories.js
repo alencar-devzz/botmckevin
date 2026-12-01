@@ -29,7 +29,7 @@ const LOG_CATEGORIES = {
     option: "Logs de bots",
     description: "Bots adicionados ao servidor, com todos os detalhes.",
     slug: "bots",
-    botsHint: "Esta categoria só registra bots, então esta opção não muda nada aqui.",
+    noIgnoreBots: true, // sem botão "Ignorar bots" nem aviso: esta categoria só registra bots
     events: [
       "Bot adicionado ao servidor (tag, ID, conta criada, selo de verificado e interações por HTTP)",
       "Quem adicionou o bot (pelo registro de auditoria)",
