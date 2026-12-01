@@ -6,6 +6,7 @@ const moderation = require("../utils/logs/moderation");
 const voice = require("../utils/logs/voice");
 const channels = require("../utils/logs/channels");
 const roles = require("../utils/logs/roles");
+const bots = require("../utils/logs/bots");
 
 // Envolve cada evento para que um erro em um log nunca derrube o bot nem os outros eventos
 const wrap = (event) => ({
@@ -26,4 +27,5 @@ module.exports = [
   ...voice,
   ...channels,
   ...roles,
+  ...bots,
 ].map(wrap);

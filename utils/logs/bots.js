@@ -1,0 +1,114 @@
+const { AuditLogEvent } = require("discord.js");
+const { activeCategory, deliver } = require("./send");
+const { findAudit } = require("./audit");
+const { code, userChip, executorChip, roleChip, permName, stamp, field, group } = require("./format");
+const { botRole } = require("./botRole");
+
+// Permissões que merecem atenção quando um bot recebe
+const DANGEROUS = [
+  "Administrator",
+  "ManageGuild",
+  "ManageRoles",
+  "ManageChannels",
+  "ManageWebhooks",
+  "BanMembers",
+  "KickMembers",
+  "ModerateMembers",
+  "ManageMessages",
+  "MentionEveryone",
+  "ViewAuditLog",
+  "ManageNicknames",
+  "ManageGuildExpressions",
+];
+
+const chips = (names, limit = 15) => {
+  if (!names.length) return code("Nenhuma");
+  const shown = names.slice(0, limit).map((n) => code(permName(n))).join(" ");
+  return names.length > limit ? `${shown} e mais ${names.length - limit}` : shown;
+};
+
+module.exports = [
+  // Bot adicionado ao servidor
+  {
+    name: "guildMemberAdd",
+    async execute(member) {
+      if (!member.user.bot) return;
+      const { guild } = member;
+
+      // Esta categoria só registra bots: não usa o "Ignorar bots"
+      const cfg = await activeCategory(guild, "bots", false);
+      if (!cfg) return;
+
+      // Dados completos do bot (selos) e quem o adicionou (registro de auditoria)
+      const [freshUser, entry] = await Promise.all([
+        member.user.fetch().catch(() => null),
+        findAudit(guild, AuditLogEvent.BotAdd, member.id, { tries: 3, maxAge: 30000 }),
+      ]);
+      const user = freshUser ?? member.user;
+
+      // O Discord cria um cargo próprio do bot ao adicioná-lo (pode chegar um instante depois)
+      const role = botRole(guild, member.id);
+      const perms = member.permissions.toArray();
+      const isAdmin = perms.includes("Administrator");
+      const risky = perms.filter((p) => DANGEROUS.includes(p));
+
+      const bots = guild.members.cache.filter((m) => m.user.bot).size;
+      const adder = entry?.executor ? guild.members.cache.get(entry.executor.id) : null;
+
+      const details = [
+        field("Tag", code(user.username)),
+        field("ID", code(user.id)),
+        field("Conta criada em", stamp(user.createdTimestamp)),
+        field("Entrou em", stamp(member.joinedTimestamp ?? Date.now())),
+        field("Selo de verificado", user.flags?.has("VerifiedBot") ? "Sim, bot verificado pelo Discord" : "Não verificado"),
+        field("Comandos de barra", user.flags?.has("ApplicationCommandBadge") ? "Sim" : "Não identificado"),
+        field("Bots no servidor", code(bots)),
+        field("Total de membros", code(guild.memberCount)),
+      ];
+
+      const items = [
+        group("Bot", [userChip(user)]),
+        group("Detalhes", details),
+        group("Adicionado por", [
+          executorChip(entry),
+          entry?.executor && field("Conta criada em", stamp(entry.executor.createdTimestamp)),
+          adder?.joinedTimestamp && field("Entrou no servidor em", stamp(adder.joinedTimestamp)),
+        ]),
+      ];
+
+      if (role) {
+        items.push(
+          group("Cargo do bot", [
+            roleChip(role),
+            field("Posição", code(`${role.position} de ${guild.roles.cache.size - 1}`)),
+            field("Cor", code(role.hexColor)),
+            field("Exibido separado", role.hoist ? "Sim" : "Não"),
+            field("Mencionável", role.mentionable ? "Sim" : "Não"),
+          ])
+        );
+      } else {
+        items.push(field("Cargo do bot", code("Ainda não encontrado")));
+      }
+
+      items.push(
+        group("Permissões", [
+          field("Total", code(isAdmin ? "Todas (Administrador)" : `${perms.length}`)),
+          field("Permissões sensíveis", chips(risky)),
+          !isAdmin && field("Todas as permissões", chips(perms, 20)),
+        ])
+      );
+
+      if (isAdmin) {
+        items.push(field("Alerta", "Este bot entrou com a permissão de Administrador."));
+      } else if (risky.length) {
+        items.push(field("Alerta", "Este bot tem permissões sensíveis, confira se são mesmo necessárias."));
+      }
+
+      await deliver(guild, cfg, {
+        title: "Bot adicionado ao servidor",
+        thumbnail: user.displayAvatarURL(),
+        items,
+      });
+    },
+  },
+];

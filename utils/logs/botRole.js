@@ -5,4 +5,15 @@ function aboveBot(guild, role) {
   return role.position > me.roles.highest.position;
 }
 
-module.exports = { aboveBot };
+// Cargo que o Discord cria sozinho quando um bot entra (cargo "gerenciado" do bot).
+// Ele não gera log de cargos: a entrada do bot tem log próprio em Logs de bots.
+function isBotRole(role) {
+  return Boolean(role?.managed && role.tags?.botId);
+}
+
+// Cargo gerenciado de um bot específico (pode demorar um instante para aparecer no cache)
+function botRole(guild, botId) {
+  return guild.roles.cache.find((r) => r.managed && r.tags?.botId === botId) ?? null;
+}
+
+module.exports = { aboveBot, isBotRole, botRole };

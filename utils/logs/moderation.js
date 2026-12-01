@@ -3,7 +3,7 @@ const { activeCategory, deliver } = require("./send");
 const { findAudit } = require("./audit");
 const { code, userChip, executorChip, roleMentions, stamp, humanDuration, field, group } = require("./format");
 const { consumeRoleChange, getCommandExit, isMassUnban } = require("./suppress");
-const { aboveBot } = require("./botRole");
+const { aboveBot, isBotRole } = require("./botRole");
 
 module.exports = [
   // Banimento
@@ -94,10 +94,10 @@ module.exports = [
       if (oldMember.partial) return;
       // Mudanças feitas pelo painel n!groles têm log próprio (utils/logs/panelRoles.js), então saem daqui
       const added = newMember.roles.cache.filter(
-        (r) => !aboveBot(guild, r) && !oldMember.roles.cache.has(r.id) && !consumeRoleChange(guild.id, user.id, r.id, "add")
+        (r) => !aboveBot(guild, r) && !isBotRole(r) && !oldMember.roles.cache.has(r.id) && !consumeRoleChange(guild.id, user.id, r.id, "add")
       );
       const removed = oldMember.roles.cache.filter(
-        (r) => !aboveBot(guild, r) && !newMember.roles.cache.has(r.id) && !consumeRoleChange(guild.id, user.id, r.id, "rem")
+        (r) => !aboveBot(guild, r) && !isBotRole(r) && !newMember.roles.cache.has(r.id) && !consumeRoleChange(guild.id, user.id, r.id, "rem")
       );
       if (!added.size && !removed.size) return;
 

@@ -24,6 +24,20 @@ const LOG_CATEGORIES = {
       "Saída de membros (tempo no servidor e cargos que possuía)",
     ],
   },
+  bots: {
+    label: "Bots",
+    option: "Logs de bots",
+    description: "Bots adicionados ao servidor, com todos os detalhes.",
+    slug: "bots",
+    botsHint: "Esta categoria só registra bots, então esta opção não muda nada aqui.",
+    events: [
+      "Bot adicionado ao servidor (tag, ID, conta criada, selo de verificado e comandos de barra)",
+      "Quem adicionou o bot (pelo registro de auditoria)",
+      "Cargo do bot (posição, cor, exibição) e as permissões que ele recebeu",
+      "Alerta quando o bot entra como Administrador ou com permissões sensíveis",
+      "O cargo criado pelo Discord para o bot não aparece mais em Logs de cargos",
+    ],
+  },
   banimentos: {
     label: "Banimentos",
     option: "Logs de banimentos",

@@ -3,7 +3,7 @@ const { activeCategory, deliver } = require("./send");
 const { findAudit } = require("./audit");
 const { add, listLimited } = require("./batch");
 const { code, roleChip, executorChip, permName, field, group } = require("./format");
-const { aboveBot } = require("./botRole");
+const { aboveBot, isBotRole } = require("./botRole");
 
 const skipByBot = (cfg, entry) => Boolean(cfg.ignoreBots && entry?.executor?.bot);
 
@@ -79,7 +79,7 @@ module.exports = [
     name: "roleCreate",
     async execute(role) {
       const { guild } = role;
-      if (aboveBot(guild, role)) return;
+      if (aboveBot(guild, role) || isBotRole(role)) return; // cargo de bot que entrou: log em Logs de bots
       const cfg = await activeCategory(guild, "cargos");
       if (!cfg) return;
       add(`rcreate:${guild.id}`, { id: role.id, name: role.name }, (items) =>
@@ -92,7 +92,7 @@ module.exports = [
     name: "roleDelete",
     async execute(role) {
       const { guild } = role;
-      if (aboveBot(guild, role)) return;
+      if (aboveBot(guild, role) || isBotRole(role)) return; // cargo de bot que saiu
       const cfg = await activeCategory(guild, "cargos");
       if (!cfg) return;
       add(`rdelete:${guild.id}`, { id: role.id, name: role.name }, (items) =>
