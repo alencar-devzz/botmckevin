@@ -21,6 +21,15 @@ const DANGEROUS = [
   "ManageGuildExpressions",
 ];
 
+// Confere um selo da conta sem quebrar se o nome do selo não existir nesta versão do discord.js
+const hasFlag = (user, name) => {
+  try {
+    return Boolean(user.flags?.has(name));
+  } catch {
+    return false;
+  }
+};
+
 const chips = (names, limit = 15) => {
   if (!names.length) return code("Nenhuma");
   const shown = names.slice(0, limit).map((n) => code(permName(n))).join(" ");
@@ -60,8 +69,8 @@ module.exports = [
         field("ID", code(user.id)),
         field("Conta criada em", stamp(user.createdTimestamp)),
         field("Entrou em", stamp(member.joinedTimestamp ?? Date.now())),
-        field("Selo de verificado", user.flags?.has("VerifiedBot") ? "Sim, bot verificado pelo Discord" : "Não verificado"),
-        field("Comandos de barra", user.flags?.has("ApplicationCommandBadge") ? "Sim" : "Não identificado"),
+        field("Selo de verificado", hasFlag(user, "VerifiedBot") ? "Sim, bot verificado pelo Discord" : "Não verificado"),
+        field("Interações por HTTP", hasFlag(user, "BotHTTPInteractions") ? "Sim" : "Não"),
         field("Bots no servidor", code(bots)),
         field("Total de membros", code(guild.memberCount)),
       ];

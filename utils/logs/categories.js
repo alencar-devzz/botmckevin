@@ -31,7 +31,7 @@ const LOG_CATEGORIES = {
     slug: "bots",
     botsHint: "Esta categoria só registra bots, então esta opção não muda nada aqui.",
     events: [
-      "Bot adicionado ao servidor (tag, ID, conta criada, selo de verificado e comandos de barra)",
+      "Bot adicionado ao servidor (tag, ID, conta criada, selo de verificado e interações por HTTP)",
       "Quem adicionou o bot (pelo registro de auditoria)",
       "Cargo do bot (posição, cor, exibição) e as permissões que ele recebeu",
       "Alerta quando o bot entra como Administrador ou com permissões sensíveis",
