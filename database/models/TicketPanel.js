@@ -73,6 +73,13 @@ const ticketPanelSchema = new Schema(
     closeConfirmButtonLabel: { type: String, default: null },
     closeConfirmColor: { type: Number },
 
+    // Painel staff (botão do ticket assumido). Textos e ajustes em utils/ticketStaff.js.
+    // Guardado como objeto livre: cada chave ausente = padrão.
+    staff: { type: Schema.Types.Mixed, default: undefined },
+    staffMenuColor: { type: Number },
+    staffMentionColor: { type: Number },
+    staffResultColor: { type: Number },
+
     // Cargos: undefined = padrão, [] = nenhum
     attendRoles: { type: [String], default: undefined },
     mentionRoles: { type: [String], default: undefined },

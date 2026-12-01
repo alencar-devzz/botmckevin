@@ -196,7 +196,19 @@ function buildTicketContainer({
     .setLabel("Finalizar")
     .setStyle(ButtonStyle.Danger);
 
-  return container.addActionRowComponents(new ActionRowBuilder().addComponents(claimButton, closeButton));
+  const buttons = [claimButton, closeButton];
+
+  // Depois que o ticket é assumido surge o botão cinza do Painel staff (configurável em /menu > Tickets)
+  if (claimedBy && panel.staff?.enabled) {
+    buttons.push(
+      new ButtonBuilder()
+        .setCustomId(`tstaff_open:${panel.id}`)
+        .setLabel(panel.staff.buttonLabel.slice(0, 80))
+        .setStyle(ButtonStyle.Secondary)
+    );
+  }
+
+  return container.addActionRowComponents(new ActionRowBuilder().addComponents(...buttons));
 }
 
 // Mensagem enviada quando um staff assume o ticket (botão ou reivindicação automática).

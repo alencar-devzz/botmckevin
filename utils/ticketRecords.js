@@ -19,6 +19,12 @@ const setClaimed = (threadId, userId) => TicketRecord.updateOne({ threadId }, { 
 // Assume o ticket de forma atômica: só funciona se ninguém assumiu ainda. Retorna o registro ou null.
 const claimTicket = (threadId, userId) =>
   TicketRecord.findOneAndUpdate({ threadId, claimedBy: null }, { claimedBy: userId }, { new: true }).lean();
+// Painel staff: pessoas adicionadas e call do ticket
+const addMembers = (threadId, ids) =>
+  TicketRecord.updateOne({ threadId }, { $addToSet: { addedMembers: { $each: ids } } });
+const removeMembers = (threadId, ids) =>
+  TicketRecord.updateOne({ threadId }, { $pull: { addedMembers: { $in: ids } } });
+const setCall = (threadId, channelId) => TicketRecord.updateOne({ threadId }, { callChannelId: channelId });
 const deleteRecord = (threadId) => TicketRecord.deleteOne({ threadId });
 const deleteRecordsByPanel = (panelId) => TicketRecord.deleteMany({ panelId });
 const countOpen = (guildId, panelId = null) =>
@@ -30,6 +36,9 @@ module.exports = {
   findRecord,
   setClaimed,
   claimTicket,
+  addMembers,
+  removeMembers,
+  setCall,
   deleteRecord,
   deleteRecordsByPanel,
   countOpen,

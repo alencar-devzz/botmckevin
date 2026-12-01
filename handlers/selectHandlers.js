@@ -5,6 +5,7 @@ const { buildComunidadePanel } = require("../ui/comunidade");
 const { openPortaria, handlePortariaSelect } = require("./portariaHandlers");
 const { buildAutoRolesPanel } = require("../ui/autoroles");
 const { handleTicketSelect } = require("./ticketHandlers");
+const { handleTicketStaffSelect } = require("./ticketStaffHandlers");
 const { handleBotcallSelect } = require("./botcallHandlers");
 const { handleHelpSelect } = require("./helpHandlers");
 const { openBumpPanel, handleBumpSelect } = require("./bumpHandlers");
@@ -285,6 +286,11 @@ async function handleSelect(interaction) {
   // Painel público de tickets (select do painel novo ou de mensagens antigas)
   if (customId.startsWith("ticket_")) {
     return handleTicketSelect(interaction);
+  }
+
+  // Painel staff dentro do ticket (menu de ações, adicionar e remover pessoas)
+  if (customId.startsWith("tstaff_")) {
+    return handleTicketStaffSelect(interaction);
   }
 
   if (customId.startsWith("apar_")) {

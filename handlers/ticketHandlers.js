@@ -24,6 +24,7 @@ const {
   buildCloseConfirm,
 } = require("../ui/ticket");
 const { buildReasonModal } = require("../ui/ticketConfigModals");
+const { cleanupTicketCall } = require("../utils/ticketCall");
 
 const V2 = MessageFlags.IsComponentsV2;
 const EPHEMERAL = MessageFlags.Ephemeral;
@@ -378,6 +379,7 @@ async function handleTicketButton(interaction) {
 async function closeTicket(interaction) {
   const threadId = interaction.channelId;
   await interaction.deferUpdate().catch(() => {});
+  await cleanupTicketCall(interaction.client, threadId); // apaga a call do ticket (se houver) antes do registro
   await deleteRecord(threadId).catch(() => {});
   await interaction.channel.delete("Ticket finalizado").catch((err) => {
     console.error("[TICKET] Erro ao excluir tópico:", err);

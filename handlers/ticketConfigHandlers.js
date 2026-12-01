@@ -65,7 +65,14 @@ const {
   buildOptionModal,
   buildOptionEmojiModal,
   buildRemoveOptionsModal,
+  buildStaffGroupModal,
 } = require("../ui/ticketConfigModals");
+const {
+  FIELDS: STAFF_FIELDS,
+  GROUPS: STAFF_GROUPS,
+  TOGGLES: STAFF_TOGGLES,
+  OPTION_TOGGLES,
+} = require("../utils/ticketStaff");
 
 const EPHEMERAL = MessageFlags.Ephemeral;
 
@@ -98,13 +105,25 @@ const clean = (value) => {
 };
 
 // Campos de cor que usam o modal genérico tcfg_color / tcfg_modal_color
-const COLOR_FIELDS = new Set(["internalColor", "claimedColor", "successColor", "closeConfirmColor", "limitColor"]);
+const COLOR_FIELDS = new Set([
+  "internalColor",
+  "claimedColor",
+  "successColor",
+  "closeConfirmColor",
+  "limitColor",
+  "staffMenuColor",
+  "staffMentionColor",
+  "staffResultColor",
+]);
 const COLOR_FIELD_SECTION = {
   internalColor: "interno",
   claimedColor: "reivindicacao",
   successColor: "sucesso",
   closeConfirmColor: "sucesso",
   limitColor: "sucesso",
+  staffMenuColor: "sp_geral",
+  staffMentionColor: "sp_mencionar",
+  staffResultColor: "sp_msgs",
 };
 
 // Lê os valores de um select do modal (vazio se o select não existir)
@@ -477,6 +496,22 @@ async function handleTicketConfigButton(interaction) {
       return interaction.showModal(buildFieldColorModal(panel, extra));
     }
 
+    // ----- painel staff -----
+    case "tcfg_sp_edit": {
+      if (!STAFF_GROUPS[extra]) return;
+      return interaction.showModal(buildStaffGroupModal(panel, extra));
+    }
+    case "tcfg_sp_tg": {
+      const toggle = STAFF_TOGGLES[extra];
+      if (!toggle) return;
+      const updated = await updatePanel(id, { [`staff.${extra}`]: !panel.staff[extra] });
+      return interaction.update({ components: buildSection(toggle.section, updated, guild) });
+    }
+    case "tcfg_sp_catreset": {
+      const updated = await updatePanel(id, {}, ["staff.callCategoryId"]);
+      return interaction.update({ components: buildSection("sp_call", updated, guild) });
+    }
+
     // ----- cargos -----
     case "tcfg_r_reset": {
       const field = extra === "attend" ? "attendRoles" : "mentionRoles";
@@ -555,6 +590,10 @@ async function handleTicketConfigButton(interaction) {
         maxPerUser: panel.maxPerUser,
         askReason: panel.askReason,
         confirmClose: panel.confirmClose,
+        ...(panel.staffRaw ? { staff: panel.staffRaw } : {}),
+        ...(panel.staffMenuColor != null ? { staffMenuColor: panel.staffMenuColor } : {}),
+        ...(panel.staffMentionColor != null ? { staffMentionColor: panel.staffMentionColor } : {}),
+        ...(panel.staffResultColor != null ? { staffResultColor: panel.staffResultColor } : {}),
       });
 
       // As imagens enviadas são copiadas para o painel novo ficar independente
@@ -639,6 +678,19 @@ async function handleTicketConfigSelect(interaction) {
     case "tcfg_r_mention": {
       const updated = await updatePanel(id, { mentionRoles: interaction.values });
       return interaction.update({ components: buildSection("cargos", updated, guild) });
+    }
+
+    case "tcfg_sp_opts": {
+      const picked = new Set(interaction.values);
+      const set = {};
+      for (const [key, toggle] of Object.entries(OPTION_TOGGLES)) set[`staff.${toggle}`] = picked.has(key);
+      const updated = await updatePanel(id, set);
+      return interaction.update({ components: buildSection("painelstaff", updated, guild) });
+    }
+
+    case "tcfg_sp_cat": {
+      const updated = await updatePanel(id, { "staff.callCategoryId": interaction.values[0] });
+      return interaction.update({ components: buildSection("sp_call", updated, guild) });
     }
 
     case "tcfg_i_chan": {
@@ -883,6 +935,39 @@ async function handleTicketConfigModal(interaction) {
     }
 
     // ----- regras -----
+    // ----- painel staff (textos de um grupo) -----
+    case "tcfg_modal_sp": {
+      const group = STAFF_GROUPS[extra];
+      if (!group) return;
+
+      const set = {};
+      const unset = [];
+      for (const key of group.fields) {
+        const spec = STAFF_FIELDS[key];
+        const value = clean(field(key));
+
+        if (value == null || (value === "-" && !spec.blankable)) {
+          unset.push(`staff.${key}`); // vazio = volta ao padrão
+        } else if (value === "-") {
+          set[`staff.${key}`] = ""; // sem texto de propósito
+        } else if (spec.emoji) {
+          const emoji = parseOptionEmoji(value);
+          if (emoji.error) {
+            return interaction.reply({
+              content: "Emoji inválido. Use um emoji normal (😀) ou um emoji do servidor, como <:nome:123456789012345678>.",
+              flags: EPHEMERAL,
+            });
+          }
+          set[`staff.${key}`] = emoji.value;
+        } else {
+          set[`staff.${key}`] = value;
+        }
+      }
+
+      const updated = await updatePanel(id, set, unset);
+      return interaction.update({ components: buildSection(group.section, updated, guild) });
+    }
+
     case "tcfg_modal_g_limit": {
       const limit = Number.parseInt(field("limit").trim(), 10);
       if (!Number.isInteger(limit) || limit < 0 || limit > 10) {

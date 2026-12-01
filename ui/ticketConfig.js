@@ -12,6 +12,15 @@ const {
   ActionRowBuilder,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
+const {
+  FIELDS: STAFF_FIELDS,
+  GROUPS: STAFF_GROUPS,
+  TOGGLES: STAFF_TOGGLES,
+  OPTION_TOGGLES,
+  OPTION_NAMES,
+  SUBTABS: STAFF_SUBTABS,
+  COLOR_LABELS: STAFF_COLOR_LABELS,
+} = require("../utils/ticketStaff");
 const { TOKEN_HELP } = require("../utils/ticketTemplate");
 const {
   MAX_OPTIONS,
@@ -167,7 +176,7 @@ function buildPanelManager({ panel, open = 0 }) {
           `-# Marcados ao abrir: ${rolesText(panel.mentionRoles)}`,
           `-# Imagens: \`${panel.panelSources.length}\` no painel, \`${panel.internalSources.length}\` no ticket · Cor: \`${colorName(panel.color)}\``,
           `-# Limite por pessoa: \`${panel.maxPerUser === 0 ? "Sem limite" : panel.maxPerUser}\` · Motivo ao abrir: \`${yesNo(panel.askReason)}\``,
-          `-# Reivindicação automática: \`${panel.autoClaim ? "Ativada" : "Desativada"}\``,
+          `-# Reivindicação automática: \`${panel.autoClaim ? "Ativada" : "Desativada"}\` · Painel staff: \`${panel.staff.enabled ? "Ativado" : "Desativado"}\``,
           `-# Enviado em: ${sentText}`,
           `-# Tickets abertos agora: \`${open}\``,
         ].join("\n")
@@ -213,6 +222,11 @@ function buildPanelManager({ panel, open = 0 }) {
         label: "Reivindicação",
         description: "Reivindicação automática e mensagem de ticket assumido.",
         value: "reivindicacao",
+      },
+      {
+        label: "Painel staff",
+        description: "Botão do ticket assumido: mencionar, adicionar, remover e call.",
+        value: "painelstaff",
       },
       {
         label: "Mensagens do sistema",
@@ -894,6 +908,142 @@ function buildDeleteConfirm(panel, open = 0) {
   return [tabHeader("Excluir painel", panel), container];
 }
 
+
+// ---------- Painel staff ----------
+
+const onOff = (value) => (value ? "Ativado" : "Desativado");
+
+function staffToggleItem(panel, key) {
+  const t = STAFF_TOGGLES[key];
+  const on = Boolean(panel.staff[key]);
+  return item(
+    [`**${t.title}**`, `-# ${t.desc}`, `-# Estado: \`${onOff(on)}\``],
+    `tcfg_sp_tg:${panel.id}:${key}`,
+    on ? "Desativar" : "Ativar",
+    { style: on ? ButtonStyle.Danger : ButtonStyle.Success }
+  );
+}
+
+function staffGroupItem(panel, groupId) {
+  const group = STAFF_GROUPS[groupId];
+  const lines = [`**${group.title}**`];
+  for (const key of group.fields) {
+    const spec = STAFF_FIELDS[key];
+    lines.push(`-# ${spec.label}: \`${short(panel.staff[key] || (spec.emoji ? "Sem emoji" : panel.staff[key]), 50)}\``);
+  }
+  return item(lines, `tcfg_sp_edit:${panel.id}:${groupId}`);
+}
+
+function staffColorItem(panel, field) {
+  const [title, hint] = STAFF_COLOR_LABELS[field];
+  return item([`**${title}**`, `-# ${hint}: \`${colorName(panel[field])}\``], `tcfg_color:${panel.id}:${field}`);
+}
+
+function staffCategoryItems(panel) {
+  const current = panel.staff.callCategoryId;
+  const select = new ChannelSelectMenuBuilder()
+    .setCustomId(`tcfg_sp_cat:${panel.id}`)
+    .setPlaceholder("Escolher a categoria da call")
+    .setChannelTypes(ChannelType.GuildCategory)
+    .setMinValues(1)
+    .setMaxValues(1);
+  if (current) select.setDefaultChannels(current);
+
+  return [
+    item(
+      [
+        "**Categoria da call**",
+        `-# Onde a call é criada: ${current ? `<#${current}>` : "`Mesma categoria do canal do ticket`"}`,
+      ],
+      `tcfg_sp_catreset:${panel.id}`,
+      "Usar a do ticket",
+      { disabled: !current }
+    ),
+    new ActionRowBuilder().addComponents(select),
+  ];
+}
+
+// Tela principal: liga/desliga, opções ativas e atalho para as subtelas
+function buildSecPainelStaff(panel) {
+  const s = panel.staff;
+  const optionSelect = new StringSelectMenuBuilder()
+    .setCustomId(`tcfg_sp_opts:${panel.id}`)
+    .setPlaceholder("Opções ativas no menu")
+    .setMinValues(0)
+    .setMaxValues(4)
+    .addOptions(
+      Object.entries(OPTION_TOGGLES).map(([key, toggle]) => ({
+        label: OPTION_NAMES[key],
+        description: key === "call" ? "Staff e autor do ticket." : "Somente a staff.",
+        value: key,
+        default: Boolean(s[toggle]),
+      }))
+    );
+
+  const tabSelect = new StringSelectMenuBuilder()
+    .setCustomId(`tcfg_sect:${panel.id}`)
+    .setPlaceholder("O que você quer editar?")
+    .addOptions(
+      Object.entries(STAFF_SUBTABS).map(([value, tab]) => ({
+        label: tab.title,
+        description: tab.hint.slice(0, 100),
+        value,
+      }))
+    );
+
+  const container = new ContainerBuilder()
+    .addSectionComponents(staffToggleItem(panel, "enabled"))
+    .addSeparatorComponents(sep())
+    .addTextDisplayComponents(
+      text(
+        [
+          "**Opções do menu**",
+          "-# Escolha quais opções aparecem. Mencionar autor, adicionar e remover são só da staff; criar call é da staff e do autor.",
+        ].join("\n")
+      )
+    )
+    .addActionRowComponents(new ActionRowBuilder().addComponents(optionSelect))
+    .addSeparatorComponents(sep())
+    .addTextDisplayComponents(text("**Editar textos e ajustes**"))
+    .addActionRowComponents(new ActionRowBuilder().addComponents(tabSelect));
+  addBackButton(container, `tcfg_manage:${panel.id}`);
+
+  return [
+    tabHeader("Painel staff", panel, "botão cinza que surge quando o ticket é assumido", {
+      extra: "Tudo é configurável: textos, nomes, descrições, emojis, cores e permissões das opções.",
+    }),
+    container,
+  ];
+}
+
+function buildStaffSubtab(key) {
+  return (panel) => {
+    const tab = STAFF_SUBTABS[key];
+    const container = new ContainerBuilder();
+
+    tab.items.forEach((entry, index) => {
+      if (index > 0) container.addSeparatorComponents(sep());
+      const [type, id] = entry;
+      if (type === "toggle") container.addSectionComponents(staffToggleItem(panel, id));
+      else if (type === "group") container.addSectionComponents(staffGroupItem(panel, id));
+      else if (type === "color") container.addSectionComponents(staffColorItem(panel, id));
+      else if (type === "category") {
+        const [section, row] = staffCategoryItems(panel);
+        container.addSectionComponents(section).addActionRowComponents(row);
+      }
+    });
+    addBackButton(container, `tcfg_go:${panel.id}:painelstaff`);
+
+    return [
+      tabHeader(tab.title, panel, tab.hint, {
+        tokens: true,
+        extra: "Texto vazio no modal = padrão · - (traço) = sem texto (nos campos opcionais)",
+      }),
+      container,
+    ];
+  };
+}
+
 const SECTIONS = {
   aparencia: buildSecAparencia,
   abertura: buildSecAbertura,
@@ -905,6 +1055,8 @@ const SECTIONS = {
   regras: buildSecRegras,
   publicacao: buildSecPublicacao,
   gerenciar: buildSecGerenciar,
+  painelstaff: buildSecPainelStaff,
+  ...Object.fromEntries(Object.keys(STAFF_SUBTABS).map((key) => [key, buildStaffSubtab(key)])),
 };
 
 // O Discord limita a 40 componentes por mensagem (contando os aninhados:

@@ -3,6 +3,7 @@ const { handlePortariaModal } = require("./portariaHandlers");
 const { handleTicketConfigModal } = require("./ticketConfigHandlers");
 const { handleAparenciaModal } = require("./aparenciaHandlers");
 const { handleTicketModal } = require("./ticketHandlers");
+const { handleTicketStaffModal } = require("./ticketStaffHandlers");
 const { handlePostModal, handlePostsConfigModal } = require("./postsHandlers");
 const { handleClConfigModal } = require("./clHandlers");
 const { handleSpotifyConfigModal } = require("./spotifyConfigHandlers");
@@ -116,6 +117,11 @@ async function handleModal(interaction) {
 
   if (customId.startsWith("ticket_reason:")) {
     return handleTicketModal(interaction);
+  }
+
+  // Painel staff: recado ao mencionar o autor
+  if (customId.startsWith("tstaff_modal:")) {
+    return handleTicketStaffModal(interaction);
   }
 
   if (customId.startsWith("pcfg_modal:")) {

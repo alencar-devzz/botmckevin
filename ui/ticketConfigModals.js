@@ -8,6 +8,7 @@ const {
   colorToHex,
 } = require("../utils/ticketSettings");
 const { clip, textLabel, selectLabel, modal } = require("./modalHelpers");
+const { FIELDS: STAFF_FIELDS, GROUPS: STAFF_GROUPS, COLOR_TITLES: STAFF_COLOR_TITLES } = require("../utils/ticketStaff");
 
 // Select "sem texto padrão": marcados = o campo, se ficar vazio, não usa o padrão e fica sem texto.
 // Os ids (value) são os mesmos ids dos campos de texto do modal. Ocupa 1 dos 5 espaços do modal.
@@ -359,7 +360,32 @@ const COLOR_FIELD_TITLES = {
   claimedColor: "Cor ao assumir",
   limitColor: "Cor do limite atingido",
   closeConfirmColor: "Cor da confirmação de exclusão",
+  ...STAFF_COLOR_TITLES,
 };
+
+// ---------- Painel staff: textos de um grupo (cada grupo cabe em um modal) ----------
+
+function buildStaffGroupModal(panel, groupId) {
+  const group = STAFF_GROUPS[groupId];
+  return modal(
+    `tcfg_modal_sp:${panel.id}:${groupId}`,
+    clip(group.modal, 45),
+    ...group.fields.map((key) => {
+      const spec = STAFF_FIELDS[key];
+      const current = panel.staff[key];
+      return textLabel({
+        id: key,
+        label: spec.label,
+        description: spec.desc,
+        style: spec.paragraph ? TextInputStyle.Paragraph : TextInputStyle.Short,
+        max: spec.max,
+        // Padrão não é preenchido (campo vazio = padrão). Sem texto de propósito aparece como "-".
+        value: current === spec.def ? null : current === "" && !spec.emoji ? "-" : current,
+        placeholder: spec.def || undefined,
+      });
+    })
+  );
+}
 
 function buildFieldColorModal(panel, fieldKey) {
   const color = panel[fieldKey];
@@ -706,6 +732,7 @@ module.exports = {
   buildInternalTextModal,
   buildClaimedTextModal,
   buildFieldColorModal,
+  buildStaffGroupModal,
   buildCloseConfirmTextModal,
   buildLimitTextModal,
   buildSuccessTextModal,

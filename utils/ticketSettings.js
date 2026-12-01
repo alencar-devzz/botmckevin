@@ -1,4 +1,5 @@
 const { PANEL_IMAGE, STAFF_ROLE_IDS, TICKET_OPTIONS } = require("./ticketConfig");
+const { resolveStaff } = require("./ticketStaff");
 
 const MAX_IMAGES = 5;
 const MAX_OPTIONS = 25;
@@ -149,6 +150,13 @@ function resolvePanel(doc) {
     archiveMinutes: ARCHIVE_OPTIONS[d.archiveMinutes] ? d.archiveMinutes : DEFAULTS.archiveMinutes,
     showOptionLine: d.showOptionLine !== false,
     showTicketFooter: d.showTicketFooter !== false,
+
+    // Painel staff (botão exibido depois que o ticket é assumido)
+    staff: resolveStaff(d.staff),
+    staffRaw: d.staff ? { ...d.staff } : null,
+    staffMenuColor: d.staffMenuColor !== undefined ? d.staffMenuColor : null,
+    staffMentionColor: d.staffMentionColor !== undefined ? d.staffMentionColor : null,
+    staffResultColor: d.staffResultColor !== undefined ? d.staffResultColor : null,
 
     attendRoles: d.attendRoles != null ? [...d.attendRoles] : [...STAFF_ROLE_IDS],
     mentionRoles: d.mentionRoles != null ? [...d.mentionRoles] : [...STAFF_ROLE_IDS],

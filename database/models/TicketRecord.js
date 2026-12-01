@@ -10,6 +10,8 @@ const ticketRecordSchema = new Schema({
   number: { type: Number, default: 0 },
   reason: { type: String, default: null },
   claimedBy: { type: String, default: null },
+  addedMembers: { type: [String], default: [] }, // pessoas adicionadas pelo Painel staff
+  callChannelId: { type: String, default: null }, // call de voz criada pelo Painel staff
   createdAt: { type: Date, default: Date.now },
 });
 

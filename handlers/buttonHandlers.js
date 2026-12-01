@@ -19,6 +19,7 @@ const { handleAparenciaButton } = require("./aparenciaHandlers");
 const { handleLogsButton } = require("./logsHandlers");
 const { handlePostsConfigButton, handlePostButton } = require("./postsHandlers");
 const { handleTicketButton } = require("./ticketHandlers");
+const { handleTicketStaffButton } = require("./ticketStaffHandlers");
 const { handleRegrasButton } = require("./regrasHandlers");
 const { handleBoosterButton } = require("./boosterHandlers");
 const { handleModerationButton } = require("./moderationHandlers");
@@ -156,6 +157,11 @@ async function handleButton(interaction) {
 
   if (customId.startsWith("ticket_")) {
     return handleTicketButton(interaction);
+  }
+
+  // Painel staff dentro do ticket (botão cinza que aparece depois de assumir)
+  if (customId.startsWith("tstaff_")) {
+    return handleTicketStaffButton(interaction);
   }
 
   if (customId.startsWith("regras_")) {
