@@ -1,9 +1,8 @@
-const { AuditLogEvent, AttachmentBuilder } = require("discord.js");
+const { AuditLogEvent } = require("discord.js");
 const { activeCategory, deliver } = require("./send");
 const { findAudit } = require("./audit");
 const { isSuppressed } = require("./suppress");
-const { code, userChip, executorChip, channelChip, inlineText, field, group } = require("./format");
-const { renderMessageCard, formatCardTime } = require("./card");
+const { code, userChip, executorChip, channelChip, inlineText, field, group, codeBlock } = require("./format");
 const { buildTranscript } = require("./transcript");
 const {
   getStored,
@@ -12,8 +11,6 @@ const {
   removeStored,
   authorFromStored,
 } = require("./messageStore");
-
-const CARD_NAME = "mensagem.png";
 
 const jumpUrl = (guildId, channelId, messageId) => `https://discord.com/channels/${guildId}/${channelId}/${messageId}`;
 const avatarOf = (user) => user?.displayAvatarURL?.({ extension: "png", size: 128 });
@@ -56,31 +53,6 @@ module.exports = [
         // Só mostra "Por" quando quem apagou não foi o próprio autor (moderador ou o bot)
         const byOther = entry?.executor && entry.executor.id !== author?.id;
 
-        // Imagem com a mensagem apagada (se não conseguir montar, o conteúdo vai em texto)
-        const png = await renderMessageCard({
-          guild,
-          channelName: message.channel?.name ?? "canal",
-          label: "Mensagem apagada",
-          by: byOther ? nameOf(entry.executor) : null,
-          boxes: [
-            {
-              name: nameOf(author),
-              altName: author?.username,
-              avatarUrl: avatarOf(author),
-              timeLabel: "ENVIADA",
-              time: formatCardTime(message.createdTimestamp ?? Date.now()),
-              content,
-              note: attachments ? `${attachments} anexo(s)` : null,
-            },
-          ],
-          ids: [
-            ["ID do usuário", author?.id ?? "—"],
-            ["ID do servidor", guild.id],
-            ["ID do canal", message.channelId],
-            ["ID da mensagem", message.id],
-          ],
-        });
-
         await deliver(guild, cfg, {
           title: "Mensagem apagada",
           thumbnail: avatarOf(author),
@@ -89,13 +61,11 @@ module.exports = [
             group("Detalhes", [
               field("Canal", channelText(message)),
               field("Mensagem", `[Clique aqui](${jumpUrl(guild.id, message.channelId, message.id)})`),
-              !png && field("Conteúdo", code(inlineText(content))),
-              !png && attachments ? field("Anexos", code(attachments)) : null,
             ]),
+            field("Conteúdo", codeBlock(content)),
+            attachments ? field("Anexos", code(attachments)) : null,
             byOther && field("Por", executorChip(entry)),
           ],
-          gallery: png ? [CARD_NAME] : undefined,
-          files: png ? [new AttachmentBuilder(png, { name: CARD_NAME })] : undefined,
         });
       } finally {
         removeStored(message.id); // a mensagem não existe mais: libera o espaço no Mongo
@@ -168,41 +138,6 @@ module.exports = [
       if (!cfg) return;
 
       const author = newMessage.author;
-      const sentTime = formatCardTime(newMessage.createdTimestamp ?? Date.now());
-      const editedTime = formatCardTime(newMessage.editedTimestamp ?? Date.now());
-      const png = await renderMessageCard({
-        guild,
-        channelName: newMessage.channel?.name ?? "canal",
-        label: "Mensagem editada",
-        boxes: [
-          {
-            heading: "Antes",
-            name: nameOf(author),
-            altName: author.username,
-            avatarUrl: avatarOf(author),
-            timeLabel: "ENVIADA",
-            time: sentTime,
-            content: before ?? "(indisponível: a mensagem não foi salva)",
-            maxLines: 8,
-          },
-          {
-            heading: "Depois",
-            name: nameOf(author),
-            altName: author.username,
-            avatarUrl: avatarOf(author),
-            timeLabel: "EDITADA",
-            time: editedTime,
-            content: newMessage.content || "(sem texto)",
-            maxLines: 8,
-          },
-        ],
-        ids: [
-          ["ID do usuário", author.id],
-          ["ID do servidor", guild.id],
-          ["ID do canal", newMessage.channelId],
-          ["ID da mensagem", newMessage.id],
-        ],
-      });
 
       await deliver(guild, cfg, {
         title: "Mensagem editada",
@@ -212,12 +147,10 @@ module.exports = [
           group("Detalhes", [
             field("Canal", channelText(newMessage)),
             field("Mensagem", `[Clique aqui](${newMessage.url})`),
-            !png && field("Antes", code(inlineText(before ?? "indisponível"))),
-            !png && field("Depois", code(inlineText(newMessage.content))),
           ]),
+          field("Antes", codeBlock(before ?? "(indisponível: a mensagem não foi salva)")),
+          field("Depois", codeBlock(newMessage.content || "(sem texto)")),
         ],
-        gallery: png ? [CARD_NAME] : undefined,
-        files: png ? [new AttachmentBuilder(png, { name: CARD_NAME })] : undefined,
       });
     },
   },
