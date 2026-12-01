@@ -3,6 +3,7 @@ const { activeCategory, deliver } = require("./send");
 const { findAudit } = require("./audit");
 const { isSuppressed } = require("./suppress");
 const { code, userChip, executorChip, channelChip, inlineText, field, group, block, codeBlock } = require("./format");
+const { consumeBotDelete } = require("./botDeletes");
 const { buildTranscript } = require("./transcript");
 const {
   getStored,
@@ -33,11 +34,13 @@ module.exports = [
         const cfg = await activeCategory(guild, "mensagens", author?.bot);
         if (!cfg) return;
 
-        const entry = author
+        // Se o nosso bot apagou, já sabemos quem foi; senão procura no registro de auditoria (outros bots e moderadores)
+        const byOurBot = consumeBotDelete(message.id);
+        const entry = author && !byOurBot
           ? await findAudit(guild, AuditLogEvent.MessageDelete, author.id, {
               match: (e) => e.extra?.channel?.id === message.channelId,
-              tries: 1,
-              delay: 800,
+              tries: 2,
+              delay: 1000,
             })
           : null;
 
@@ -49,8 +52,9 @@ module.exports = [
             : "(sem texto)";
         const attachments = message.attachments?.size || stored?.attachments?.length || 0;
 
-        // Só mostra "Por" quando quem apagou não foi o próprio autor (moderador ou o bot)
-        const byOther = entry?.executor && entry.executor.id !== author?.id;
+        // Só mostra "Por" quando quem apagou não foi o próprio autor (moderador, nosso bot ou outro bot)
+        const deleter = byOurBot ? { executor: message.client.user } : entry;
+        const byOther = deleter?.executor && deleter.executor.id !== author?.id;
 
         await deliver(guild, cfg, {
           title: "Mensagem apagada",
@@ -59,7 +63,7 @@ module.exports = [
             group("Autor", [author ? userChip(author) : code("Desconhecido")]),
             group("Detalhes", [field("Canal", channelText(message))]),
             attachments ? field("Anexos", code(attachments)) : null,
-            byOther && field("Por", executorChip(entry)),
+            byOther && field("Por", executorChip(deleter)),
             block("Conteúdo", codeBlock(content)),
           ],
         });
