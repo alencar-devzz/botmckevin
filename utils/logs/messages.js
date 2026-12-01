@@ -12,7 +12,6 @@ const {
   authorFromStored,
 } = require("./messageStore");
 
-const jumpUrl = (guildId, channelId, messageId) => `https://discord.com/channels/${guildId}/${channelId}/${messageId}`;
 const avatarOf = (user) => user?.displayAvatarURL?.({ extension: "png", size: 128 });
 const nameOf = (user) => user?.globalName ?? user?.username ?? "Desconhecido";
 const channelText = (message) =>
@@ -58,10 +57,7 @@ module.exports = [
           thumbnail: avatarOf(author),
           items: [
             group("Autor", [author ? userChip(author) : code("Desconhecido")]),
-            group("Detalhes", [
-              field("Canal", channelText(message)),
-              field("Mensagem", `[Clique aqui](${jumpUrl(guild.id, message.channelId, message.id)})`),
-            ]),
+            group("Detalhes", [field("Canal", channelText(message))]),
             attachments ? field("Anexos", code(attachments)) : null,
             byOther && field("Por", executorChip(entry)),
             block("Conteúdo", codeBlock(content)),
@@ -144,10 +140,10 @@ module.exports = [
         thumbnail: avatarOf(author),
         items: [
           group("Autor", [userChip(author)]),
-          group("Detalhes", [
-            field("Canal", channelText(newMessage)),
-            field("Mensagem", `[Clique aqui](${newMessage.url})`),
-          ]),
+          group("Detalhes", [field("Canal", channelText(newMessage))]),
+        ],
+        button: { text: "- **Mensagem:**", label: "Clique aqui", url: newMessage.url },
+        after: [
           block("Antes", codeBlock(before ?? "(indisponível: a mensagem não foi salva)")),
           block("Depois", codeBlock(newMessage.content || "(sem texto)")),
         ],

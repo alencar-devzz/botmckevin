@@ -7,6 +7,8 @@ const {
   MediaGalleryBuilder,
   MediaGalleryItemBuilder,
   FileBuilder,
+  ButtonBuilder,
+  ButtonStyle,
 } = require("discord.js");
 const { listText, stamp } = require("./format");
 
@@ -17,6 +19,8 @@ const legacyItems = (groups = []) =>
   groups.flat().map((line) => String(line).replace(/^[•◦]\s*/, "").replaceAll("```", "'"));
 
 // spec = { guild, title, thumbnail, items, gallery, fileName }
+//   button:   { text, label, url } linha com texto à esquerda e botão de link à direita, logo depois da lista
+//   after:    nós extras mostrados depois da linha do botão (ex.: Antes/Depois)
 //   items:    lista de nós (field/group de ./format) que vira a lista em markdown
 //   gallery:  nomes de anexos (imagens) mostrados logo abaixo da lista
 //   fileName: nome de um anexo (arquivo) mostrado logo abaixo da lista
@@ -38,6 +42,17 @@ function buildLogComponents(spec) {
   } else {
     container.addTextDisplayComponents(text(body.join("\n")));
   }
+
+  if (spec.button?.url) {
+    container.addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(text(spec.button.text))
+        .setButtonAccessory(
+          new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(spec.button.label).setURL(spec.button.url)
+        )
+    );
+  }
+  if (spec.after?.length) container.addTextDisplayComponents(text(listText(spec.after)));
 
   if (spec.gallery?.length) {
     container.addMediaGalleryComponents(
