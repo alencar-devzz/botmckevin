@@ -51,7 +51,8 @@ async function deleteFlagged(message, entries) {
 }
 
 async function onMessage(message) {
-  if (!message.guild || message.author.bot || message.system || !message.member) return;
+  if (!message.guild || message.system || !message.member) return;
+  if (message.author.id === message.client.user.id) return; // nunca se autopune
 
   const cfg = await getAntiRaidConfig(message.guild.id);
   const s = cfg.spam;

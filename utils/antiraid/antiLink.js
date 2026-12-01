@@ -162,7 +162,8 @@ const inline = (text, max = 90) => `\`${String(text).replace(/`/g, "'").slice(0,
 
 // ---------- Entrada principal ----------
 async function onMessage(message) {
-  if (!message.guild || !message.author || message.author.bot || message.system || message.webhookId) return;
+  if (!message.guild || !message.author || message.system || message.webhookId) return;
+  if (message.author.id === message.client.user.id) return; // nunca se autopune
   if (!message.content) return;
 
   const cfg = await getAntiRaidConfig(message.guild.id);

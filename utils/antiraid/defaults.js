@@ -6,7 +6,7 @@ const DEFAULTS = {
     enabled: false,
     mode: "test", // "test" = só registra e avisa | "live" = pune de verdade
     punishment: "strip", // none | strip | kick | ban
-    actions: ["channelDelete", "roleDelete", "ban", "kick"],
+    actions: ["channelCreate", "channelDelete", "roleCreate", "roleDelete", "ban", "kick"],
     limit: 3,
     windowSec: 10,
     alertChannelId: null,
