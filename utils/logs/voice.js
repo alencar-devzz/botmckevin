@@ -1,6 +1,7 @@
 const { activeCategory, deliver } = require("./send");
 const { add, listLimited } = require("./batch");
 const { userChip, channelChip, code, field, group } = require("./format");
+const { getAusentesConfig } = require("../ausentes/store");
 
 const members = (channel) => [...channel.members.values()];
 const listUsers = (list) => (list.length ? list.map((m) => `<@${m.id}>`).join(", ") : code("ninguém"));
@@ -39,6 +40,16 @@ module.exports = [
       const member = newState.member ?? oldState.member;
       if (!member) return;
       if (oldState.channelId === newState.channelId) return; // mute, câmera etc. não entram
+
+      // Entrada/saída do canal de ausentes tem log próprio (Logs do canal de ausentes): não duplica aqui
+      const ausentes = await getAusentesConfig(newState.guild.id);
+      if (
+        ausentes.enabled &&
+        ausentes.channelId &&
+        (oldState.channelId === ausentes.channelId || newState.channelId === ausentes.channelId)
+      ) {
+        return;
+      }
 
       const { guild } = newState;
       const cfg = await activeCategory(guild, "calls", member.user.bot);
