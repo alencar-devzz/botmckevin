@@ -2,7 +2,7 @@ const { AuditLogEvent } = require("discord.js");
 const { activeCategory, deliver } = require("./send");
 const { findAudit } = require("./audit");
 const { isSuppressed } = require("./suppress");
-const { code, userChip, executorChip, channelChip, inlineText, field, group, codeBlock } = require("./format");
+const { code, userChip, executorChip, channelChip, inlineText, field, group, block, codeBlock } = require("./format");
 const { buildTranscript } = require("./transcript");
 const {
   getStored,
@@ -62,9 +62,9 @@ module.exports = [
               field("Canal", channelText(message)),
               field("Mensagem", `[Clique aqui](${jumpUrl(guild.id, message.channelId, message.id)})`),
             ]),
-            field("Conteúdo", codeBlock(content)),
             attachments ? field("Anexos", code(attachments)) : null,
             byOther && field("Por", executorChip(entry)),
+            block("Conteúdo", codeBlock(content)),
           ],
         });
       } finally {
@@ -148,8 +148,8 @@ module.exports = [
             field("Canal", channelText(newMessage)),
             field("Mensagem", `[Clique aqui](${newMessage.url})`),
           ]),
-          field("Antes", codeBlock(before ?? "(indisponível: a mensagem não foi salva)")),
-          field("Depois", codeBlock(newMessage.content || "(sem texto)")),
+          block("Antes", codeBlock(before ?? "(indisponível: a mensagem não foi salva)")),
+          block("Depois", codeBlock(newMessage.content || "(sem texto)")),
         ],
       });
     },

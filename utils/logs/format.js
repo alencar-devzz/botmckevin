@@ -50,6 +50,11 @@ function humanDuration(ms) {
 //   "texto solto"                   ->  - texto solto
 const field = (label, value) => ({ label, value });
 const group = (label, children) => ({ label, children: (children ?? []).filter(Boolean) });
+//   block("Antes", codeBlock(x))    ->  **Antes:**            (fora da lista, com o bloco de código logo abaixo)
+//                                       ```
+//                                       x
+//                                       ```
+const block = (label, content) => ({ raw: `**${label}:**\n${content}` });
 
 function listLines(nodes, depth = 0) {
   const pad = "  ".repeat(depth);
@@ -58,6 +63,10 @@ function listLines(nodes, depth = 0) {
     if (!node) continue;
     if (typeof node === "string") {
       out.push(`${pad}- ${node}`);
+      continue;
+    }
+    if (node.raw !== undefined) {
+      out.push(node.raw); // sem marcador: um bloco de código dentro de item de lista quebra no Discord
       continue;
     }
     const head = node.value !== undefined ? `**${node.label}:** ${node.value}` : `**${node.label}:**`;
@@ -248,6 +257,7 @@ module.exports = {
   humanDuration,
   field,
   group,
+  block,
   listLines,
   listText,
   inlineText,
