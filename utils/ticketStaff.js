@@ -4,6 +4,13 @@
 
 const ACTIONS = ["mention", "add", "remove", "call"];
 
+// Formato da mensagem enviada ao autor (Mencionar autor)
+const MENTION_FORMATS = {
+  v2: { label: "Componentes V2", description: "Container com a menção em cima (padrão)." },
+  embed: { label: "Embed", description: "Embed tradicional, com a menção fora dela." },
+  text: { label: "Texto puro", description: "Mensagem simples, sem container nem embed." },
+};
+
 // Campos de texto. blankable = pode ficar sem texto ("-" no modal). Os demais voltam ao padrão se ficarem vazios.
 const FIELDS = {
   // ----- botão e menu -----
@@ -278,7 +285,7 @@ const SUBTABS = {
   sp_mencionar: {
     title: "Mencionar autor",
     hint: "janela do recado e mensagem enviada",
-    items: [["toggle", "askMessage"], ["group", "mention_modal"], ["group", "mention_text"], ["color", "staffMentionColor"]],
+    items: [["toggle", "askMessage"], ["format"], ["group", "mention_modal"], ["group", "mention_text"], ["color", "staffMentionColor"]],
   },
   sp_adicionar: { title: "Adicionar membro", hint: "textos do seletor de pessoas", items: [["group", "add"]] },
   sp_remover: { title: "Remover membro", hint: "textos do seletor de pessoas adicionadas", items: [["group", "remove"]] },
@@ -318,12 +325,14 @@ function resolveStaff(raw) {
   for (const key of Object.keys(TOGGLES)) out[key] = d[key] !== false;
   for (const key of Object.values(OPTION_TOGGLES)) out[key] = d[key] !== false;
   out.callCategoryId = d.callCategoryId || null;
+  out.mentionFormat = MENTION_FORMATS[d.mentionFormat] ? d.mentionFormat : "v2";
 
   return out;
 }
 
 module.exports = {
   ACTIONS,
+  MENTION_FORMATS,
   FIELDS,
   GROUPS,
   TOGGLES,

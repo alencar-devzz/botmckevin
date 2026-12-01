@@ -106,7 +106,17 @@ function addTemplate(container, content, { images = [], prefix = "" } = {}) {
   return blocks;
 }
 
+// Texto sem marcadores ({separador}, {imagem}...): para mensagens em texto puro e embeds, onde eles não existem
+function stripTokens(content) {
+  return String(content ?? "")
+    .replace(/\{tempo_atual\}/gi, "")
+    .replace(TOKEN_REGEX, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 module.exports = {
+  stripTokens,
   TOKEN_HELP,
   usesImageToken,
   startsWithSeparator,

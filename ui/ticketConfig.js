@@ -19,6 +19,7 @@ const {
   OPTION_TOGGLES,
   OPTION_NAMES,
   SUBTABS: STAFF_SUBTABS,
+  MENTION_FORMATS,
   COLOR_LABELS: STAFF_COLOR_LABELS,
 } = require("../utils/ticketStaff");
 const { TOKEN_HELP } = require("../utils/ticketTemplate");
@@ -1027,7 +1028,29 @@ function buildStaffSubtab(key) {
       if (type === "toggle") container.addSectionComponents(staffToggleItem(panel, id));
       else if (type === "group") container.addSectionComponents(staffGroupItem(panel, id));
       else if (type === "color") container.addSectionComponents(staffColorItem(panel, id));
-      else if (type === "category") {
+      else if (type === "format") {
+        const select = new StringSelectMenuBuilder()
+          .setCustomId(`tcfg_sp_fmt:${panel.id}`)
+          .setPlaceholder("Formato da mensagem")
+          .addOptions(
+            Object.entries(MENTION_FORMATS).map(([value, f]) => ({
+              label: f.label,
+              description: f.description,
+              value,
+              default: panel.staff.mentionFormat === value,
+            }))
+          );
+        container
+          .addTextDisplayComponents(
+            text(
+              [
+                "**Formato da mensagem enviada ao autor**",
+                `-# Atual: \`${MENTION_FORMATS[panel.staff.mentionFormat].label}\`. Em embed e texto puro, marcadores como {separador} e {imagem} são ignorados.`,
+              ].join("\n")
+            )
+          )
+          .addActionRowComponents(new ActionRowBuilder().addComponents(select));
+      } else if (type === "category") {
         const [section, row] = staffCategoryItems(panel);
         container.addSectionComponents(section).addActionRowComponents(row);
       }

@@ -14,7 +14,7 @@ const {
   buildStaffAddPicker,
   buildStaffRemovePicker,
   buildStaffCallResult,
-  buildStaffMentionMessage,
+  buildStaffMentionPayload,
   buildStaffCallAnnounce,
 } = require("../ui/ticketStaff");
 const { modal, textLabel } = require("../ui/modalHelpers");
@@ -211,14 +211,13 @@ async function doMention(ctx, message) {
   const { panel, thread, record, guild, user } = ctx;
   try {
     await thread.send({
-      components: buildStaffMentionMessage({
+      ...buildStaffMentionPayload({
         panel,
         authorId: record.userId,
         staffId: user.id,
         message,
         guildName: guild.name,
       }),
-      flags: V2,
       allowedMentions: { users: [record.userId] }, // só o autor é pingado
     });
   } catch (err) {

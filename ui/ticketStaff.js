@@ -1,16 +1,17 @@
 const {
   ContainerBuilder,
   TextDisplayBuilder,
-  SeparatorBuilder,
   StringSelectMenuBuilder,
   UserSelectMenuBuilder,
   ButtonBuilder,
   ButtonStyle,
   ActionRowBuilder,
+  EmbedBuilder,
+  MessageFlags,
 } = require("discord.js");
 const { applyVars, optionEmoji } = require("../utils/ticketSettings");
 const { OPTION_FIELDS } = require("../utils/ticketStaff");
-const { addTemplate } = require("../utils/ticketTemplate");
+const { addTemplate, stripTokens } = require("../utils/ticketTemplate");
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3000));
 
@@ -62,11 +63,8 @@ function buildStaffNotice(panel, content, { back = true } = {}) {
   if (panel.staffResultColor != null) container.setAccentColor(panel.staffResultColor);
   const added = addTemplate(container, content);
   ensureContent(container, added, "Pronto.");
-  if (back) {
-    container.addSeparatorComponents(new SeparatorBuilder());
-    container.addActionRowComponents(backRow(panel));
-  }
-  return [container];
+  // O botão Voltar fica SEMPRE fora do container, numa linha própria logo abaixo dele
+  return back ? [container, backRow(panel)] : [container];
 }
 
 // Seletor de pessoas para adicionar ao ticket
@@ -85,9 +83,7 @@ function buildStaffAddPicker(panel) {
         .setMaxValues(10)
     )
   );
-  container.addSeparatorComponents(new SeparatorBuilder());
-  container.addActionRowComponents(backRow(panel));
-  return [container];
+  return [container, backRow(panel)];
 }
 
 // Seletor das pessoas adicionadas (para remover). members = [{ id, label }]
@@ -114,44 +110,51 @@ function buildStaffRemovePicker(panel, members) {
         )
     )
   );
-  container.addSeparatorComponents(new SeparatorBuilder());
-  container.addActionRowComponents(backRow(panel));
-  return [container];
+  return [container, backRow(panel)];
 }
 
-// Resposta com o link da call (botão de entrar + voltar)
+// Resposta com o link da call: o botão de entrar fica no container e o Voltar fora dele
 function buildStaffCallResult(panel, content, url) {
   const container = new ContainerBuilder();
   if (panel.staffResultColor != null) container.setAccentColor(panel.staffResultColor);
   ensureContent(container, addTemplate(container, content), "Call pronta.");
-  container.addSeparatorComponents(new SeparatorBuilder());
   container.addActionRowComponents(
     new ActionRowBuilder().addComponents(
       new ButtonBuilder()
         .setStyle(ButtonStyle.Link)
         .setLabel(panel.staff.callButtonLabel.slice(0, 80))
-        .setURL(url),
-      new ButtonBuilder()
-        .setCustomId(`tstaff_back:${panel.id}`)
-        .setLabel(panel.staff.backLabel.slice(0, 80))
-        .setStyle(ButtonStyle.Secondary)
+        .setURL(url)
     )
   );
-  return [container];
+  return [container, backRow(panel)];
 }
 
-// Mensagem pública no ticket chamando o autor: menção em cima (fora do container, é ela que avisa) + container
-function buildStaffMentionMessage({ panel, authorId, staffId, message, guildName = "" }) {
+// Mensagem pública no ticket chamando o autor, no formato escolhido no /menu:
+//  v2    -> menção em cima (fora do container, é ela que avisa) + container
+//  embed -> menção no conteúdo + embed tradicional
+//  text  -> só o texto
+// Retorna os campos para o thread.send (o chamador junta allowedMentions: só o autor é pingado).
+function buildStaffMentionPayload({ panel, authorId, staffId, message, guildName = "" }) {
   const s = panel.staff;
   const base = { user: `<@${authorId}>`, staff: `<@${staffId}>`, server: guildName };
   const finalMessage = String(message ?? "").trim() || applyVars(s.mentionDefaultMessage, base);
+  const rendered = applyVars(s.mentionText, { ...base, message: finalMessage });
+  const fallback = `Olá <@${authorId}>\n-# ${finalMessage}`;
+
+  if (s.mentionFormat === "text") {
+    return { content: (stripTokens(rendered) || fallback).slice(0, 2000) };
+  }
+
+  if (s.mentionFormat === "embed") {
+    const embed = new EmbedBuilder().setDescription((stripTokens(rendered) || fallback).slice(0, 4000));
+    if (panel.staffMentionColor != null) embed.setColor(panel.staffMentionColor);
+    return { content: `<@${authorId}>`, embeds: [embed] };
+  }
 
   const container = new ContainerBuilder();
   if (panel.staffMentionColor != null) container.setAccentColor(panel.staffMentionColor);
-  const added = addTemplate(container, applyVars(s.mentionText, { ...base, message: finalMessage }));
-  ensureContent(container, added, `Olá <@${authorId}>\n-# ${finalMessage}`);
-
-  return [text(`<@${authorId}>`), container];
+  ensureContent(container, addTemplate(container, rendered), fallback);
+  return { components: [text(`<@${authorId}>`), container], flags: MessageFlags.IsComponentsV2 };
 }
 
 // Aviso público de que a call foi criada
@@ -168,6 +171,6 @@ module.exports = {
   buildStaffAddPicker,
   buildStaffRemovePicker,
   buildStaffCallResult,
-  buildStaffMentionMessage,
+  buildStaffMentionPayload,
   buildStaffCallAnnounce,
 };

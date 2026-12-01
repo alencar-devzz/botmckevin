@@ -72,6 +72,7 @@ const {
   GROUPS: STAFF_GROUPS,
   TOGGLES: STAFF_TOGGLES,
   OPTION_TOGGLES,
+  MENTION_FORMATS,
 } = require("../utils/ticketStaff");
 
 const EPHEMERAL = MessageFlags.Ephemeral;
@@ -686,6 +687,13 @@ async function handleTicketConfigSelect(interaction) {
       for (const [key, toggle] of Object.entries(OPTION_TOGGLES)) set[`staff.${toggle}`] = picked.has(key);
       const updated = await updatePanel(id, set);
       return interaction.update({ components: buildSection("painelstaff", updated, guild) });
+    }
+
+    case "tcfg_sp_fmt": {
+      const format = interaction.values[0];
+      if (!MENTION_FORMATS[format]) return;
+      const updated = await updatePanel(id, { "staff.mentionFormat": format });
+      return interaction.update({ components: buildSection("sp_mencionar", updated, guild) });
     }
 
     case "tcfg_sp_cat": {

@@ -196,9 +196,9 @@ function buildTicketContainer({
     .setLabel("Finalizar")
     .setStyle(ButtonStyle.Danger);
 
-  const buttons = [claimButton, closeButton];
-
-  // Depois que o ticket é assumido surge o botão cinza do Painel staff (configurável em /menu > Tickets)
+  // Ordem fixa: Assumir, Painel staff, Finalizar. O botão cinza do Painel staff só surge depois de assumido
+  // (configurável em /menu > Tickets > Painel staff).
+  const buttons = [claimButton];
   if (claimedBy && panel.staff?.enabled) {
     buttons.push(
       new ButtonBuilder()
@@ -207,6 +207,7 @@ function buildTicketContainer({
         .setStyle(ButtonStyle.Secondary)
     );
   }
+  buttons.push(closeButton);
 
   return container.addActionRowComponents(new ActionRowBuilder().addComponents(...buttons));
 }
