@@ -6,6 +6,7 @@ const { handleTicketModal } = require("./ticketHandlers");
 const { handleTicketStaffModal } = require("./ticketStaffHandlers");
 const { handlePostModal, handlePostsConfigModal } = require("./postsHandlers");
 const { handleClConfigModal } = require("./clHandlers");
+const { handleAusentesModal } = require("./ausentesHandlers");
 const { handleSpotifyConfigModal } = require("./spotifyConfigHandlers");
 const { handleNukeConfigModal } = require("./nukeHandlers");
 const { handleRoleManageModal, handleRoleManageConfigModal } = require("./roleManageHandlers");
@@ -93,6 +94,10 @@ async function handleModal(interaction) {
 
   if (customId.startsWith("clcfg_modal:")) {
     return handleClConfigModal(interaction);
+  }
+
+  if (customId.startsWith("ausentes_modal:")) {
+    return handleAusentesModal(interaction);
   }
 
   if (customId.startsWith("invcfg_modal:")) {

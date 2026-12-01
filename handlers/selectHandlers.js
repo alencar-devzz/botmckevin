@@ -26,6 +26,7 @@ const { buildSelfPanel } = require("../ui/self");
 const { openLogsPanel, handleLogsSelect } = require("./logsHandlers");
 const { openPostsPanel, handlePostsConfigSelect, handlePostSelect } = require("./postsHandlers");
 const { openClPanel, handleClConfigSelect } = require("./clHandlers");
+const { openAusentesPanel, handleAusentesSelect } = require("./ausentesHandlers");
 const { openSpotifyPanel, handleSpotifyConfigSelect } = require("./spotifyConfigHandlers");
 const { openNukePanel, handleNukeConfigSelect } = require("./nukeHandlers");
 const {
@@ -155,6 +156,9 @@ async function openComunidadeOption(interaction, value) {
   if (value === "eventoMoedas") {
     return openEventoMoedasPanel(interaction);
   }
+  if (value === "ausentes") {
+    return openAusentesPanel(interaction);
+  }
 }
 
 // Opções da categoria Outros (busca e cat:outros:open:*)
@@ -263,6 +267,11 @@ async function handleSelect(interaction) {
   // Configuração do comando cl no /menu
   if (customId.startsWith("clcfg_")) {
     return handleClConfigSelect(interaction);
+  }
+
+  // Canal de ausentes (canal de voz AFK) no /menu
+  if (customId.startsWith("ausentes_")) {
+    return handleAusentesSelect(interaction);
   }
 
   // Configuração do comando spotify no /menu

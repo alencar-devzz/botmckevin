@@ -27,6 +27,7 @@ const { handleBotcallButton } = require("./botcallHandlers");
 const { handleHelpButton } = require("./helpHandlers");
 const { handleTicketConfigButton } = require("./ticketConfigHandlers");
 const { handleClConfigButton } = require("./clHandlers");
+const { handleAusentesButton } = require("./ausentesHandlers");
 const { handleAutoRolesButton } = require("./autorolesHandlers");
 const { handleSpotifyConfigButton } = require("./spotifyConfigHandlers");
 const { handleNukeConfigButton } = require("./nukeHandlers");
@@ -138,6 +139,11 @@ async function handleButton(interaction) {
   // Configuração do comando cl no /menu
   if (customId.startsWith("clcfg_")) {
     return handleClConfigButton(interaction);
+  }
+
+  // Canal de ausentes (canal de voz AFK) no /menu
+  if (customId.startsWith("ausentes_")) {
+    return handleAusentesButton(interaction);
   }
 
   // Configuração do comando /convites no /menu

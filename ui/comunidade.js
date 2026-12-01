@@ -30,6 +30,11 @@ const OPCOES = [
     description: "Drops automáticos de moedas: embed periódica, comando e sorteio do ganhador.",
     value: "eventoMoedas",
   },
+  {
+    label: "Canal de ausentes",
+    description: "Canal de voz AFK: quem entra fica sem microfone e sem áudio. Isentos, tempo e logs.",
+    value: "ausentes",
+  },
 ];
 
 function buildComunidadePanel(page = 0) {

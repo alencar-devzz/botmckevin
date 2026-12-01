@@ -30,6 +30,7 @@ const ROOTS = [
   { prefix: "clcfg_", trail: [COMUNIDADE, "cl"], home: ["Comando cl"] },
   { prefix: "sptcfg_", trail: [COMUNIDADE, "Spotify"], home: ["Comando spotify"] },
   { prefix: "invcfg_", trail: [COMUNIDADE, "Convites"] },
+  { prefix: "ausentes_", trail: [COMUNIDADE, "Ausentes"], home: ["Canal de ausentes"] },
   { prefix: "tcfg_", trail: [MODERACAO, "Tickets"], home: ["Sistema de tickets"] },
   { prefix: "logs_", trail: [MODERACAO, "Logs"], home: ["Logs e registros"] },
   { prefix: "rmcfg_", trail: [MODERACAO, "Cargos"], home: ["Gerenciamento de cargos"] },

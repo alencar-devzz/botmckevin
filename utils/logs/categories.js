@@ -74,6 +74,20 @@ const LOG_CATEGORIES = {
       "Cada embed mostra quem fez, a call, o estado dela e as pessoas afetadas",
     ],
   },
+  ausentes: {
+    label: "Canal de ausentes",
+    option: "Logs do canal de ausentes",
+    description: "Entradas e saídas do canal de voz de ausentes (AFK).",
+    slug: "ausentes",
+    botsHint: "Ignora bots no canal de ausentes.",
+    events: [
+      "Entrada no canal de ausentes (microfone e áudio bloqueados ou livres, e se a pessoa é isenta)",
+      "Saída do canal (tempo que ficou, para onde foi e se o bloqueio foi removido)",
+      "Saída por tempo máximo no canal, quando configurado",
+      "Avisa quando o bot não tem permissão para bloquear",
+      "Cada tipo (entrada e saída) pode ser ligado ou desligado em Comunidade e interação › Canal de ausentes",
+    ],
+  },
   canais: {
     label: "Canais",
     option: "Logs de canais",
