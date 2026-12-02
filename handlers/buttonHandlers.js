@@ -37,7 +37,6 @@ const { handleAntiRaidButton } = require("./antiRaidHandlers");
 const { handleMessageButton } = require("./mensagemHandlers");
 const { handleMetricsButton } = require("./metricasHandlers");
 const { handleSpotifyButton } = require("./spotifyHandlers");
-const { handleTagButton } = require("./tagHandlers");
 const { handleDupButton } = require("./dupCategoriaHandlers");
 const { handleEmojiButton } = require("./addEmojiHandlers");
 const { handleSorteioButton } = require("./sorteioHandlers");
@@ -81,11 +80,6 @@ async function handleButton(interaction) {
   // Painel do comando /addemoji
   if (customId.startsWith("emj:")) {
     return handleEmojiButton(interaction);
-  }
-
-  // Painel do comando tag (cada botão entrega um cargo)
-  if (customId.startsWith("tag:")) {
-    return handleTagButton(interaction);
   }
 
   // Card do comando spotify
