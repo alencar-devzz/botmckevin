@@ -21,7 +21,7 @@ module.exports = [
       const message = newMessage.partial ? await newMessage.fetch().catch(() => null) : newMessage;
       if (!message?.guild) return;
       // só conteúdo que mudou (o Discord também dispara este evento ao carregar embeds)
-      if (oldMessage.content != null && oldMessage.content === message.content) return;
+      if (oldMessage.content != null && oldMessage.content === message.content && !message.embeds?.length) return;
       await onMessage(message);
     },
   },

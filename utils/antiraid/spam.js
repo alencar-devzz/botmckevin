@@ -4,6 +4,7 @@ const { sendModuleAlert, code } = require("./alert");
 const { suppressMessage } = require("../logs/suppress");
 const { debug } = require("./debug");
 const { deleteFast } = require("./fastDelete");
+const { messageText } = require("./messageText");
 
 // Expulsão automática (mude para false se quiser desligar):
 const KICK_BOTS = true; // bot que for pego spammando é expulso
@@ -95,15 +96,16 @@ async function onMessage(message) {
     return;
   }
 
+  const text = messageText(message);
   state.entries = state.entries.filter((e) => now - e.at < s.windowSec * 1000);
   state.entries.push({
     id: message.id,
     channelId: message.channelId,
     at: now,
-    content: message.content.trim().toLowerCase().slice(0, 200),
+    content: text.trim().toLowerCase().slice(0, 200),
     mentions: mentionCount(message),
-    invite: INVITE.test(message.content),
-    link: LINK.test(message.content),
+    invite: INVITE.test(text),
+    link: LINK.test(text),
   });
   state.last = now;
   states.set(key, state);
@@ -111,7 +113,8 @@ async function onMessage(message) {
   if (state.entries.length < s.limit) return;
 
   const found = detectSignals(state.entries, s);
-  if (s.requireSignal && !found.length) return debug("spam", `volume batido (${state.entries.length}) mas sem sinal de spam; requireSignal está ligado`);
+  // Bot e webhook são punidos só pelo volume (não precisam de "sinal"): é o caso do bot de raid
+  if (s.requireSignal && !found.length && !nonHuman) return debug("spam", `volume batido (${state.entries.length}) mas sem sinal de spam; requireSignal está ligado`);
 
   const flagged = state.entries;
   state.entries = [];
@@ -182,7 +185,7 @@ async function onMessage(message) {
           (kicked ? "membro expulso" : ok ? `timeout de ${s.timeoutMin} min aplicado` : "não consegui expulsar nem silenciar (cargo dele acima do meu, ou ele tem Administrador?)"),
       ],
     ],
-    content: message.content,
+    content: text,
   });
 }
 

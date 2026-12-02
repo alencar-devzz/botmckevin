@@ -6,6 +6,7 @@ const { extractLinks, matchesAny, isResolvableInvite, findWrapped } = require(".
 const { suppressMessage } = require("../logs/suppress");
 const { debug } = require("./debug");
 const { deleteFast } = require("./fastDelete");
+const { messageText } = require("./messageText");
 const { userBlock, channelBlock, codeBlock, code } = require("../logs/format");
 
 // Anti-link: apaga mensagens com links proibidos conforme o painel.
@@ -185,14 +186,15 @@ const inline = (text, max = 90) => `\`${String(text).replace(/`/g, "'").slice(0,
 async function onMessage(message) {
   if (!message.guild || !message.author || message.system) return;
   if (message.author.id === message.client.user.id) return; // nunca se autopune
-  if (!message.content) return;
+  const text = messageText(message);
+  if (!text) return;
 
   const cfg = await getAntiRaidConfig(message.guild.id);
   const a = cfg.antiLink;
   if (!a.enabled) return debug("link", "ignorado: Anti-link está DESLIGADO no painel");
 
-  const links = extractLinks(message.content, { bare: a.bareDomains });
-  const angles = a.wrappers?.length ? findWrapped(message.content, a.wrappers) : [];
+  const links = extractLinks(text, { bare: a.bareDomains });
+  const angles = a.wrappers?.length ? findWrapped(text, a.wrappers) : [];
   if (!links.length && !angles.length) return debug("link", "ignorado: nenhum link encontrado na mensagem");
 
   // webhook não é membro: segue sem member (não dá para punir, mas a mensagem é apagada)
@@ -279,7 +281,7 @@ async function onMessage(message) {
           : []),
         ...(punishment ? [["Punição", punishment]] : []),
       ],
-      content: message.content,
+      content: text,
     });
   }
 }
