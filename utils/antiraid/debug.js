@@ -6,4 +6,7 @@ function debug(system, text) {
   if (ON) console.log(`[ANTIRAID:${system}] ${text}`);
 }
 
-module.exports = { debug };
+// Marca da versão das correções de anti-spam/anti-link (aparece no console e em n!archeck: confirma que o deploy novo está no ar)
+const BUILD = "antiraid-fix-v2";
+
+module.exports = { debug, BUILD };
