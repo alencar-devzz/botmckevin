@@ -21,12 +21,42 @@ function toDoc(message) {
   };
 }
 
+// As gravações vão em lote (1 requisição para várias mensagens). Uma gravação por mensagem engarrafa o Mongo
+// durante um raid e atrasa tudo que depende do banco, inclusive o Anti-Raid.
+const pending = new Map(); // messageId -> documento ainda não gravado
+let timer = null;
+const BATCH_MS = 250;
+const BATCH_MAX = 500;
+
+async function flush() {
+  if (timer) {
+    clearTimeout(timer);
+    timer = null;
+  }
+  if (!pending.size) return;
+  const docs = [...pending.values()];
+  pending.clear();
+  try {
+    await LoggedMessage.bulkWrite(
+      docs.map((doc) => ({ updateOne: { filter: { messageId: doc.messageId }, update: { $set: doc }, upsert: true } })),
+      { ordered: false }
+    );
+  } catch (err) {
+    console.error("[LOGS] Erro ao salvar mensagens no Mongo:", err.message);
+  }
+}
+
 // Salva uma mensagem nova (nunca lança erro: o log não pode derrubar o bot)
 async function saveMessage(message) {
   try {
     const doc = toDoc(message);
     if (!doc) return;
-    await LoggedMessage.updateOne({ messageId: doc.messageId }, { $set: doc }, { upsert: true });
+    pending.set(doc.messageId, doc);
+    if (pending.size >= BATCH_MAX) return flush();
+    if (!timer) {
+      timer = setTimeout(() => flush(), BATCH_MS);
+      timer.unref?.();
+    }
   } catch (err) {
     console.error("[LOGS] Erro ao salvar mensagem no Mongo:", err.message);
   }
@@ -35,6 +65,7 @@ async function saveMessage(message) {
 // Busca o que foi salvo de uma mensagem (null se não existir)
 async function getStored(messageId) {
   try {
+    await flush();
     return await LoggedMessage.findOne({ messageId }).lean();
   } catch (err) {
     console.error("[LOGS] Erro ao ler mensagem do Mongo:", err.message);
@@ -45,6 +76,7 @@ async function getStored(messageId) {
 // Busca várias de uma vez (apagamento em massa) -> Map messageId -> doc
 async function getManyStored(ids) {
   try {
+    await flush();
     const docs = await LoggedMessage.find({ messageId: { $in: ids } }).lean();
     return new Map(docs.map((d) => [d.messageId, d]));
   } catch (err) {
@@ -56,6 +88,7 @@ async function getManyStored(ids) {
 // Atualiza o texto de uma mensagem editada e devolve como ela estava ANTES (null se não estava salva)
 async function swapContent(message) {
   try {
+    await flush();
     const doc = toDoc(message);
     if (!doc) return null;
     return await LoggedMessage.findOneAndUpdate(
@@ -71,6 +104,7 @@ async function swapContent(message) {
 
 function removeStored(ids) {
   const list = Array.isArray(ids) ? ids : [ids];
+  for (const id of list) pending.delete(id); // ainda não tinha sido gravada: nem grava
   LoggedMessage.deleteMany({ messageId: { $in: list } }).catch((err) =>
     console.error("[LOGS] Erro ao apagar mensagem do Mongo:", err.message)
   );

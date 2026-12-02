@@ -2,6 +2,14 @@ const { PermissionFlagsBits, MessageFlags, ContainerBuilder, TextDisplayBuilder 
 const { getAntiRaidConfig } = require("./store");
 const { sendModuleAlert, code } = require("./alert");
 const { suppressMessage } = require("../logs/suppress");
+const { debug } = require("./debug");
+const { deleteFast } = require("./fastDelete");
+
+// Expulsão automática (mude para false se quiser desligar):
+const KICK_BOTS = true; // bot que for pego spammando é expulso
+const KICK_LINK_SPAMMERS = true; // humano que spammar links/convites é expulso depois de esgotar os avisos do painel (bot é expulso direto)
+
+const HOT_MS = 60_000; // depois de punido, tudo que a pessoa/bot mandar é apagado na hora
 
 // Anti-spam: conta mensagens por pessoa numa janela curta. O volume sozinho só pune
 // se o painel permitir; por padrão exige também um sinal real de spam.
@@ -30,12 +38,26 @@ function detectSignals(entries, s) {
 
 function isExempt(message, s) {
   const { member, guild, channel } = message;
-  if (member.id === guild.ownerId || s.exemptUsers.includes(member.id)) return true;
+  const authorId = message.author.id;
+  if (authorId === guild.ownerId || s.exemptUsers.includes(authorId)) return true;
   if (s.exemptChannels.includes(channel.id) || (channel.parentId && s.exemptChannels.includes(channel.parentId))) return true;
+  if (!member) return false; // webhook: não tem cargos nem permissões, só as exceções acima valem
   if (s.exemptRoles.length && member.roles.cache.hasAny(...s.exemptRoles)) return true;
+  // Bots NÃO ganham isenção por permissão: um bot de raid costuma ter Administrador / Gerenciar mensagens.
+  // Para liberar um bot de verdade, coloque-o em "usuários isentos" (ou use um cargo isento).
+  if (member.user?.bot) return false;
   if (member.permissions.has(PermissionFlagsBits.Administrator)) return true;
   if (s.ignoreStaff && member.permissions.has(PermissionFlagsBits.ManageMessages)) return true;
   return false;
+}
+
+// Spam por webhook (comum em bots de raid): apaga o webhook para cortar a fonte
+async function killWebhook(message) {
+  if (!message.webhookId) return "webhook";
+  const hook = await message.fetchWebhook().catch(() => null);
+  if (!hook) return "não consegui achar o webhook (falta Gerenciar webhooks?)";
+  const ok = await hook.delete("Anti-Raid: spam por webhook").then(() => true).catch(() => false);
+  return ok ? "webhook apagado" : "não consegui apagar o webhook (falta Gerenciar webhooks?)";
 }
 
 async function deleteFlagged(message, entries) {
@@ -51,16 +73,28 @@ async function deleteFlagged(message, entries) {
 }
 
 async function onMessage(message) {
-  if (!message.guild || message.system || !message.member) return;
+  if (!message.guild || message.system) return;
+  if (!message.member && !message.webhookId) return;
   if (message.author.id === message.client.user.id) return; // nunca se autopune
 
   const cfg = await getAntiRaidConfig(message.guild.id);
   const s = cfg.spam;
-  if (!s.enabled || isExempt(message, s)) return;
+  if (!s.enabled) return debug("spam", "ignorado: Anti-spam está DESLIGADO no painel");
+  if (isExempt(message, s)) return debug("spam", `ignorado: ${message.author.tag} está isento`);
 
   const key = `${message.guild.id}:${message.author.id}`;
   const now = Date.now();
-  const state = states.get(key) ?? { entries: [], warns: 0, last: now };
+  const state = states.get(key) ?? { entries: [], warns: 0, last: now, hotUntil: 0 };
+  const nonHuman = !!(message.author.bot || message.webhookId);
+
+  // Já foi pego: não espera juntar de novo o limite, apaga cada mensagem nova imediatamente
+  if (state.hotUntil > now && s.deleteMessages) {
+    state.last = now;
+    suppressMessage(message.id);
+    deleteFast(message).catch(() => {});
+    return;
+  }
+
   state.entries = state.entries.filter((e) => now - e.at < s.windowSec * 1000);
   state.entries.push({
     id: message.id,
@@ -77,15 +111,20 @@ async function onMessage(message) {
   if (state.entries.length < s.limit) return;
 
   const found = detectSignals(state.entries, s);
-  if (s.requireSignal && !found.length) return;
+  if (s.requireSignal && !found.length) return debug("spam", `volume batido (${state.entries.length}) mas sem sinal de spam; requireSignal está ligado`);
 
   const flagged = state.entries;
   state.entries = [];
+  const linkSpam = flagged.some((e) => e.invite) || flagged.filter((e) => e.link).length >= 3;
+  const willWarn = !nonHuman && state.warns < s.warnings; // humano ainda tem aviso a receber: avisa antes de expulsar
+  const shouldKick = !message.webhookId && ((message.author.bot && KICK_BOTS) || (linkSpam && KICK_LINK_SPAMMERS && !willWarn));
+  if (nonHuman || shouldKick) state.hotUntil = now + HOT_MS; // a partir daqui apaga tudo na hora (e não tenta expulsar duas vezes)
 
   if (s.deleteMessages) await deleteFlagged(message, flagged);
 
   // Ainda dentro dos avisos: só avisa, o aviso some sozinho
-  if (state.warns < s.warnings) {
+  // Bot e webhook vão direto para a punição (não leem aviso). Humano recebe os avisos do painel primeiro.
+  if (willWarn) {
     state.warns++;
     const notice = await message.channel
       .send({
@@ -110,10 +149,24 @@ async function onMessage(message) {
   }
 
   state.warns = 0;
-  const ok = await message.member
-    .timeout(s.timeoutMin * 60_000, "Anti-Raid: spam")
-    .then(() => true)
-    .catch(() => false);
+  state.hotUntil = Date.now() + HOT_MS;
+  let webhookResult = null;
+  let ok = false;
+  let kicked = false;
+  if (message.webhookId) webhookResult = await killWebhook(message);
+  else {
+    if (shouldKick) {
+      kicked = await message.member
+        .kick(message.author.bot ? "Anti-Raid: bot spammando" : "Anti-Raid: spam de links")
+        .then(() => true)
+        .catch(() => false);
+    }
+    // se não deu para expulsar (ou não era caso de expulsar), cai para o timeout
+    if (!kicked) ok = await message.member
+      .timeout(s.timeoutMin * 60_000, "Anti-Raid: spam")
+      .then(() => true)
+      .catch(() => false);
+  }
 
   await sendModuleAlert(message.guild, cfg, s.alertChannelId, {
     system: "Anti-spam",
@@ -123,7 +176,11 @@ async function onMessage(message) {
     fields: [
       ["Volume", code(`${flagged.length} mensagens em ${s.windowSec}s`)],
       ["Sinais", found.length ? found.join(", ") : "só volume"],
-      ["Resultado", ok ? `timeout de ${s.timeoutMin} min aplicado` : "não consegui aplicar o timeout (cargo dele acima do meu?)"],
+      [
+        "Resultado",
+        webhookResult ??
+          (kicked ? "membro expulso" : ok ? `timeout de ${s.timeoutMin} min aplicado` : "não consegui expulsar nem silenciar (cargo dele acima do meu, ou ele tem Administrador?)"),
+      ],
     ],
     content: message.content,
   });
