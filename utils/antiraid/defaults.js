@@ -6,7 +6,11 @@ const DEFAULTS = {
     enabled: false,
     mode: "test", // "test" = só registra e avisa | "live" = pune de verdade
     punishment: "strip", // none | strip | kick | ban
-    actions: ["channelCreate", "channelDelete", "roleCreate", "roleDelete", "ban", "kick"],
+    actions: ["channelCreate", "channelDelete", "roleCreate", "roleDelete", "webhookCreate", "ban", "kick"],
+    // Ações em que uma CONTA DE BOT dispara a punição já na primeira ocorrência, sem esperar o
+    // limite/janela abaixo (que continua valendo normalmente para contas humanas). Não inclui
+    // ban/kick de propósito: um bot de moderação legítimo pode banir 1 spammer sem ser raid.
+    fastActions: ["channelCreate", "channelDelete", "roleCreate", "roleDelete", "webhookCreate"],
     limit: 3,
     windowSec: 10,
     alertChannelId: null,
@@ -143,6 +147,7 @@ const CORE_ACTIONS = {
   channelCreate: "Criar canais",
   roleDelete: "Excluir cargos",
   roleCreate: "Criar cargos",
+  webhookCreate: "Criar webhooks",
   ban: "Banir membros",
   kick: "Expulsar membros",
 };
