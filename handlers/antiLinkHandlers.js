@@ -137,6 +137,12 @@ async function handleAntiLinkSelect(interaction) {
       if (n) patch = { "antiLink.timeoutMin": n };
       break;
     }
+    case "ar:al:format": {
+      panel = "antiLinkResp";
+      const key = pickKey(values, D.AL_NOTICE_FORMATS);
+      if (key) patch = { "antiLink.noticeFormat": key };
+      break;
+    }
     case "ar:al:xroles":
       panel = "antiLinkResp";
       patch = { "antiLink.exemptRoles": values };

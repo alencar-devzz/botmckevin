@@ -115,7 +115,8 @@ function buildAntiLinkResponsePanel(guild, cfg) {
         [
           "### Aviso e registro",
           "-# O que aparece depois que a mensagem é apagada.",
-          `**Avisar no canal**  ${yesNo(a.notify)}  ·  o aviso some sozinho em ${a.noticeSec}s`,
+          `**Avisar no canal**  ${yesNo(a.notify)}  ·  o aviso some sozinho em ${a.noticeSec}s  ·  não é enviado para bots`,
+          `**Formato do aviso**  \`${(D.AL_NOTICE_FORMATS[a.noticeFormat] ?? D.AL_NOTICE_FORMATS.v2).label}\``,
           `**Registrar no canal de alertas**  ${yesNo(a.logEnabled)}  ·  quem enviou, onde e quais links`,
           `**Ignorar equipe**  ${yesNo(a.ignoreStaff)}  ·  quem tem Gerenciar Mensagens nunca é analisado`,
         ].join("\n")
@@ -126,6 +127,12 @@ function buildAntiLinkResponsePanel(guild, cfg) {
         flagBtn("ar:al:notify", "Avisar", a.notify),
         flagBtn("ar:al:log", "Registrar", a.logEnabled),
         flagBtn("ar:al:staff", "Ignorar equipe", a.ignoreStaff)
+      ),
+      pickOne(
+        "ar:al:format",
+        "Formato do aviso",
+        Object.entries(D.AL_NOTICE_FORMATS).map(([value, i]) => ({ label: i.label, description: i.desc, value })),
+        a.noticeFormat ?? "v2"
       )
     );
 

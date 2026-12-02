@@ -1,4 +1,4 @@
-const { PermissionFlagsBits, MessageFlags, ContainerBuilder, TextDisplayBuilder } = require("discord.js");
+const { PermissionFlagsBits, MessageFlags, ContainerBuilder, TextDisplayBuilder, EmbedBuilder } = require("discord.js");
 const { getAntiRaidConfig } = require("./store");
 const { sendModuleAlert } = require("./alert");
 const { AL_TYPES, AL_PUNISH } = require("./defaults");
@@ -117,17 +117,22 @@ async function sendNotice(message, a, types) {
   if (now - (noticeCooldown.get(key) ?? 0) < NOTICE_GAP) return;
   noticeCooldown.set(key, now);
 
-  const notice = await message.channel
-    .send({
-      components: [
-        new ContainerBuilder()
-          .setAccentColor(0xff0000)
-          .addTextDisplayComponents(new TextDisplayBuilder().setContent(renderMessage(a.message, message.author.id, types))),
-      ],
+  const content = renderMessage(a.message, message.author.id, types);
+  const allowedMentions = { users: [message.author.id] };
+  let payload;
+  if (a.noticeFormat === "embed") {
+    payload = { embeds: [new EmbedBuilder().setColor(0xff0000).setDescription(content)], allowedMentions };
+  } else if (a.noticeFormat === "text") {
+    payload = { content, allowedMentions };
+  } else {
+    payload = {
+      components: [new ContainerBuilder().setAccentColor(0xff0000).addTextDisplayComponents(new TextDisplayBuilder().setContent(content))],
       flags: MessageFlags.IsComponentsV2,
-      allowedMentions: { users: [message.author.id] },
-    })
-    .catch(() => null);
+      allowedMentions,
+    };
+  }
+
+  const notice = await message.channel.send(payload).catch(() => null);
   if (notice) {
     suppressMessage(notice.id); // o aviso some sozinho e não vira "Mensagem apagada" nos logs
     setTimeout(() => notice.delete().catch(() => {}), (a.noticeSec || 8) * 1000);
@@ -241,7 +246,8 @@ async function onMessage(message) {
   }
 
   // 2) avisa
-  if (deleted && a.notify) await sendNotice(message, a, types);
+  // Bot e webhook não leem aviso: só humano recebe
+  if (deleted && a.notify && !message.author.bot && !message.webhookId) await sendNotice(message, a, types);
 
   // 3) conta a infração e pune se passou do limite
   let punishment = null;

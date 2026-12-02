@@ -66,6 +66,7 @@ const DEFAULTS = {
     exemptUsers: [],
     notify: true, // avisa no canal (o aviso some sozinho)
     message: "{user}, não é permitido enviar {tipo} aqui.",
+    noticeFormat: "v2", // formato do aviso: v2 (componentes v2) | embed | text (texto puro)
     noticeSec: 8,
     punishment: "none", // chaves de AL_PUNISH
     strikeLimit: 3, // mensagens apagadas dentro da janela até punir
@@ -250,6 +251,11 @@ const AL_PUNISH = {
   kick: { label: "Apagar e expulsar", desc: "Expulsa quando passar do limite." },
   ban: { label: "Apagar e banir", desc: "Bane quando passar do limite." },
 };
+const AL_NOTICE_FORMATS = {
+  v2: { label: "Componentes V2", desc: "Caixa vermelha com o texto (padrão)." },
+  embed: { label: "Embed", desc: "Embed vermelho com o texto." },
+  text: { label: "Texto puro", desc: "Mensagem simples, sem caixa." },
+};
 const AL_STRIKES = [1, 2, 3, 5, 10];
 const AL_STRIKE_WINDOW = [5, 10, 30, 60, 180];
 const AL_TIMEOUT_MIN = [1, 5, 10, 30, 60, 180, 1440];
@@ -361,6 +367,7 @@ module.exports = {
   AL_MODES,
   AL_TYPES,
   AL_PUNISH,
+  AL_NOTICE_FORMATS,
   AL_STRIKES,
   AL_STRIKE_WINDOW,
   AL_TIMEOUT_MIN,
