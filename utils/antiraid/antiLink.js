@@ -52,7 +52,7 @@ function isScoped(a, type) {
 }
 
 // Devolve um texto com o motivo se o link deve ser apagado, ou null se pode ficar
-// skipResolve: pula a consulta do convite na API (usado contra bots/webhooks/quem já está spammando: apaga direto)
+// skipResolve: pula a consulta do convite na API (usado só contra quem já está spammando: apaga direto)
 async function judge(link, a, guild, { skipResolve = false } = {}) {
   if (matchesAny(a.allowedDomains, link)) return null;
   if (matchesAny(a.blockedDomains, link)) return "domínio bloqueado";
@@ -211,7 +211,8 @@ async function onMessage(message) {
 
   const blocked = [];
   const strikeKey = `${message.guild.id}:${message.author.id}`;
-  const skipResolve = !!(message.author.bot || message.webhookId || strikes.get(strikeKey)?.length);
+  // Bots e webhooks também passam pela lista de servidores parceiros; só quem já tem infração é apagado direto
+  const skipResolve = !!strikes.get(strikeKey)?.length;
   const judged = await Promise.all(links.slice(0, 15).map((link) => judge(link, a, message.guild, { skipResolve })));
   judged.forEach((why, i) => {
     if (why) blocked.push({ link: links[i], why });
