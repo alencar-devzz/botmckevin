@@ -32,11 +32,11 @@ const EMOJI = {
 // Emojis do próprio bot nos botões e nas opções do select
 const ICON = {
   home: { name: "home", id: "1576686016629051475" },
-  file: { name: "file", id: "1576690171297145043" },
+  file: { name: "file2", id: "1578546341531885568" },
   more: { name: "more", id: "1576686110333992990" },
-  pencil: { name: "pencil", id: "1576686085503717388" },
+  pencil: { name: "pencil3", id: "1578547840253300797" },
   trash: { name: "trash", id: "1576686145683718164" },
-  import: { name: "📥" }, // sem emoji próprio ainda
+  import: { name: "send", id: "1576686091761885218" },
 };
 const CHECK = "<:check:1576686061860429884>";
 
