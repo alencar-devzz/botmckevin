@@ -16,6 +16,7 @@ const { handleMessageModal } = require("./mensagemHandlers");
 const { handleDupModal } = require("./dupCategoriaHandlers");
 const { handleSearchModal } = require("./menuSearchHandlers");
 const { handleSorteioModal } = require("./sorteioHandlers");
+const { handleFigModal } = require("./figurinhaHandlers");
 const { handleInvitesConfigModal } = require("./convitesConfigHandlers");
 const { handleUnbanallModal } = require("./unbanallHandlers");
 const { handleBioPanelModal } = require("./bioPanelHandlers");
@@ -26,6 +27,11 @@ const { handleCallHubConfigModal, handleCallPanelModal } = require("./callHubHan
 
 async function handleModal(interaction) {
   const { customId } = interaction;
+
+  // Painel do comando n!fig (adicionar, importar e renomear figurinhas)
+  if (customId.startsWith("fig:m:")) {
+    return handleFigModal(interaction);
+  }
 
   // /menu: busca de sistemas
   if (customId === "menu_search_modal") {

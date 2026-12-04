@@ -39,6 +39,7 @@ const { handleMetricsButton } = require("./metricasHandlers");
 const { handleSpotifyButton } = require("./spotifyHandlers");
 const { handleDupButton } = require("./dupCategoriaHandlers");
 const { handleEmojiButton } = require("./addEmojiHandlers");
+const { handleFigButton } = require("./figurinhaHandlers");
 const { handleSorteioButton } = require("./sorteioHandlers");
 const { handleInvitesConfigButton } = require("./convitesConfigHandlers");
 const { handleEventoMoedasButton } = require("./eventoMoedasHandlers");
@@ -51,6 +52,11 @@ const {
 
 async function handleButton(interaction) {
   const { customId } = interaction;
+
+  // Painel do comando n!fig (figurinhas)
+  if (customId.startsWith("fig:")) {
+    return handleFigButton(interaction);
+  }
 
   // Central de ajuda (comando /help)
   if (customId.startsWith("help:")) {

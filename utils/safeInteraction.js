@@ -37,6 +37,7 @@ const MODAL_BUTTONS = [
   /^post_comment(:|$)/,
   /^ticket_open:/, // abre modal quando o painel pede motivo
   /^uba:(add|search)$/, // unbanall: banir pessoas e buscar banidos
+  /^fig:(add|imp|ren)$/, // comando n!fig: botões que abrem modal (fig:imp:stop não abre)
   /^dup:[^:]+:(rename|filter)$/, // /duplicar-categoria: nomes da cópia e filtro por nome
   /^bp_token_set$/, // cargos por perfil: token
   /^bp_panel:[^:]+:(txt|img_main|img_thumb|hex|btn_main|btn_add|btn_edit:\d|add_pattern|rp_txt|rp_hex|rp_img|rp_thumb|rp_link_add)$/, // cargos por perfil: editor
