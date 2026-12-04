@@ -29,6 +29,15 @@ const EMOJI = {
   prev: { name: "left2", id: "1576686022643814480" },
   next: { name: "right2", id: "1576686028587012217" },
 };
+// Emojis do próprio bot nos botões e nas opções do select
+const ICON = {
+  home: { name: "home", id: "1576686016629051475" },
+  file: { name: "file", id: "1576690171297145043" },
+  more: { name: "more", id: "1576686110333992990" },
+  pencil: { name: "pencil", id: "1576686085503717388" },
+  trash: { name: "trash", id: "1576686145683718164" },
+  import: { name: "📥" }, // sem emoji próprio ainda
+};
 const CHECK = "<:check:1576686061860429884>";
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content || "-").slice(0, 3500));
@@ -40,12 +49,12 @@ const clampPage = (page, total) => Math.min(Math.max(Number(page) || 0, 0), page
 // ---------- Select principal ----------
 
 const MENU = [
-  { value: "overview", label: "Visão geral", description: "Resumo e ações rápidas", emoji: "🏠" },
-  { value: "list", label: "Listar", description: "Veja todas as figurinhas", emoji: "📂" },
-  { value: "add", label: "Adicionar", description: "Envie uma nova figurinha", emoji: "➕" },
-  { value: "import", label: "Importar", description: "Envie figurinhas pelo chat", emoji: "📥" },
-  { value: "rename", label: "Renomear", description: "Troque o nome de todas de uma vez", emoji: "✏️" },
-  { value: "remove", label: "Remover", description: "Escolha e confirme", emoji: "🗑️" },
+  { value: "overview", label: "Visão geral", description: "Resumo e ações rápidas", emoji: ICON.home },
+  { value: "list", label: "Listar", description: "Veja todas as figurinhas", emoji: ICON.file },
+  { value: "add", label: "Adicionar", description: "Envie uma nova figurinha", emoji: ICON.more },
+  { value: "import", label: "Importar", description: "Envie figurinhas pelo chat", emoji: ICON.import },
+  { value: "rename", label: "Renomear", description: "Troque o nome de todas de uma vez", emoji: ICON.pencil },
+  { value: "remove", label: "Remover", description: "Escolha e confirme", emoji: ICON.trash },
 ];
 
 // Qual opção do select representa a tela atual (as que abrem modal nunca ficam marcadas)
@@ -83,7 +92,7 @@ function menuContainer(session) {
         label: o.label,
         description: o.description,
         value: o.value,
-        emoji: { name: o.emoji },
+        emoji: o.emoji,
         default: o.value === current,
       }))
     );
@@ -146,12 +155,12 @@ function overviewContainer(session) {
       section(
         "Biblioteca",
         "Confira as figurinhas publicadas.",
-        new ButtonBuilder().setCustomId("fig:go:list").setEmoji({ name: "📂" }).setStyle(ButtonStyle.Secondary)
+        new ButtonBuilder().setCustomId("fig:go:list").setEmoji(ICON.file).setStyle(ButtonStyle.Secondary)
       ),
       section(
         "Nova figurinha",
         "PNG, APNG ou GIF de até 512 KiB.",
-        new ButtonBuilder().setCustomId("fig:add").setEmoji({ name: "➕" }).setStyle(ButtonStyle.Primary)
+        new ButtonBuilder().setCustomId("fig:add").setEmoji(ICON.more).setStyle(ButtonStyle.Primary)
       ),
       section(
         "Importar do Discord",
@@ -161,12 +170,12 @@ function overviewContainer(session) {
       section(
         "Renomear em massa",
         "Troque o nome de todas as figurinhas de uma vez.",
-        new ButtonBuilder().setCustomId("fig:ren").setEmoji({ name: "✏️" }).setStyle(ButtonStyle.Secondary)
+        new ButtonBuilder().setCustomId("fig:ren").setEmoji(ICON.pencil).setStyle(ButtonStyle.Secondary)
       ),
       section(
         "Remoção",
         "Selecione uma figurinha e confirme.",
-        new ButtonBuilder().setCustomId("fig:go:remove").setEmoji({ name: "🗑️" }).setStyle(ButtonStyle.Secondary)
+        new ButtonBuilder().setCustomId("fig:go:remove").setEmoji(ICON.trash).setStyle(ButtonStyle.Secondary)
       )
     );
 }
