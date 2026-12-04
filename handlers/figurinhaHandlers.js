@@ -228,11 +228,11 @@ async function handleFigModal(interaction) {
       session.view = "list";
       session.page = ui.pageCount(session.stickers.length) - 1; // a nova fica no fim da lista
       session.pending = null;
-      session.notice = `${ui.CHECK} Figurinha **/${name.value}** adicionada.`;
+      session.notice = `${ui.CHECK} Figurinha **${name.value}** adicionada.`;
       return interaction.editReply(render(session));
     } catch (err) {
       console.error("[FIGURINHAS] Falha ao adicionar:", err?.code ?? "", err?.message ?? "");
-      return interaction.followUp(notice(`Não consegui adicionar **/${name.value}**: ${reasonOf(err)}.`));
+      return interaction.followUp(notice(`Não consegui adicionar **${name.value}**: ${reasonOf(err)}.`));
     }
   }
 

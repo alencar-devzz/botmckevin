@@ -194,7 +194,7 @@ function listContainer(session) {
 
   slice.forEach((sticker, i) => {
     container.addTextDisplayComponents(
-      text(`**${page * PAGE_SIZE + i + 1}.** /${clip(sticker.name, 40)}\n-# ID ${sticker.id} · ${formatLabel(sticker)}`)
+      text(`**${page * PAGE_SIZE + i + 1}.** ${clip(sticker.name, 40)}\n-# ID ${sticker.id} · ${formatLabel(sticker)}`)
     );
     container.addActionRowComponents(
       new ActionRowBuilder().addComponents(
@@ -225,7 +225,7 @@ function removeContainer(session) {
     .setMinValues(1)
     .setMaxValues(slice.length)
     .addOptions(
-      slice.map((s) => ({ label: clip(`/${s.name}`, 100), description: `ID ${s.id}`, value: s.id }))
+      slice.map((s) => ({ label: clip(s.name, 100), description: `ID ${s.id}`, value: s.id }))
     );
 
   return container
@@ -246,7 +246,7 @@ function removeConfirmContainer(session) {
       .addActionRowComponents(new ActionRowBuilder().addComponents(cancel));
   }
 
-  const lines = items.slice(0, 10).map((s) => `• /${clip(s.name, 30)} · ID ${s.id}`);
+  const lines = items.slice(0, 10).map((s) => `• ${clip(s.name, 30)} · ID ${s.id}`);
   if (items.length > 10) lines.push(`-# … e mais ${items.length - 10}`);
 
   container
@@ -282,7 +282,7 @@ function renameConfirmContainer(session) {
 
   return new ContainerBuilder()
     .addTextDisplayComponents(
-      text(`## Confirmar renomeação\nTodas as figurinhas do servidor vão passar a se chamar **/${clip(name, NAME_MAX)}**.`),
+      text(`## Confirmar renomeação\nTodas as figurinhas do servidor vão passar a se chamar **${clip(name, NAME_MAX)}**.`),
       text(
         `-# ${affected} de ${total} serão alteradas${total - affected ? ` (${total - affected} já têm esse nome)` : ""}. ` +
           "Os nomes antigos não são guardados, então isso não pode ser desfeito automaticamente."

@@ -20,7 +20,7 @@ function startJob(session, spec) {
 async function run(session, spec, job) {
   for (const item of spec.items) {
     if (session.closed) return; // o painel foi encerrado (substituído por outro)
-    job.current = `/${item.name}`;
+    job.current = item.name;
     store.scheduleFlush(session);
     try {
       await spec.worker(item);
