@@ -12,7 +12,7 @@ const OPCOES = [
   },
   {
     label: "Comando cl",
-    description: "Apaga as mensagens de quem digita cl. Quem usa, canais e limites.",
+    description: "Apaga as mensagens de quem digita cl ou da pessoa respondida/citada.",
     value: "cl",
   },
   {

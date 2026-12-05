@@ -35,7 +35,7 @@ const mentionChannels = (list) => (list.length ? list.map((id) => `<#${id}>`).jo
 function buildClHome(guild, cfg) {
   const header = new ContainerBuilder().addTextDisplayComponents(
     text("### Comando cl"),
-    text("-# Quem digitar `cl` (sem prefixo) tem as próprias mensagens apagadas na hora."),
+    text("-# Quem digitar `cl` (sem prefixo) tem as próprias mensagens apagadas na hora. Respondendo a alguém, ou com `cl @pessoa` / `cl ID`, apaga as mensagens dessa pessoa (só staff ou quem tem Gerenciar Mensagens)."),
     text(`-# Comando: **${cfg.enabled ? "ativado" : "desativado"}**`)
   );
 

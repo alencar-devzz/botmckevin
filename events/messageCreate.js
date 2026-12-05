@@ -61,8 +61,9 @@ module.exports = {
       console.error("[AFK] Erro ao processar AFK:", err);
     }
 
-    // "cl" sem prefixo: apaga as mensagens de quem digitou (configurável no n!menu)
-    if (message.content.trim().toLowerCase() === "cl") {
+    // "cl" sem prefixo: apaga as mensagens de quem digitou (configurável no n!menu).
+    // Também aceita: responder uma mensagem com "cl", "cl @pessoa" ou "cl ID" para apagar as mensagens daquela pessoa.
+    if (/^cl(\s+(<@!?\d{17,20}>|\d{17,20}))?$/i.test(message.content.trim())) {
       const cl = message.client.commands.get("cl");
       if (!cl) return;
       if (!(await claimEvent(`cmd:${message.id}`))) return; // outra instância já cuidou desta mensagem

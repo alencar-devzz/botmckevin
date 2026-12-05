@@ -34,8 +34,9 @@ const FALLBACK = {
   },
   cl: {
     category: "Comunidade",
-    description: "Apaga as suas mensagens do canal. Também funciona sem prefixo, digitando só `cl`.",
-    usage: "cl",
+    description:
+      "Apaga as suas mensagens. Também funciona sem prefixo, digitando só `cl`. Respondendo a alguém, ou usando menção/ID, apaga as mensagens dessa pessoa (precisa de Gerenciar Mensagens ou cargo de staff).",
+    usage: "cl [@pessoa | ID] (ou responda a uma mensagem)",
   },
   regras: { category: "Comunidade", description: "Envia o painel de regras do servidor.", usage: "regras", staffOnly: true },
   booster: { category: "Comunidade", description: "Envia o painel de boosters.", usage: "booster", staffOnly: true },

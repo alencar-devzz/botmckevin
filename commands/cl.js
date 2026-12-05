@@ -4,6 +4,38 @@ const { suppressMessage, clearSuppressed } = require("../utils/logs/suppress");
 const { activeCategory, deliver } = require("../utils/logs/send");
 const { userChip, channelChip, code, field, group } = require("../utils/logs/format");
 
+const staffRoles = require("../utils/staffRoles");
+
+// Descobre de quem apagar: resposta a uma mensagem, menção ou ID. Sem nada disso, é a própria pessoa.
+// Retorna { id } | { error }
+async function resolveTarget(message) {
+  const args = message.content.trim().split(/\s+/).slice(1);
+  const arg = args[0];
+
+  if (arg) {
+    const id = arg.match(/^<@!?(\d{17,20})>$/)?.[1] ?? arg.match(/^\d{17,20}$/)?.[0];
+    if (!id) return { error: "invalid" };
+    return { id };
+  }
+
+  if (message.reference?.messageId) {
+    const ref = await message.fetchReference().catch(() => null);
+    if (!ref) return { error: "ref" }; // a mensagem respondida já foi apagada
+    return { id: ref.author.id };
+  }
+
+  return { id: message.author.id };
+}
+
+// Apagar mensagens de OUTRA pessoa: administrador, quem tem Gerenciar Mensagens no canal ou cargo de staff.
+// Isso vale mesmo quando o painel libera o "cl" para todos (aí todos só limpam as próprias mensagens).
+function canClearOthers(member, channel) {
+  if (member.guild.ownerId === member.id) return true;
+  if (member.permissions.has(PermissionFlagsBits.Administrator)) return true;
+  if (channel.permissionsFor(member)?.has(PermissionFlagsBits.ManageMessages)) return true;
+  return member.roles.cache.hasAny(...staffRoles.ALL_STAFF_ROLE_IDS);
+}
+
 const DAY14 = 14 * 24 * 60 * 60 * 1000;
 const BULK_LIMIT = DAY14 - 5 * 60 * 1000; // margem de segurança do bulkDelete (14 dias)
 
@@ -158,7 +190,7 @@ function targetChannels(message, cfg) {
   return [message.channel, ...others]; // o canal atual vem primeiro
 }
 
-async function sendLog({ message, cfg, results, total, startedAt }) {
+async function sendLog({ message, cfg, results, total, startedAt, target }) {
   if (!cfg.sendLog || !total) return;
   const guild = message.guild;
   const category = await activeCategory(guild, "mensagens");
@@ -180,6 +212,7 @@ async function sendLog({ message, cfg, results, total, startedAt }) {
     thumbnail: message.author.displayAvatarURL(),
     items: [
       field("Canal", channelChip(message.channel)),
+      ...(target && target.id !== message.author.id ? [field("Alvo", userChip(target))] : []),
       field("Quantidade", code(total)),
       group("Detalhes", details),
       field("Por", userChip(message.author)),
@@ -197,6 +230,51 @@ module.exports = {
     if (!cfg.enabled) return; // "cl" é uma palavra comum: sem permissão ou desativado, ignora em silêncio
     const verdict = canUseCl(cfg, member, channel);
     if (!verdict.ok) return;
+
+    // Alvo: a própria pessoa, quem foi respondido, ou quem foi citado por menção/ID
+    const resolved = await resolveTarget(message);
+    if (resolved.error) {
+      suppressMessage(message.id);
+      message.delete().catch(() => {});
+      return notice(
+        channel,
+        resolved.error === "ref"
+          ? `<@${author.id}> não consegui ver a mensagem respondida (ela foi apagada). Use \`cl @pessoa\` ou \`cl ID\`.`
+          : `<@${author.id}> use \`cl\`, \`cl @pessoa\`, \`cl ID\` ou responda a uma mensagem com \`cl\`.`,
+        6
+      );
+    }
+    const targetId = resolved.id;
+    const isOther = targetId !== author.id;
+
+    if (isOther) {
+      if (!canClearOthers(member, channel)) {
+        suppressMessage(message.id);
+        message.delete().catch(() => {});
+        return notice(channel, `<@${author.id}> você não tem permissão para apagar mensagens de outra pessoa.`, 5);
+      }
+      if (targetId === guild.members.me.id) {
+        suppressMessage(message.id);
+        message.delete().catch(() => {});
+        return notice(channel, `<@${author.id}> não posso apagar as minhas próprias mensagens com o \`cl\`.`, 5);
+      }
+      // Hierarquia: quem não é administrador não limpa quem tem cargo igual ou acima do seu
+      if (!verdict.admin && guild.ownerId !== member.id) {
+        const targetMember = await guild.members.fetch(targetId).catch(() => null);
+        if (
+          targetMember &&
+          (targetMember.id === guild.ownerId ||
+            targetMember.roles.highest.position >= member.roles.highest.position)
+        ) {
+          suppressMessage(message.id);
+          message.delete().catch(() => {});
+          return notice(channel, `<@${author.id}> você não pode limpar as mensagens de alguém com cargo igual ou acima do seu.`, 5);
+        }
+      }
+    }
+    const targetUser = isOther
+      ? await message.client.users.fetch(targetId).catch(() => ({ id: targetId, username: targetId }))
+      : author;
 
     const key = `${guild.id}:${author.id}`;
 
@@ -245,7 +323,7 @@ module.exports = {
       const channels = targetChannels(message, cfg);
 
       const run = async (target, index) => {
-        const deleted = await sweep(target, author.id, cfg, budget, message.id, allIds);
+        const deleted = await sweep(target, targetId, cfg, budget, message.id, allIds);
         total += deleted;
         if (deleted) results.push({ channel: target, deleted, index });
       };
@@ -264,13 +342,15 @@ module.exports = {
 
       // log e aviso saem juntos
       const tasks = [
-        sendLog({ message, cfg, results, total, startedAt }).catch((err) => console.error("[CL] Erro ao enviar log:", err)),
+        sendLog({ message, cfg, results, total, startedAt, target: targetUser }).catch((err) => console.error("[CL] Erro ao enviar log:", err)),
       ];
       if (cfg.notice) {
         tasks.push(
           notice(
             channel,
-            `<@${author.id}> **${total}** mensagem(ns) apagada(s) em ${formatDuration(Date.now() - startedAt)}.`,
+            isOther
+              ? `<@${author.id}> **${total}** mensagem(ns) de <@${targetId}> apagada(s) em ${formatDuration(Date.now() - startedAt)}.`
+              : `<@${author.id}> **${total}** mensagem(ns) apagada(s) em ${formatDuration(Date.now() - startedAt)}.`,
             cfg.noticeSeconds
           )
         );
