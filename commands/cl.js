@@ -19,8 +19,13 @@ async function resolveTarget(message) {
   }
 
   if (message.reference?.messageId) {
-    const ref = await message.fetchReference().catch(() => null);
-    if (!ref) return { error: "ref" }; // a mensagem respondida já foi apagada
+    const refChannel = message.reference.channelId
+      ? (await message.client.channels.fetch(message.reference.channelId).catch(() => null)) ?? message.channel
+      : message.channel;
+    const ref =
+      (await message.fetchReference().catch(() => null)) ??
+      (await refChannel.messages.fetch(message.reference.messageId).catch(() => null));
+    if (!ref?.author) return { error: "ref" }; // a mensagem respondida já foi apagada
     return { id: ref.author.id };
   }
 
@@ -246,6 +251,7 @@ module.exports = {
     }
     const targetId = resolved.id;
     const isOther = targetId !== author.id;
+    console.log(`[CL] ${author.id} em #${channel.name ?? channel.id}: alvo ${targetId}${isOther ? "" : " (a própria pessoa)"}`);
 
     if (isOther) {
       if (!canClearOthers(member, channel)) {
