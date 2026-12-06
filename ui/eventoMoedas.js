@@ -15,7 +15,7 @@ const { getBlock } = require("../utils/eventoMoedas/store");
 const { LAYOUTS, COLORS, colorLabel, isStored } = require("../utils/msgBuilder/store");
 const { textLength } = require("../utils/msgBuilder/render");
 const { addBackButton } = require("./backButton");
-const { toggleSetting, actionSetting, powerSetting, pack } = require("./settingSection");
+const { ICON, iconButton, toggleSetting, linkSetting, headerSection, absorb, pack } = require("./settingSection");
 const { formatDuration } = require("../utils/eventoMoedas/time");
 
 // Painéis do menu: Comunidade e interação → Evento de Moedas
@@ -57,10 +57,10 @@ function homeView(config, guild) {
   const on = Boolean(config.enabled);
   const channel = config.channelId && guild?.channels?.cache?.has(config.channelId) ? `<#${config.channelId}>` : "`Não definido`";
 
-  const header = box().addTextDisplayComponents(
-    text("### Evento de Moedas"),
-    text("-# De tempos em tempos o bot solta um saco de moedas no canal. Quem digitar o comando durante a janela entra no sorteio e o bot anuncia o ganhador."),
-    text(`-# Sistema: **${on ? "ativado" : "desativado"}**`)
+  const header = headerSection(
+    "Evento de Moedas",
+    "De tempos em tempos o bot solta um saco de moedas no canal; quem digitar o comando entra no sorteio.",
+    { id: "em:toggle", on }
   );
 
   const status = box().addTextDisplayComponents(
@@ -82,26 +82,21 @@ function homeView(config, guild) {
     )
   );
 
-  const controls = box()
-    .addSectionComponents(
-      powerSetting("em:toggle", "Sistema", on ? "Ativado." : "Desativado: nenhum evento é enviado.", on),
-      toggleSetting("em:carteira", "Comando /carteira", "Ver o saldo de moedas.", config.walletEnabled !== false, { onLabel: "Ativado", offLabel: "Desativado" })
-    )
-    .addActionRowComponents(
-      row(
-        btn("em:canal", "Canal"),
-        btn("em:comando", "Texto de participação"),
-        btn("em:emoji", "Emoji de reação")
-      ),
-      row(btn("em:recompensa", "Recompensa"), btn("em:intervalo", "Intervalo"), btn("em:janela", "Janela"), btn("em:limpeza", "Limpeza de mensagens"))
-    )
-    .addSeparatorComponents(divider())
-    .addActionRowComponents(
-      row(btn("em:ed:embed:home", "Mensagem do evento", ButtonStyle.Primary), btn("em:ed:win:home", "Mensagem do ganhador", ButtonStyle.Primary))
-    );
+  const controls = box().addSectionComponents(
+    toggleSetting("em:carteira", "Comando /carteira", "Ver o saldo de moedas.", config.walletEnabled !== false),
+    linkSetting("em:canal", "Canal", "Onde o evento acontece."),
+    linkSetting("em:comando", "Texto de participação", "O que digitar para entrar.", { icon: ICON.edit }),
+    linkSetting("em:emoji", "Emoji de reação", "Reação em quem participa."),
+    linkSetting("em:recompensa", "Recompensa", "Faixa de moedas sorteada.", { icon: ICON.edit }),
+    linkSetting("em:intervalo", "Intervalo", "Tempo entre eventos.", { icon: ICON.edit }),
+    linkSetting("em:janela", "Janela", "Tempo para participar.", { icon: ICON.edit }),
+    linkSetting("em:limpeza", "Limpeza de mensagens", "O que o bot apaga depois."),
+    linkSetting("em:ed:embed:home", "Mensagem do evento", "Texto, imagens e botões."),
+    linkSetting("em:ed:win:home", "Mensagem do ganhador", "Texto, imagens e botões.")
+  );
   addBackButton(controls, "back_comunidade");
 
-  return pack([header, status, controls]);
+  return pack([absorb(header, status), controls]);
 }
 
 // ---------- emoji de reação ----------

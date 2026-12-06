@@ -12,7 +12,7 @@ const {
   TextInputStyle,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
-const { toggleSetting, actionSetting, powerSetting, pack } = require("./settingSection");
+const { ICON, iconButton, toggleSetting, linkSetting, headerSection, absorb, pack } = require("./settingSection");
 const { textLabel, uploadLabel, modal } = require("./modalHelpers");
 const { MODE_LABEL, MODE_SHORT, VARIABLES, TOKENS, DEFAULTS } = require("../utils/nuke/defaults");
 const { parseColor, isUrl } = require("../utils/nuke/render");
@@ -52,10 +52,10 @@ function thumbLabel(value) {
 // ---------- Painel principal ----------
 
 function buildNukeHome(guild, cfg) {
-  const header = new ContainerBuilder().addTextDisplayComponents(
-    text("### Comando nnuke"),
-    text("-# Recria o canal do zero (nome, permissões, categoria e posição), apaga o antigo e envia o aviso no novo."),
-    text(`-# Comando: **${cfg.enabled ? "ativado" : "desativado"}**`)
+  const header = headerSection(
+    "Comando nnuke",
+    "Recria o canal do zero (nome, permissões, categoria e posição), apaga o antigo e avisa no novo.",
+    { id: "nukecfg_toggle", on: cfg.enabled }
   );
 
   const status = new ContainerBuilder().addTextDisplayComponents(
@@ -79,26 +79,22 @@ function buildNukeHome(guild, cfg) {
 
   const controls = new ContainerBuilder()
     .addSectionComponents(
-      powerSetting("nukecfg_toggle", "Comando", cfg.enabled ? "Ativado." : "Desativado.", cfg.enabled),
-      actionSetting("nukecfg_access", "Quem usa", "Clique para trocar o modo.", ACCESS_SHORT[cfg.access]),
+      linkSetting("nukecfg_access", "Quem usa", "Clique para trocar o modo.", { value: ACCESS_SHORT[cfg.access], icon: ICON.edit }),
       toggleSetting("nukecfg_log", "Log", "Registrar no log de canais.", cfg.sendLog),
       toggleSetting("nukecfg_migrate", "Atualizar IDs", "Trocar o ID do canal nas configurações do bot.", cfg.migrate),
       toggleSetting("nukecfg_pin", "Fixar o aviso", "Fixar a mensagem no canal novo.", cfg.pin),
-      toggleSetting("nukecfg_ping", "Notificar", "Marcar quem usou o comando.", cfg.pingExecutor)
+      toggleSetting("nukecfg_ping", "Notificar", "Marcar quem usou o comando.", cfg.pingExecutor),
+      linkSetting("nukecfg_page:msg", "Mensagem", "Texto, cor e imagens do aviso."),
+      linkSetting("nukecfg_page:roles", "Cargos e pessoas", "Quem mais pode usar."),
+      linkSetting("nukecfg_page:channels", "Canais", "Onde pode e onde é protegido."),
+      linkSetting("nukecfg_edit", "Tempos", "Espera e quando apagar o aviso.", { icon: ICON.edit })
     )
-    .addSeparatorComponents(new SeparatorBuilder())
     .addActionRowComponents(
-      new ActionRowBuilder().addComponents(
-        btn("nukecfg_page:msg", "Mensagem", ButtonStyle.Primary),
-        btn("nukecfg_page:roles", "Cargos e pessoas"),
-        btn("nukecfg_page:channels", "Canais"),
-        btn("nukecfg_edit", "Tempos"),
-        btn("nukecfg_reset", "Restaurar padrão", ButtonStyle.Danger)
-      )
+      new ActionRowBuilder().addComponents(iconButton("nukecfg_reset", ICON.reset, ButtonStyle.Danger))
     );
   addBackButton(controls, "back_moderacao");
 
-  return pack([header, status, controls]);
+  return pack([absorb(header, status), controls]);
 }
 
 // ---------- Mensagem ----------

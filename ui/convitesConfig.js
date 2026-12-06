@@ -12,7 +12,7 @@ const {
   ChannelType,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
-const { toggleSetting, actionSetting, powerSetting, pack } = require("./settingSection");
+const { ICON, iconButton, toggleSetting, linkSetting, headerSection, absorb, pack } = require("./settingSection");
 const { textLabel, modal } = require("./modalHelpers");
 
 // Painel do menu: Comunidade e interação → Convites (configuração do sistema do comando /convites).
@@ -38,11 +38,10 @@ function roleName(guild, roleId) {
 // ---------- Visão geral ----------
 
 function buildInviteHome(guild, cfg, overview) {
-  const header = new ContainerBuilder().addTextDisplayComponents(
-    text("### Convites"),
-    text("-# Recompensas por convite, detecção de contas recentes e aviso de conquistas."),
-    text(`-# Sistema: **${cfg.enabled ? "ativado" : "desativado"}**${cfg.enabled ? "" : " · nenhuma entrada nova está sendo contada"}`)
-  );
+  const header = headerSection("Convites", "Recompensas por convite, contas recentes e aviso de conquistas.", {
+    id: "invcfg_toggle",
+    on: cfg.enabled,
+  });
 
   const status = new ContainerBuilder().addTextDisplayComponents(
     text("**Situação atual**"),
@@ -57,14 +56,13 @@ function buildInviteHome(guild, cfg, overview) {
     )
   );
 
-  const controls = new ContainerBuilder()
-    .addSectionComponents(
-      powerSetting("invcfg_toggle", "Sistema", cfg.enabled ? "Ativado." : "Desativado: nenhuma entrada é contada.", cfg.enabled)
-    )
-    .addActionRowComponents(row(btn("invcfg_page:rewards", "Recompensas"), btn("invcfg_page:settings", "Configuração")));
+  const controls = new ContainerBuilder().addSectionComponents(
+    linkSetting("invcfg_page:rewards", "Recompensas", "Cargos entregues por meta de convites."),
+    linkSetting("invcfg_page:settings", "Configuração", "Idade da conta, conquistas e bônus.")
+  );
   addBackButton(controls, "back_comunidade");
 
-  return pack([header, status, controls]);
+  return pack([absorb(header, status), controls]);
 }
 
 // ---------- Recompensas ----------

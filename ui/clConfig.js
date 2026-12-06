@@ -11,7 +11,7 @@ const {
   TextInputStyle,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
-const { toggleSetting, actionSetting, powerSetting, pack } = require("./settingSection");
+const { ICON, iconButton, toggleSetting, linkSetting, headerSection, absorb, pack } = require("./settingSection");
 const { textLabel, modal } = require("./modalHelpers");
 
 // Painéis do menu: Moderação → Comando cl
@@ -34,11 +34,10 @@ const mentionChannels = (list) => (list.length ? list.map((id) => `<#${id}>`).jo
 // ---------- Painel principal ----------
 
 function buildClHome(guild, cfg) {
-  const header = new ContainerBuilder().addTextDisplayComponents(
-    text("### Comando cl"),
-    text("-# Quem digitar `cl` (sem prefixo) tem as próprias mensagens apagadas na hora."),
-    text(`-# Comando: **${cfg.enabled ? "ativado" : "desativado"}**`)
-  );
+  const header = headerSection("Comando cl", "Quem digitar `cl` (sem prefixo) tem as próprias mensagens apagadas na hora.", {
+    id: "clcfg_toggle",
+    on: cfg.enabled,
+  });
 
   const status = new ContainerBuilder().addTextDisplayComponents(
     text("**Situação atual**"),
@@ -62,27 +61,26 @@ function buildClHome(guild, cfg) {
 
   const controls = new ContainerBuilder()
     .addSectionComponents(
-      powerSetting("clcfg_toggle", "Comando", cfg.enabled ? "Ativado." : "Desativado.", cfg.enabled),
-      actionSetting("clcfg_access", "Quem usa", "Clique para trocar o modo.", ACCESS_SHORT[cfg.access]),
-      actionSetting("clcfg_scope", "Alcance", "Onde as mensagens são apagadas.", cfg.scope === "guild" ? "Servidor" : "Canal"),
+      linkSetting("clcfg_access", "Quem usa", "Clique para trocar o modo.", { value: ACCESS_SHORT[cfg.access], icon: ICON.edit }),
+      linkSetting("clcfg_scope", "Alcance", "Onde as mensagens são apagadas.", {
+        value: cfg.scope === "guild" ? "Servidor" : "Canal",
+        icon: ICON.edit,
+      }),
       toggleSetting("clcfg_old", "Mensagens antigas", "Incluir as de mais de 14 dias.", cfg.includeOld),
       toggleSetting("clcfg_pinned", "Manter fixadas", "Não apagar mensagens fixadas.", cfg.skipPinned),
       toggleSetting("clcfg_trigger", "Apagar o cl", "Apagar a própria mensagem do comando.", cfg.deleteTrigger),
       toggleSetting("clcfg_notice", "Aviso no canal", "Avisar quantas mensagens foram apagadas.", cfg.notice),
-      toggleSetting("clcfg_log", "Log", "Registrar no log de mensagens.", cfg.sendLog)
+      toggleSetting("clcfg_log", "Log", "Registrar no log de mensagens.", cfg.sendLog),
+      linkSetting("clcfg_page:roles", "Cargos", "Quem pode usar e quem fica sem espera."),
+      linkSetting("clcfg_page:channels", "Canais", "Onde o comando funciona."),
+      linkSetting("clcfg_edit", "Quantidade e tempos", "Limite de mensagens e espera.", { icon: ICON.edit })
     )
-    .addSeparatorComponents(new SeparatorBuilder())
     .addActionRowComponents(
-      new ActionRowBuilder().addComponents(
-        btn("clcfg_page:roles", "Cargos"),
-        btn("clcfg_page:channels", "Canais"),
-        btn("clcfg_edit", "Quantidade e tempos"),
-        btn("clcfg_reset", "Restaurar padrão", ButtonStyle.Danger)
-      )
+      new ActionRowBuilder().addComponents(iconButton("clcfg_reset", ICON.reset, ButtonStyle.Danger))
     );
   addBackButton(controls, "back_comunidade");
 
-  return pack([header, status, controls]);
+  return pack([absorb(header, status), controls]);
 }
 
 // ---------- Cargos ----------

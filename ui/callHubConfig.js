@@ -13,7 +13,7 @@ const {
   PermissionFlagsBits,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
-const { toggleSetting, actionSetting, powerSetting, pack } = require("./settingSection");
+const { ICON, iconButton, toggleSetting, linkSetting, headerSection, absorb, pack } = require("./settingSection");
 const { textLabel, selectLabel, modal } = require("./modalHelpers");
 const { SECTIONS, DEFAULT_TEXTS, STYLE_LABELS } = require("../utils/callHubDefaults");
 const { GROUPS, MESSAGES, DEFAULT_MESSAGES } = require("../utils/callHubMessages");
@@ -58,10 +58,10 @@ function buildCallHubHome(guild, cfg, prefix) {
   const ignored = cfg.ignoredChannels.filter((id) => guild.channels.cache.has(id));
   const missing = missingPerms(guild);
 
-  const header = new ContainerBuilder().addTextDisplayComponents(
-    text("### Gerenciador de calls"),
-    text("-# Quem estiver em qualquer call de voz do servidor gerencia ela pelo painel. Quem não estiver em uma call recebe um aviso só para ele."),
-    text(`-# Sistema: **${cfg.enabled ? "ativado" : "desativado"}**`)
+  const header = headerSection(
+    "Gerenciador de calls",
+    "Quem está em uma call de voz gerencia ela pelo painel.",
+    { id: "chcfg_toggle", on: cfg.enabled }
   );
 
   const status = new ContainerBuilder().addTextDisplayComponents(
@@ -87,21 +87,16 @@ function buildCallHubHome(guild, cfg, prefix) {
   if (ignored.length) ignoredSelect.setDefaultChannels(...ignored.slice(0, 25));
 
   const controls = new ContainerBuilder()
-    .addSectionComponents(
-      powerSetting("chcfg_toggle", "Sistema", cfg.enabled ? "Ativado." : "Desativado.", cfg.enabled)
-    )
     .addActionRowComponents(row(ignoredSelect))
-    .addActionRowComponents(
-      row(
-        btn("chcfg_page:access", "Quem pode usar"),
-        btn("chcfg_page:look", "Painel da call"),
-        btn("chcfg_page:behavior", "Comportamento"),
-        btn("chcfg_reset", "Restaurar tudo", ButtonStyle.Danger)
-      )
-    );
+    .addSectionComponents(
+      linkSetting("chcfg_page:access", "Quem pode usar", "Cargos liberados, bloqueados e moderação."),
+      linkSetting("chcfg_page:look", "Painel da call", "Textos, botões, mensagens e estilo."),
+      linkSetting("chcfg_page:behavior", "Comportamento", "O que o painel faz sozinho.")
+    )
+    .addActionRowComponents(row(iconButton("chcfg_reset", ICON.reset, ButtonStyle.Danger)));
   addBackButton(controls, "back_comunidade");
 
-  return pack([header, status, controls]);
+  return pack([absorb(header, status), controls]);
 }
 
 // ---------- Cargos e acesso ----------
@@ -229,7 +224,7 @@ function buildCallHubBehavior(guild, cfg, log = {}) {
       toggleSetting("chcfg_flag:clean", "Apagar painel ao esvaziar", "Apagar o painel automático quando a call esvazia.", cfg.autoPanelClean),
       toggleSetting("chcfg_flag:resetEmpty", "Restaurar call ao esvaziar", "Voltar a call ao padrão quando esvazia.", cfg.resetOnEmpty),
       toggleSetting("chcfg_flag:protectAdmins", "Proteger administradores", "Ações do painel não afetam administradores.", cfg.protectAdmins),
-      actionSetting("chcfg_edit:limits", "Tempos e limites", "Tempo vazia, intervalo e pessoas por seleção.", "Editar", ButtonStyle.Primary)
+      linkSetting("chcfg_edit:limits", "Tempos e limites", "Tempo vazia, intervalo e pessoas por seleção.", { icon: ICON.edit })
     )
     .addActionRowComponents(row(logSelect));
   controls.addSeparatorComponents(new SeparatorBuilder());

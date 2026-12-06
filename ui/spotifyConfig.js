@@ -13,7 +13,7 @@ const {
   TextInputStyle,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
-const { toggleSetting, actionSetting, powerSetting, pack } = require("./settingSection");
+const { ICON, iconButton, toggleSetting, linkSetting, headerSection, absorb, pack } = require("./settingSection");
 const { textLabel, modal } = require("./modalHelpers");
 const { vagalumeAvailable } = require("../utils/spotify/lyrics");
 const { DEFAULT_LABELS, DEFAULT_INFO_LABELS, INFO_OFFSET_STEP, INFO_OFFSET_MAX, PILL_OFFSET_STEP } = require("../utils/spotify/store");
@@ -53,11 +53,10 @@ const lyricsText = (cfg) =>
 // ---------- Painel principal ----------
 
 function buildSpotifyHome(guild, cfg) {
-  const header = new ContainerBuilder().addTextDisplayComponents(
-    text("### Comando spotify"),
-    text("-# Card com a música que a pessoa está ouvindo no Spotify. Defina quem usa, onde, o visual e o comportamento."),
-    text(`-# Comando: **${cfg.enabled ? "ativado" : "desativado"}**`)
-  );
+  const header = headerSection("Comando spotify", "Card com a música que a pessoa está ouvindo no Spotify.", {
+    id: "sptcfg_toggle",
+    on: cfg.enabled,
+  });
 
   const status = new ContainerBuilder().addTextDisplayComponents(
     text("**Situação atual**"),
@@ -81,23 +80,22 @@ function buildSpotifyHome(guild, cfg) {
 
   const controls = new ContainerBuilder()
     .addSectionComponents(
-      powerSetting("sptcfg_toggle", "Comando", cfg.enabled ? "Ativado." : "Desativado.", cfg.enabled),
-      actionSetting("sptcfg_access", "Quem usa", "Clique para trocar o modo.", cfg.access === "roles" ? "Só cargos" : "Todos"),
-      toggleSetting("sptcfg_others", "Outras pessoas", "Ver a música de outra pessoa com @pessoa.", cfg.allowOthers)
+      linkSetting("sptcfg_access", "Quem usa", "Clique para trocar o modo.", {
+        value: cfg.access === "roles" ? "Só cargos" : "Todos",
+        icon: ICON.edit,
+      }),
+      toggleSetting("sptcfg_others", "Outras pessoas", "Ver a música de outra pessoa com @pessoa.", cfg.allowOthers),
+      linkSetting("sptcfg_page:use", "Uso e canais", "Onde funciona e a espera entre usos."),
+      linkSetting("sptcfg_page:look", "Aparência", "Cores, formato e posição do card."),
+      linkSetting("sptcfg_page:buttons", "Botões e letra", "Botões do card e fonte da letra."),
+      linkSetting("sptcfg_page:behavior", "Comportamento", "Apagar o card e mensagens.")
     )
-    .addSeparatorComponents(new SeparatorBuilder())
     .addActionRowComponents(
-      row(
-        btn("sptcfg_page:use", "Uso e canais"),
-        btn("sptcfg_page:look", "Aparência"),
-        btn("sptcfg_page:buttons", "Botões e letra"),
-        btn("sptcfg_page:behavior", "Comportamento"),
-        btn("sptcfg_reset", "Restaurar padrão", ButtonStyle.Danger)
-      )
+      new ActionRowBuilder().addComponents(iconButton("sptcfg_reset", ICON.reset, ButtonStyle.Danger))
     );
   addBackButton(controls, "back_comunidade");
 
-  return pack([header, status, controls]);
+  return pack([absorb(header, status), controls]);
 }
 
 // ---------- Uso e canais ----------
@@ -155,9 +153,9 @@ function buildSpotifyUse(guild, cfg) {
       )
     )
     .addSectionComponents(
-      actionSetting("sptcfg_access:use", "Quem usa", "Clique para trocar o modo.", cfg.access === "roles" ? "Só cargos" : "Todos"),
+      linkSetting("sptcfg_access:use", "Quem usa", "Clique para trocar o modo.", { value: cfg.access === "roles" ? "Só cargos" : "Todos", icon: ICON.edit }),
       toggleSetting("sptcfg_others:use", "Outras pessoas", "Ver a música de outra pessoa com @pessoa.", cfg.allowOthers),
-      actionSetting("sptcfg_edit:cooldown", "Espera por pessoa", cfg.cooldown ? `Hoje: ${cfg.cooldown}s entre usos.` : "Hoje: sem espera.", "Editar")
+      linkSetting("sptcfg_edit:cooldown", "Espera por pessoa", cfg.cooldown ? `Hoje: ${cfg.cooldown}s entre usos.` : "Hoje: sem espera.", { icon: ICON.edit })
     );
   addBackButton(container, "sptcfg_home");
 
@@ -199,7 +197,7 @@ function buildSpotifyLook(cfg) {
       text(`-# Barra: **${BAR_LABEL[cfg.barColor]}**${barNote}. Na cor da capa, capa cinza = barra verde.`)
     )
     .addSectionComponents(
-      actionSetting("sptcfg_bar", "Cor da barra", "Clique para trocar.", BAR_SHORT[cfg.barColor]),
+      linkSetting("sptcfg_bar", "Cor da barra", "Clique para trocar.", { value: BAR_SHORT[cfg.barColor], icon: ICON.edit }),
       toggleSetting("sptcfg_pill", "Pílula do Spotify", "Mostrar a pílula no card.", cfg.showPill),
       toggleSetting("sptcfg_nowplaying", "Faixa Ouvindo agora", "Mostrar a faixa inferior.", cfg.showNowPlaying)
     )
@@ -398,7 +396,7 @@ function buildSpotifyTexts(cfg) {
     )
     .addSectionComponents(
       toggleSetting("sptcfg_avatar", "Foto", "Mostrar a foto de quem usou.", cfg.showAvatar),
-      actionSetting("sptcfg_name", "Nome", "Como o nome aparece no rodapé.", NAME_LABEL[cfg.footerName])
+      linkSetting("sptcfg_name", "Nome", "Como o nome aparece no rodapé.", { value: NAME_LABEL[cfg.footerName], icon: ICON.edit })
     )
     .addActionRowComponents(
       row(btn("sptcfg_preview", "Pré-visualizar", ButtonStyle.Primary), btn("sptcfg_resettexts", "Restaurar textos", ButtonStyle.Danger))
@@ -435,8 +433,8 @@ function buildSpotifyButtons(cfg) {
     .addSectionComponents(
       toggleSetting("sptcfg_infobtn", "Informações e letra", "Botão com os dados e a letra.", cfg.showInfoButton),
       toggleSetting("sptcfg_refreshbtn", "Atualizar", "Botão para atualizar o card.", cfg.showRefreshButton),
-      actionSetting("sptcfg_style:info", "Cor do Informações", "Clique para trocar.", STYLE_LABEL[cfg.infoStyle]),
-      actionSetting("sptcfg_style:refresh", "Cor do Atualizar", "Clique para trocar.", STYLE_LABEL[cfg.refreshStyle])
+      linkSetting("sptcfg_style:info", "Cor do Informações", "Clique para trocar.", { value: STYLE_LABEL[cfg.infoStyle], icon: ICON.edit }),
+      linkSetting("sptcfg_style:refresh", "Cor do Atualizar", "Clique para trocar.", { value: STYLE_LABEL[cfg.refreshStyle], icon: ICON.edit })
     )
     .addActionRowComponents(
       row(btn("sptcfg_edit:labels", "Textos dos botões"), btn("sptcfg_edit:btn_emoji", "Emojis dos botões"))
