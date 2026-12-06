@@ -183,24 +183,25 @@ function blockParts(b) {
   ];
 }
 
-// Navegação entre as partes do bloco (Texto > Imagens > Visual > Botões): voltar e avançar,
-// cada um no seu próprio container, com separadores em cima e embaixo do botão.
+// Navegação entre as partes do bloco (Texto > Imagens > Visual > Botões): voltar e avançar lado a lado,
+// dentro do último container da tela, entre separadores.
 const PART_ORDER = ["text", "media", "look", "btns"];
 const LEFT_EMOJI = { name: "left2", id: "1576686022643814480" };
 const RIGHT_EMOJI = { name: "right2", id: "1576686028587012217" };
 
-function partJump(draft, current) {
+function addPartArrows(container, current) {
   const at = PART_ORDER.indexOf(current);
   const prev = PART_ORDER[at - 1];
   const next = PART_ORDER[at + 1];
-  const arrow = (emoji, target) => {
-    const container = box();
-    container.addSeparatorComponents(divider());
-    container.addActionRowComponents(row(iconBtn(`msg:go:${target ?? current}`, emoji).setDisabled(!target)));
-    container.addSeparatorComponents(divider());
-    return container;
-  };
-  return [arrow(LEFT_EMOJI, prev), arrow(RIGHT_EMOJI, next)];
+  container.addSeparatorComponents(divider());
+  container.addActionRowComponents(
+    row(
+      iconBtn(`msg:go:${prev ?? current}`, LEFT_EMOJI).setDisabled(!prev),
+      iconBtn(`msg:go:${next ?? current}`, RIGHT_EMOJI).setDisabled(!next)
+    )
+  );
+  container.addSeparatorComponents(divider());
+  return container;
 }
 
 // Tela de Blocos: o seletor continua no topo e as mesmas opções aparecem embaixo, uma por linha
@@ -313,7 +314,7 @@ function buildTextPanel({ draft }) {
     )
   );
 
-  return [partTitle(draft, "Texto"), atual, marcadores, ...partJump(draft, "text"), partNav(draft, "text")];
+  return [partTitle(draft, "Texto"), atual, addPartArrows(marcadores, "text"), partNav(draft, "text")];
 }
 
 // ---------- mídia ----------
@@ -358,7 +359,7 @@ function buildMediaPanel({ draft }) {
   );
   if (b.thumb) miniatura.addActionRowComponents(row(iconBtn("msg:med:xthumb", E.trash, ButtonStyle.Danger)));
 
-  return [partTitle(draft, "Mídia"), principal, miniatura, ...partJump(draft, "media"), partNav(draft, "media")];
+  return [partTitle(draft, "Mídia"), principal, addPartArrows(miniatura, "media"), partNav(draft, "media")];
 }
 
 // ---------- aparência ----------
@@ -398,7 +399,7 @@ function buildLookPanel({ draft }) {
     .addTextDisplayComponents(text(`### Espaçamento amplo  ${tag(b.wide)}\n-# Todos os separadores do bloco ficam com espaçamento amplo.`))
     .addActionRowComponents(row(b.wide ? btn("msg:look:wide", "Desativar", ButtonStyle.Danger) : btn("msg:look:wide", "Ativar", ButtonStyle.Success)));
 
-  return [partTitle(draft, "Aparência"), formato, cor, espaco, ...partJump(draft, "look"), partNav(draft, "look")];
+  return [partTitle(draft, "Aparência"), formato, cor, addPartArrows(espaco, "look"), partNav(draft, "look")];
 }
 
 // ---------- botões ----------
@@ -441,7 +442,7 @@ function buildButtonsPanel({ draft }) {
     row(btn("msg:btn:add", "Adicionar botão", ButtonStyle.Success).setDisabled(b.buttons.length >= LIMITS.buttons))
   );
 
-  return [partTitle(draft, "Botões"), lista, acoes, ...partJump(draft, "btns"), partNav(draft, "btns")];
+  return [partTitle(draft, "Botões"), lista, addPartArrows(acoes, "btns"), partNav(draft, "btns")];
 }
 
 // ---------- resposta do botão ----------
