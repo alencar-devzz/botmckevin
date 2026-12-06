@@ -18,6 +18,20 @@ const { text, clip, divider, btn, row, tag, box } = ui;
 
 const num = (n) => Number(n).toLocaleString("pt-BR");
 
+// Emojis do próprio bot usados nos atalhos e nos botões de ícone do editor
+const E = {
+  more: { name: "more", id: "1576686110333992990" },
+  note: { name: "note", id: "1576685963382489248" },
+  gallery: { name: "galery", id: "1579159979162730759" },
+  brush: { name: "brush", id: "1576685999700967456" },
+  touch: { name: "interaction", id: "1576686140130459881" },
+  search: { name: "search", id: "1576686122501808438" },
+  up: { name: "up", id: "1576685975084732557" },
+  down: { name: "down", id: "1576685981011148913" },
+  trash: { name: "trash", id: "1576686145683718164" },
+};
+const iconBtn = (id, emoji, style = ButtonStyle.Secondary) => new ButtonBuilder().setCustomId(id).setEmoji(emoji).setStyle(style);
+
 // Cabeçalho: título + (opcional) frase curta e linhas de componentes
 function header(title, { intro, rows = [] } = {}) {
   const container = box().addTextDisplayComponents(text(`## ${title}${intro ? `\n${intro}` : ""}`));
@@ -157,6 +171,55 @@ function partSelect(current) {
   );
 }
 
+// As quatro partes de um bloco, com o resumo de cada uma (usado nos atalhos com emoji)
+function blockParts(b) {
+  const len = textLength(b.text);
+  const imgs = b.image && b.thumb ? "Imagem principal e miniatura" : b.image ? "Só a imagem principal" : b.thumb ? "Só a miniatura" : "Nenhuma imagem enviada";
+  return [
+    { view: "text", emoji: E.note, short: "Texto", title: "Texto do bloco", sub: len ? `${num(len)} caracteres escritos` : "Nada escrito ainda" },
+    { view: "media", emoji: E.gallery, short: "Imagens", title: "Imagens", sub: imgs },
+    { view: "look", emoji: E.brush, short: "Visual", title: "Visual do bloco", sub: `${MSG_LAYOUTS[b.layout]?.label ?? "Container"} · ${colorLabel(b.color)}` },
+    { view: "btns", emoji: E.touch, short: "Botões", title: "Botões e respostas", sub: b.buttons.length ? `${b.buttons.length} de ${LIMITS.buttons} botões` : "Sem botões ainda" },
+  ];
+}
+
+// Atalhos compactos no pé de cada parte: um botão (emoji + nome) para cada uma das outras partes
+function partJump(draft, current) {
+  return box().addActionRowComponents(
+    row(
+      ...blockParts(currentBlock(draft)).map((part) =>
+        new ButtonBuilder()
+          .setCustomId(`msg:go:${part.view}`)
+          .setEmoji(part.emoji)
+          .setLabel(part.short)
+          .setStyle(part.view === current ? ButtonStyle.Primary : ButtonStyle.Secondary)
+          .setDisabled(part.view === current)
+      )
+    )
+  );
+}
+
+// Tela de Blocos: o seletor continua no topo e as mesmas opções aparecem embaixo, uma por linha
+function buildPartsHub(draft) {
+  const hub = box()
+    .addTextDisplayComponents(text(`### Editar o bloco ${draft.cursor + 1}\n-# Escolha pelo seletor ou toque no ícone da linha que quer abrir.`))
+    .addActionRowComponents(partSelect(null));
+  for (const part of blockParts(currentBlock(draft))) {
+    hub.addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(text(`**${part.title}**\n-# ${part.sub}`))
+        .setButtonAccessory(iconBtn(`msg:go:${part.view}`, part.emoji))
+    );
+  }
+  hub.addSeparatorComponents(divider());
+  hub.addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(text("**Revisar a mensagem**\n-# Veja como todos os blocos, imagens e botões vão ficar."))
+      .setButtonAccessory(iconBtn("msg:prev", E.search))
+  );
+  return hub;
+}
+
 // Linha de navegação dos painéis de cada parte do bloco
 function partNav(draft, view) {
   return row(
@@ -198,26 +261,14 @@ function buildBlocks({ draft }) {
           )
       ),
       row(
-        btn("msg:blk:add", "Novo bloco", ButtonStyle.Success).setDisabled(draft.blocks.length >= LIMITS.blocks),
+        btn("msg:blk:add", "Novo bloco", ButtonStyle.Primary).setEmoji(E.more).setDisabled(draft.blocks.length >= LIMITS.blocks),
         btn("msg:blk:up", "Mover acima").setDisabled(draft.cursor === 0),
         btn("msg:blk:down", "Mover abaixo").setDisabled(draft.cursor >= draft.blocks.length - 1),
         btn("msg:blk:del", draft.blocks.length > 1 ? "Remover bloco" : "Limpar bloco", ButtonStyle.Danger)
       )
     );
 
-  const atual = box()
-    .addTextDisplayComponents(
-      text(
-        [
-          `### Bloco ${draft.cursor + 1}`,
-          `**Formato**  \`${MSG_LAYOUTS[b.layout]?.label ?? "Container"}\`  ·  **Cor**  \`${colorLabel(b.color)}\``,
-          `**Conteúdo**  ${blockSummary(b)}`,
-        ].join("\n")
-      )
-    )
-    .addActionRowComponents(partSelect(null));
-
-  return [header("Blocos"), lista, atual, row(btn("msg:go:home", "Voltar"))];
+  return [header("Blocos"), lista, buildPartsHub(draft), row(btn("msg:go:home", "Voltar"))];
 }
 
 // ---------- texto ----------
@@ -258,7 +309,7 @@ function buildTextPanel({ draft }) {
     )
   );
 
-  return [partTitle(draft, "Texto"), atual, marcadores, partNav(draft, "text")];
+  return [partTitle(draft, "Texto"), atual, marcadores, partJump(draft, "text"), partNav(draft, "text")];
 }
 
 // ---------- mídia ----------
@@ -270,36 +321,40 @@ function buildMediaPanel({ draft }) {
   const posLocked = b.layout === "embed" || b.layout === "image";
   const posNote =
     b.layout === "embed"
-      ? "No Embed, a imagem sempre fica no fim do embed."
+      ? "No Embed, a imagem fica sempre no fim do embed."
       : b.layout === "image"
         ? "No formato Apenas imagem não há texto para posicionar."
-        : `Posição atual: **${above ? "acima" : "abaixo"} do texto**. Use os botões para mover.`;
+        : `Hoje ela fica **${above ? "acima" : "abaixo"} do texto**. Setas movem, a lixeira remove.`;
 
+  // Imagem principal: ícone de galeria define/troca; abaixo, setas (posição) e lixeira
   const principal = box()
-    .addTextDisplayComponents(
-      text(`### Imagem principal  ${sourceTag(b.image)}\n-# ${posNote}\n-# Envie um arquivo ou use um link (png, jpg, gif ou webp).`)
+    .addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(text(`**Imagem principal**  ${sourceTag(b.image)}\n-# ${posNote}\n-# Arquivo enviado ou link (png, jpg, gif ou webp).`))
+        .setButtonAccessory(iconBtn("msg:med:main", E.gallery, ButtonStyle.Primary))
     )
     .addActionRowComponents(
-      row(btn("msg:med:main", b.image ? "Trocar imagem" : "Definir imagem", ButtonStyle.Primary), btn("msg:med:xmain", "Remover imagem", ButtonStyle.Danger).setDisabled(!b.image)),
       row(
-        btn("msg:med:up", "Mover para cima").setDisabled(!b.image || posLocked || above),
-        btn("msg:med:down", "Mover para baixo").setDisabled(!b.image || posLocked || !above)
+        iconBtn("msg:med:up", E.up).setDisabled(!b.image || posLocked || above),
+        iconBtn("msg:med:down", E.down).setDisabled(!b.image || posLocked || !above),
+        iconBtn("msg:med:xmain", E.trash, ButtonStyle.Danger).setDisabled(!b.image)
       )
     );
 
-  const miniatura = box()
-    .addTextDisplayComponents(
-      text(
-        `### Miniatura  ${sourceTag(b.thumb)}\n-# Fica ao lado do primeiro trecho de texto. ${
-          b.layout === "image" ? "Não aparece no formato Apenas imagem." : b.layout === "embed" ? "No Embed, ela aparece no canto do embed." : "Sem texto no bloco, ela não aparece."
-        }`
+  const miniatura = box().addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(
+        text(
+          `**Miniatura**  ${sourceTag(b.thumb)}\n-# Fica ao lado do primeiro trecho de texto. ${
+            b.layout === "image" ? "Não aparece no formato Apenas imagem." : b.layout === "embed" ? "No Embed, aparece no canto do embed." : "Sem texto no bloco, ela não aparece."
+          }`
+        )
       )
-    )
-    .addActionRowComponents(
-      row(btn("msg:med:thumb", b.thumb ? "Trocar miniatura" : "Definir miniatura", ButtonStyle.Primary), btn("msg:med:xthumb", "Remover miniatura", ButtonStyle.Danger).setDisabled(!b.thumb))
-    );
+      .setButtonAccessory(iconBtn("msg:med:thumb", E.gallery, ButtonStyle.Primary))
+  );
+  if (b.thumb) miniatura.addActionRowComponents(row(iconBtn("msg:med:xthumb", E.trash, ButtonStyle.Danger)));
 
-  return [partTitle(draft, "Mídia"), principal, miniatura, partNav(draft, "media")];
+  return [partTitle(draft, "Mídia"), principal, miniatura, partJump(draft, "media"), partNav(draft, "media")];
 }
 
 // ---------- aparência ----------
@@ -339,7 +394,7 @@ function buildLookPanel({ draft }) {
     .addTextDisplayComponents(text(`### Espaçamento amplo  ${tag(b.wide)}\n-# Todos os separadores do bloco ficam com espaçamento amplo.`))
     .addActionRowComponents(row(b.wide ? btn("msg:look:wide", "Desativar", ButtonStyle.Danger) : btn("msg:look:wide", "Ativar", ButtonStyle.Success)));
 
-  return [partTitle(draft, "Aparência"), formato, cor, espaco, partNav(draft, "look")];
+  return [partTitle(draft, "Aparência"), formato, cor, espaco, partJump(draft, "look"), partNav(draft, "look")];
 }
 
 // ---------- botões ----------
@@ -382,7 +437,7 @@ function buildButtonsPanel({ draft }) {
     row(btn("msg:btn:add", "Adicionar botão", ButtonStyle.Success).setDisabled(b.buttons.length >= LIMITS.buttons))
   );
 
-  return [partTitle(draft, "Botões"), lista, acoes, partNav(draft, "btns")];
+  return [partTitle(draft, "Botões"), lista, acoes, partJump(draft, "btns"), partNav(draft, "btns")];
 }
 
 // ---------- resposta do botão ----------
