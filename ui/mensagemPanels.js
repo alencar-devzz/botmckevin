@@ -154,7 +154,7 @@ function buildOverview({ guild, draft, report }) {
 // ---------- conteúdo visual (tela para onde o editor volta) ----------
 
 // Ao sair do editor de blocos (Voltar) aparece esta tela, no mesmo estilo do resumo,
-// com o botão "Abrir editor" do lado direito para entrar de novo.
+// com um botão cinza só com o pincel, do lado direito, para abrir o editor de novo.
 function buildContent({ draft }) {
   const b = currentBlock(draft);
   const head = header("Criador de mensagens");
@@ -166,7 +166,7 @@ function buildContent({ draft }) {
     .addSectionComponents(
       new SectionBuilder()
         .addTextDisplayComponents(text("**Continuar editando**\n-# Escreva o texto, coloque imagens e botões e escolha as cores de cada bloco."))
-        .setButtonAccessory(btn("msg:go:blocks", "Abrir editor", ButtonStyle.Primary).setEmoji(E.brush))
+        .setButtonAccessory(iconBtn("msg:go:blocks", E.brush))
     )
     .addTextDisplayComponents(text("-# O formato (container, embed ou só imagem) é escolhido na aparência de cada bloco."));
 
