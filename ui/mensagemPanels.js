@@ -10,7 +10,7 @@ const { ui } = require("./antiraid");
 const { LIMITS, MSG_LAYOUTS, COLORS, BUTTON_STYLES, PLACES, RESPONSE_MODES, colorLabel, isStored, hasResponse } = require("../utils/msgBuilder/store");
 const { textLength, totalTextLength, blockHasContent } = require("../utils/msgBuilder/render");
 
-// Painéis do Criador de mensagens (comando n!mensagem). Tudo em Components V2.
+// Painéis do Criador de mensagens (comando /mensagens). Tudo em Components V2.
 // IDs dos componentes: "msg:<área>:<ação>". Mesmo visual do Anti-Raid: containers sem cor,
 // um assunto por container, seletores para navegar e os botões de ação embaixo.
 
@@ -178,21 +178,24 @@ function blockParts(b) {
   return [
     { view: "text", emoji: E.pencil, short: "Texto", title: "Texto do bloco", sub: len ? `${num(len)} caracteres escritos` : "Nada escrito ainda" },
     { view: "media", emoji: E.gallery, short: "Imagens", title: "Imagens", sub: imgs },
-    { view: "look", emoji: E.brush, short: "Visual", title: "Visual do bloco", sub: `${MSG_LAYOUTS[b.layout]?.label ?? "Container"} · ${colorLabel(b.color)}` },
+    { view: "look", emoji: E.brush, short: "Visual", title: "Visual do bloco", sub: `${MSG_LAYOUTS[b.layout]?.label ?? "Container"} · ${colorLabel(b.color)}${b.wide ? " · espaço amplo" : ""}` },
     { view: "btns", emoji: E.touch, short: "Botões", title: "Botões e respostas", sub: b.buttons.length ? `${b.buttons.length} de ${LIMITS.buttons} botões` : "Sem botões ainda" },
   ];
 }
 
-// Navegação entre as partes do bloco (Texto > Imagens > Visual > Botões): voltar e avançar lado a lado,
-// dentro do último container da tela, entre separadores.
+// Rodapé das telas de cada parte do bloco (Texto, Imagens, Visual, Botões). Fica dentro do último
+// container da tela, entre separadores: voltar e avançar lado a lado e, logo abaixo, a prévia
+// com um resumo da parte que está aberta.
 const PART_ORDER = ["text", "media", "look", "btns"];
 const LEFT_EMOJI = { name: "left2", id: "1576686022643814480" };
 const RIGHT_EMOJI = { name: "right2", id: "1576686028587012217" };
 
-function addPartArrows(container, current) {
+function addPartFooter(container, draft, current) {
   const at = PART_ORDER.indexOf(current);
   const prev = PART_ORDER[at - 1];
   const next = PART_ORDER[at + 1];
+  const part = blockParts(currentBlock(draft)).find((p) => p.view === current);
+
   container.addSeparatorComponents(divider());
   container.addActionRowComponents(
     row(
@@ -201,6 +204,12 @@ function addPartArrows(container, current) {
     )
   );
   container.addSeparatorComponents(divider());
+  container.addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(text("**Prévia da mensagem**\n-# Veja o resultado completo antes de publicar."))
+      .setButtonAccessory(iconBtn("msg:prev", E.search))
+  );
+  container.addTextDisplayComponents(text(`-# Bloco ${draft.cursor + 1} de ${draft.blocks.length}  ·  ${part?.sub ?? ""}`));
   return container;
 }
 
@@ -314,7 +323,7 @@ function buildTextPanel({ draft }) {
     )
   );
 
-  return [partTitle(draft, "Texto"), atual, addPartArrows(marcadores, "text"), partNav(draft, "text")];
+  return [partTitle(draft, "Texto"), atual, addPartFooter(marcadores, draft, "text"), partNav(draft, "text")];
 }
 
 // ---------- mídia ----------
@@ -359,47 +368,53 @@ function buildMediaPanel({ draft }) {
   );
   if (b.thumb) miniatura.addActionRowComponents(row(iconBtn("msg:med:xthumb", E.trash, ButtonStyle.Danger)));
 
-  return [partTitle(draft, "Mídia"), principal, addPartArrows(miniatura, "media"), partNav(draft, "media")];
+  return [partTitle(draft, "Mídia"), principal, addPartFooter(miniatura, draft, "media"), partNav(draft, "media")];
 }
 
 // ---------- aparência ----------
 
+const ON_EMOJI = { name: "on3", id: "1576686157457264662" };
+const OFF_EMOJI = { name: "off3", id: "1576686163555524619" };
+
 function buildLookPanel({ draft }) {
   const b = currentBlock(draft);
+  const hex = /^#[0-9a-f]{6}$/i.test(b.color ?? "") ? String(b.color).toUpperCase() : null;
+  const tintable = b.layout === "box" || b.layout === "embed";
 
-  const formato = box()
-    .addTextDisplayComponents(text("### Formato\n-# Como este bloco aparece no canal. O Embed não pode ser misturado com Container ou Apenas imagem na mesma mensagem."))
-    .addActionRowComponents(
-      row(
-        new StringSelectMenuBuilder()
-          .setCustomId("msg:look:format")
-          .setPlaceholder("Formato do bloco")
-          .addOptions(Object.entries(MSG_LAYOUTS).map(([value, i]) => ({ label: i.label, description: i.desc, value, default: b.layout === value })))
-      )
-    );
+  const formatSelect = new StringSelectMenuBuilder()
+    .setCustomId("msg:look:format")
+    .setPlaceholder("Formato do bloco")
+    .addOptions(Object.entries(MSG_LAYOUTS).map(([value, i]) => ({ label: i.label, description: i.desc, value, default: b.layout === value })));
 
-  const cor = box()
+  const colorSelect = new StringSelectMenuBuilder()
+    .setCustomId("msg:look:color")
+    .setPlaceholder("Escolha uma cor pronta")
+    .addOptions([
+      { label: "Sem cor", value: "none", default: !b.color },
+      ...Object.entries(COLORS).map(([value, c]) => ({ label: c.label, value, default: b.color === value })),
+    ]);
+
+  // Tudo da aparência num container só: formato, cor, cor sob medida e espaçamento
+  const look = box()
+    .addTextDisplayComponents(text("**Formato**  ·  como este bloco aparece\n-# O Embed não pode ser misturado com Container ou Apenas imagem na mesma mensagem."))
+    .addActionRowComponents(row(formatSelect))
+    .addSeparatorComponents(divider())
     .addTextDisplayComponents(
-      text(`### Cor da caixa  \`${colorLabel(b.color)}\`\n-# ${b.layout === "box" || b.layout === "embed" ? "Barra de cor na lateral." : "A cor só vale nos formatos Container e Embed."}`)
+      text(`**Cor da barra**  ·  \`${colorLabel(b.color)}\`\n-# ${tintable ? "Aparece na lateral do bloco." : "A cor só vale nos formatos Container e Embed."}`)
     )
-    .addActionRowComponents(
-      row(
-        new StringSelectMenuBuilder()
-          .setCustomId("msg:look:color")
-          .setPlaceholder("Escolha uma cor pronta")
-          .addOptions([
-            { label: "Sem cor", value: "none", default: !b.color },
-            ...Object.entries(COLORS).map(([value, c]) => ({ label: c.label, value, default: b.color === value })),
-          ])
-      ),
-      row(btn("msg:look:hex", "Cor personalizada"))
+    .addActionRowComponents(row(colorSelect))
+    .addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(text(`**Cor sob medida**  ·  ${hex ? `\`${hex}\`` : "nenhuma"}\n-# Qualquer cor em hexadecimal, como #FF8800.`))
+        .setButtonAccessory(iconBtn("msg:look:hex", E.brush))
+    )
+    .addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(text(`**Espaçamento amplo**  ·  ${b.wide ? "ligado" : "desligado"}\n-# Os separadores deste bloco ficam maiores.`))
+        .setButtonAccessory(iconBtn("msg:look:wide", b.wide ? ON_EMOJI : OFF_EMOJI))
     );
 
-  const espaco = box()
-    .addTextDisplayComponents(text(`### Espaçamento amplo  ${tag(b.wide)}\n-# Todos os separadores do bloco ficam com espaçamento amplo.`))
-    .addActionRowComponents(row(b.wide ? btn("msg:look:wide", "Desativar", ButtonStyle.Danger) : btn("msg:look:wide", "Ativar", ButtonStyle.Success)));
-
-  return [partTitle(draft, "Aparência"), formato, cor, addPartArrows(espaco, "look"), partNav(draft, "look")];
+  return [partTitle(draft, "Aparência"), addPartFooter(look, draft, "look"), partNav(draft, "look")];
 }
 
 // ---------- botões ----------
@@ -442,7 +457,7 @@ function buildButtonsPanel({ draft }) {
     row(btn("msg:btn:add", "Adicionar botão", ButtonStyle.Success).setDisabled(b.buttons.length >= LIMITS.buttons))
   );
 
-  return [partTitle(draft, "Botões"), lista, addPartArrows(acoes, "btns"), partNav(draft, "btns")];
+  return [partTitle(draft, "Botões"), lista, addPartFooter(acoes, draft, "btns"), partNav(draft, "btns")];
 }
 
 // ---------- resposta do botão ----------

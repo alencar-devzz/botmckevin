@@ -52,7 +52,7 @@ const FALLBACK = {
     usage: "painel",
     staffOnly: true,
   },
-  mensagem: { category: "Comunidade", description: "Abre o criador de mensagens.", usage: "mensagem", staffOnly: true },
+  mensagens: { category: "Comunidade", description: "Abre o criador de mensagens (só você vê).", staffOnly: true },
   groles: {
     category: "Comunidade",
     description: "Gerencia os cargos de uma pessoa pelo painel.",
