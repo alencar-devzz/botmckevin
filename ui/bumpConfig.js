@@ -11,6 +11,7 @@ const {
   TextInputStyle,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
+const { addSpreadRows, addDivider } = require("./quickRows");
 const { textLabel, modal } = require("./modalHelpers");
 const { formatInterval } = require("../utils/bump/render");
 const { DISBOARD_ID, KIND_LABEL, VARIABLES, DEFAULT_SUCCESS_KEYWORDS } = require("../utils/bump/defaults");
@@ -80,34 +81,27 @@ function buildBumpHome(guild, cfg, state) {
     )
   );
 
-  const controls = new ContainerBuilder()
-    .addTextDisplayComponents(text("**Ajustes rápidos**"), text("-# Clique para alternar cada opção."))
-    .addActionRowComponents(
-      new ActionRowBuilder().addComponents(
-        btn("bumpcfg_toggle:enabled", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
-        btn("bumpcfg_toggle:remind", `Lembrete: ${yesNo(cfg.remind)}`),
-        btn("bumpcfg_toggle:thank", `Agradecer: ${yesNo(cfg.thank)}`),
-        btn("bumpcfg_toggle:mentionLastBumper", `Marcar último: ${yesNo(cfg.mentionLastBumper)}`),
-        btn("bumpcfg_toggle:thanksMention", `Marcar no agradecimento: ${yesNo(cfg.thanksMention)}`)
-      )
-    )
-    .addActionRowComponents(
-      new ActionRowBuilder().addComponents(
-        btn("bumpcfg_page:channels", "Canal e cargos"),
-        btn("bumpcfg_page:reminder", "Mensagem do lembrete"),
-        btn("bumpcfg_page:thanks", "Mensagem do agradecimento"),
-        btn("bumpcfg_timing", "Tempos e detecção")
-      )
-    )
-    .addSeparatorComponents(new SeparatorBuilder())
-    .addActionRowComponents(
-      new ActionRowBuilder().addComponents(
-        btn("bumpcfg_toggle:deleteOldReminder", `Apagar lembrete antigo: ${yesNo(cfg.deleteOldReminder)}`),
-        btn("bumpcfg_preview", "Pré-visualizar"),
-        btn("bumpcfg_send", "Enviar lembrete agora", ButtonStyle.Primary),
-        btn("bumpcfg_reset", "Restaurar padrão", ButtonStyle.Danger)
-      )
-    );
+  const controls = new ContainerBuilder().addTextDisplayComponents(text("**Ajustes rápidos**"), text("-# Clique para alternar cada opção."));
+  addSpreadRows(controls, [
+    btn("bumpcfg_toggle:enabled", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
+    btn("bumpcfg_toggle:remind", `Lembrete: ${yesNo(cfg.remind)}`),
+    btn("bumpcfg_toggle:thank", `Agradecer: ${yesNo(cfg.thank)}`),
+    btn("bumpcfg_toggle:mentionLastBumper", `Marcar último: ${yesNo(cfg.mentionLastBumper)}`),
+    btn("bumpcfg_toggle:thanksMention", `Marcar no agradecimento: ${yesNo(cfg.thanksMention)}`),
+  ], 3);
+  addSpreadRows(controls, [
+    btn("bumpcfg_page:channels", "Canal e cargos"),
+    btn("bumpcfg_page:reminder", "Mensagem do lembrete"),
+    btn("bumpcfg_page:thanks", "Mensagem do agradecimento"),
+    btn("bumpcfg_timing", "Tempos e detecção"),
+  ], 2);
+  addDivider(controls);
+  addSpreadRows(controls, [
+    btn("bumpcfg_toggle:deleteOldReminder", `Apagar lembrete antigo: ${yesNo(cfg.deleteOldReminder)}`),
+    btn("bumpcfg_preview", "Pré-visualizar"),
+    btn("bumpcfg_send", "Enviar lembrete agora", ButtonStyle.Primary),
+    btn("bumpcfg_reset", "Restaurar padrão", ButtonStyle.Danger),
+  ], 2);
   addBackButton(controls, "back_moderacao");
 
   return [header, status, controls];

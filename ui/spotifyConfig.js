@@ -13,6 +13,7 @@ const {
   TextInputStyle,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
+const { addSpreadRows, addDivider } = require("./quickRows");
 const { textLabel, modal } = require("./modalHelpers");
 const { vagalumeAvailable } = require("../utils/spotify/lyrics");
 const { DEFAULT_LABELS, DEFAULT_INFO_LABELS, INFO_OFFSET_STEP, INFO_OFFSET_MAX, PILL_OFFSET_STEP } = require("../utils/spotify/store");
@@ -78,25 +79,20 @@ function buildSpotifyHome(guild, cfg) {
     )
   );
 
-  const controls = new ContainerBuilder()
-    .addTextDisplayComponents(text("**Ajustes rápidos**"), text("-# Clique para alternar cada opção."))
-    .addActionRowComponents(
-      row(
-        btn("sptcfg_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
-        btn("sptcfg_access", `Quem usa: ${cfg.access === "roles" ? "Só cargos" : "Todos"}`),
-        btn("sptcfg_others", `Outras pessoas: ${yesNo(cfg.allowOthers)}`)
-      )
-    )
-    .addSeparatorComponents(new SeparatorBuilder())
-    .addActionRowComponents(
-      row(
-        btn("sptcfg_page:use", "Uso e canais"),
-        btn("sptcfg_page:look", "Aparência"),
-        btn("sptcfg_page:buttons", "Botões e letra"),
-        btn("sptcfg_page:behavior", "Comportamento"),
-        btn("sptcfg_reset", "Restaurar padrão", ButtonStyle.Danger)
-      )
-    );
+  const controls = new ContainerBuilder().addTextDisplayComponents(text("**Ajustes rápidos**"), text("-# Clique para alternar cada opção."));
+  addSpreadRows(controls, [
+    btn("sptcfg_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
+    btn("sptcfg_access", `Quem usa: ${cfg.access === "roles" ? "Só cargos" : "Todos"}`),
+    btn("sptcfg_others", `Outras pessoas: ${yesNo(cfg.allowOthers)}`),
+  ]);
+  addDivider(controls);
+  addSpreadRows(controls, [
+    btn("sptcfg_page:use", "Uso e canais"),
+    btn("sptcfg_page:look", "Aparência"),
+    btn("sptcfg_page:buttons", "Botões e letra"),
+    btn("sptcfg_page:behavior", "Comportamento"),
+    btn("sptcfg_reset", "Restaurar padrão", ButtonStyle.Danger),
+  ]);
   addBackButton(controls, "back_comunidade");
 
   return [header, status, controls];

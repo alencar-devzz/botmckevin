@@ -12,6 +12,7 @@ const {
   TextInputStyle,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
+const { addSpreadRows, addDivider } = require("./quickRows");
 const { textLabel, uploadLabel, modal } = require("./modalHelpers");
 const { MODE_LABEL, MODE_SHORT, VARIABLES, TOKENS, DEFAULTS } = require("../utils/nuke/defaults");
 const { parseColor, isUrl } = require("../utils/nuke/render");
@@ -76,32 +77,23 @@ function buildNukeHome(guild, cfg) {
     )
   );
 
-  const controls = new ContainerBuilder()
-    .addTextDisplayComponents(text("**Ajustes rápidos**"), text("-# Clique para alternar cada opção."))
-    .addActionRowComponents(
-      new ActionRowBuilder().addComponents(
-        btn("nukecfg_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
-        btn("nukecfg_access", `Quem usa: ${ACCESS_SHORT[cfg.access]}`),
-        btn("nukecfg_page:msg", "Mensagem", ButtonStyle.Primary)
-      )
-    )
-    .addActionRowComponents(
-      new ActionRowBuilder().addComponents(
-        btn("nukecfg_log", `Log: ${yesNo(cfg.sendLog)}`),
-        btn("nukecfg_migrate", `Atualizar IDs: ${yesNo(cfg.migrate)}`),
-        btn("nukecfg_pin", `Fixar: ${yesNo(cfg.pin)}`),
-        btn("nukecfg_ping", `Notificar: ${yesNo(cfg.pingExecutor)}`)
-      )
-    )
-    .addSeparatorComponents(new SeparatorBuilder())
-    .addActionRowComponents(
-      new ActionRowBuilder().addComponents(
-        btn("nukecfg_page:roles", "Cargos e pessoas"),
-        btn("nukecfg_page:channels", "Canais"),
-        btn("nukecfg_edit", "Tempos"),
-        btn("nukecfg_reset", "Restaurar padrão", ButtonStyle.Danger)
-      )
-    );
+  const controls = new ContainerBuilder().addTextDisplayComponents(text("**Ajustes rápidos**"), text("-# Clique para alternar cada opção."));
+  addSpreadRows(controls, [
+    btn("nukecfg_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
+    btn("nukecfg_access", `Quem usa: ${ACCESS_SHORT[cfg.access]}`),
+    btn("nukecfg_page:msg", "Mensagem", ButtonStyle.Primary),
+    btn("nukecfg_log", `Log: ${yesNo(cfg.sendLog)}`),
+    btn("nukecfg_migrate", `Atualizar IDs: ${yesNo(cfg.migrate)}`),
+    btn("nukecfg_pin", `Fixar: ${yesNo(cfg.pin)}`),
+    btn("nukecfg_ping", `Notificar: ${yesNo(cfg.pingExecutor)}`),
+  ]);
+  addDivider(controls);
+  addSpreadRows(controls, [
+    btn("nukecfg_page:roles", "Cargos e pessoas"),
+    btn("nukecfg_page:channels", "Canais"),
+    btn("nukecfg_edit", "Tempos"),
+    btn("nukecfg_reset", "Restaurar padrão", ButtonStyle.Danger),
+  ]);
   addBackButton(controls, "back_moderacao");
 
   return [header, status, controls];

@@ -15,6 +15,7 @@ const { getBlock } = require("../utils/eventoMoedas/store");
 const { LAYOUTS, COLORS, colorLabel, isStored } = require("../utils/msgBuilder/store");
 const { textLength } = require("../utils/msgBuilder/render");
 const { addBackButton } = require("./backButton");
+const { addSpreadRows, addDivider } = require("./quickRows");
 const { formatDuration } = require("../utils/eventoMoedas/time");
 
 // Painéis do menu: Comunidade e interação → Evento de Moedas
@@ -81,21 +82,23 @@ function homeView(config, guild) {
     )
   );
 
-  const controls = box()
-    .addTextDisplayComponents(text("**Ajustes rápidos**"))
-    .addActionRowComponents(
-      row(
-        btn("em:toggle", on ? "Desativar" : "Ativar", on ? ButtonStyle.Danger : ButtonStyle.Success),
-        btn("em:canal", "Canal"),
-        btn("em:comando", "Texto de participação"),
-        btn("em:emoji", "Emoji de reação")
-      ),
-      row(btn("em:recompensa", "Recompensa"), btn("em:intervalo", "Intervalo"), btn("em:janela", "Janela"), btn("em:limpeza", "Limpeza de mensagens"), btn("em:carteira", config.walletEnabled === false ? "Carteira: desativada" : "Carteira: ativada", config.walletEnabled === false ? ButtonStyle.Danger : ButtonStyle.Success))
-    )
-    .addSeparatorComponents(divider())
-    .addActionRowComponents(
-      row(btn("em:ed:embed:home", "Mensagem do evento", ButtonStyle.Primary), btn("em:ed:win:home", "Mensagem do ganhador", ButtonStyle.Primary))
-    );
+  const controls = box().addTextDisplayComponents(text("**Ajustes rápidos**"));
+  addSpreadRows(controls, [
+    btn("em:toggle", on ? "Desativar" : "Ativar", on ? ButtonStyle.Danger : ButtonStyle.Success),
+    btn("em:canal", "Canal"),
+    btn("em:comando", "Texto de participação"),
+    btn("em:emoji", "Emoji de reação"),
+    btn("em:recompensa", "Recompensa"),
+    btn("em:intervalo", "Intervalo"),
+    btn("em:janela", "Janela"),
+    btn("em:limpeza", "Limpeza de mensagens"),
+    btn("em:carteira", config.walletEnabled === false ? "Carteira: desativada" : "Carteira: ativada", config.walletEnabled === false ? ButtonStyle.Danger : ButtonStyle.Success),
+  ]);
+  addDivider(controls);
+  addSpreadRows(controls, [
+    btn("em:ed:embed:home", "Mensagem do evento", ButtonStyle.Primary),
+    btn("em:ed:win:home", "Mensagem do ganhador", ButtonStyle.Primary),
+  ]);
   addBackButton(controls, "back_comunidade");
 
   return [header, status, controls];

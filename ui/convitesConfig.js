@@ -12,6 +12,7 @@ const {
   ChannelType,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
+const { addSpreadRows, addDivider } = require("./quickRows");
 const { textLabel, modal } = require("./modalHelpers");
 
 // Painel do menu: Comunidade e interação → Convites (configuração do sistema do comando /convites).
@@ -56,15 +57,12 @@ function buildInviteHome(guild, cfg, overview) {
     )
   );
 
-  const controls = new ContainerBuilder()
-    .addTextDisplayComponents(text("**Ajustes rápidos**"))
-    .addActionRowComponents(
-      row(
-        btn("invcfg_page:rewards", "Recompensas"),
-        btn("invcfg_page:settings", "Configuração"),
-        btn("invcfg_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success)
-      )
-    );
+  const controls = new ContainerBuilder().addTextDisplayComponents(text("**Ajustes rápidos**"));
+  addSpreadRows(controls, [
+    btn("invcfg_page:rewards", "Recompensas"),
+    btn("invcfg_page:settings", "Configuração"),
+    btn("invcfg_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
+  ]);
   addBackButton(controls, "back_comunidade");
 
   return [header, status, controls];
