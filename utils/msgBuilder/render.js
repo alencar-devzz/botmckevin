@@ -279,7 +279,7 @@ async function renderDraft(draft, { withData = false, responseIds = null } = {})
   // Embed e Componentes V2 não convivem na mesma mensagem do Discord
   const mixed = embedBlocks > 0 && embedBlocks < visualBlocks;
   if (mixed) {
-    problems.push("Embed não pode ser misturado com os formatos V2 na mesma mensagem. Deixe todos os blocos como Embed ou nenhum.");
+    problems.push("Embed não pode ser misturado com Container ou Apenas imagem na mesma mensagem. Deixe todos os blocos como Embed ou nenhum.");
   }
   const embedMode = embedBlocks > 0 && !mixed;
   const embeds = embedMode ? built.filter((c) => c instanceof EmbedBuilder) : [];

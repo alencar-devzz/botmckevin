@@ -63,7 +63,7 @@ function buildMessageHome(guild) {
         [
           "### Recursos",
           `**Blocos**  até ${LIMITS.blocks} caixas por mensagem`,
-          "**Formatos**  Container, sem container e só imagem (V2) ou Embed clássico",
+          "**Formatos**  Container, Apenas imagem ou Embed",
           "**Texto**  markdown, separadores e emojis do servidor",
           "**Mídia**  imagem principal e miniatura, por envio ou link",
           `**Botões**  até ${LIMITS.buttons} por bloco, com link ou com resposta ao clique`,
@@ -178,7 +178,7 @@ function buildBlocks({ draft }) {
           `### Blocos da mensagem  (${draft.blocks.length} de ${LIMITS.blocks})`,
           "-# Cada bloco vira uma caixa. A ordem aqui é a ordem no canal.",
           ...draft.blocks.map(
-            (blk, i) => `**${i + 1}**  \`${MSG_LAYOUTS[blk.layout]?.label ?? "Container (V2)"}\`  ${blockSummary(blk)}${i === draft.cursor ? "  \`em edição\`" : ""}`
+            (blk, i) => `**${i + 1}**  \`${MSG_LAYOUTS[blk.layout]?.label ?? "Container"}\`  ${blockSummary(blk)}${i === draft.cursor ? "  \`em edição\`" : ""}`
           ),
         ].join("\n")
       )
@@ -210,7 +210,7 @@ function buildBlocks({ draft }) {
       text(
         [
           `### Bloco ${draft.cursor + 1}`,
-          `**Formato**  \`${MSG_LAYOUTS[b.layout]?.label ?? "Container (V2)"}\`  ·  **Cor**  \`${colorLabel(b.color)}\``,
+          `**Formato**  \`${MSG_LAYOUTS[b.layout]?.label ?? "Container"}\`  ·  **Cor**  \`${colorLabel(b.color)}\``,
           `**Conteúdo**  ${blockSummary(b)}`,
         ].join("\n")
       )
@@ -279,7 +279,7 @@ function buildMediaPanel({ draft }) {
     .addTextDisplayComponents(
       text(
         `### Miniatura  ${sourceTag(b.thumb)}\n-# Fica ao lado do primeiro trecho de texto. ${
-          b.layout === "image" ? "Não aparece no formato Só imagem (V2)." : b.layout === "embed" ? "No Embed, ela aparece no canto do embed." : "Sem texto no bloco, ela não aparece."
+          b.layout === "image" ? "Não aparece no formato Apenas imagem." : b.layout === "embed" ? "No Embed, ela aparece no canto do embed." : "Sem texto no bloco, ela não aparece."
         }`
       )
     )
@@ -296,7 +296,7 @@ function buildLookPanel({ draft }) {
   const b = currentBlock(draft);
 
   const formato = box()
-    .addTextDisplayComponents(text("### Formato\n-# Como este bloco aparece no canal. Os formatos V2 usam Componentes V2; o Embed é o embed clássico e não pode ser misturado com eles na mesma mensagem."))
+    .addTextDisplayComponents(text("### Formato\n-# Como este bloco aparece no canal. O Embed não pode ser misturado com Container ou Apenas imagem na mesma mensagem."))
     .addActionRowComponents(
       row(
         new StringSelectMenuBuilder()
@@ -308,7 +308,7 @@ function buildLookPanel({ draft }) {
 
   const cor = box()
     .addTextDisplayComponents(
-      text(`### Cor da caixa  \`${colorLabel(b.color)}\`\n-# ${b.layout === "box" || b.layout === "embed" ? "Barra de cor na lateral." : "A cor só vale nos formatos Container (V2) e Embed."}`)
+      text(`### Cor da caixa  \`${colorLabel(b.color)}\`\n-# ${b.layout === "box" || b.layout === "embed" ? "Barra de cor na lateral." : "A cor só vale nos formatos Container e Embed."}`)
     )
     .addActionRowComponents(
       row(
