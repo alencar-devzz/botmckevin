@@ -10,7 +10,7 @@ const { ui } = require("./antiraid");
 const { LIMITS, MSG_LAYOUTS, COLORS, BUTTON_STYLES, PLACES, RESPONSE_MODES, colorLabel, isStored, hasResponse } = require("../utils/msgBuilder/store");
 const { textLength, totalTextLength, blockHasContent } = require("../utils/msgBuilder/render");
 
-// Painéis do Criador de mensagens (comando /mensagens). Tudo em Components V2.
+// Painéis do Criador de mensagens (comando /mensagem). Tudo em Components V2.
 // IDs dos componentes: "msg:<área>:<ação>". Mesmo visual do Anti-Raid: containers sem cor,
 // um assunto por container, seletores para navegar e os botões de ação embaixo.
 
@@ -151,6 +151,28 @@ function buildOverview({ guild, draft, report }) {
   return [head, rascunho, montagem, row(btn("msg:close", "Fechar"))];
 }
 
+// ---------- conteúdo visual (tela para onde o editor volta) ----------
+
+// Ao sair do editor de blocos (Voltar) aparece esta tela, no mesmo estilo do resumo,
+// com o botão "Abrir editor" do lado direito para entrar de novo.
+function buildContent({ draft }) {
+  const b = currentBlock(draft);
+  const head = header("Criador de mensagens");
+
+  const card = box()
+    .addTextDisplayComponents(
+      text(`### Montagem da mensagem\n-# Blocos em uso: ${draft.blocks.length} de ${LIMITS.blocks}  ·  formato ${MSG_LAYOUTS[b.layout]?.label ?? "Container"}`)
+    )
+    .addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(text("**Continuar editando**\n-# Escreva o texto, coloque imagens e botões e escolha as cores de cada bloco."))
+        .setButtonAccessory(btn("msg:go:blocks", "Abrir editor", ButtonStyle.Primary).setEmoji(E.brush))
+    )
+    .addTextDisplayComponents(text("-# O formato (container, embed ou só imagem) é escolhido na aparência de cada bloco."));
+
+  return [head, card, row(btn("msg:go:home", "Voltar"))];
+}
+
 // ---------- blocos ----------
 
 const PARTS = {
@@ -282,7 +304,7 @@ function buildBlocks({ draft }) {
       )
     );
 
-  return [header("Blocos"), lista, buildPartsHub(draft), row(btn("msg:go:home", "Voltar"))];
+  return [header("Blocos"), lista, buildPartsHub(draft), row(btn("msg:go:content", "Voltar"))];
 }
 
 // ---------- texto ----------
@@ -683,6 +705,7 @@ function buildResetConfirm() {
 
 const VIEWS = {
   home: buildOverview,
+  content: buildContent,
   blocks: buildBlocks,
   text: buildTextPanel,
   media: buildMediaPanel,

@@ -6,17 +6,17 @@ const { ALL_STAFF_ROLE_IDS } = require("../utils/staffRoles");
 
 const V2 = MessageFlags.IsComponentsV2;
 
-// /mensagens: abre direto o painel principal do Criador de mensagens, numa resposta efêmera
+// /mensagem: abre direto o painel principal do Criador de mensagens, numa resposta efêmera
 // (só quem usou o comando vê). Não existe mais a mensagem pública com o botão "Abrir editor".
 // Só quem tem um dos cargos de utils/staffRoles.js (ou Administrador) pode usar.
 module.exports = {
-  name: "mensagens",
+  name: "mensagem",
   category: "Comunidade",
   description: "Abre o criador de mensagens (só você vê).",
   staffOnly: true,
 
   data: new SlashCommandBuilder()
-    .setName("mensagens")
+    .setName("mensagem")
     .setDescription("Abre o criador de mensagens. Só você vê o painel.")
     .setContexts(InteractionContextType.Guild),
 
