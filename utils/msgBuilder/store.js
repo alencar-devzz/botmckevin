@@ -120,6 +120,7 @@ const newBlock = () => ({
   text: "",
   image: null,
   thumb: null,
+  imagePos: "below", // "above" = imagem acima do texto · "below" = abaixo do texto
   layout: "box",
   color: null,
   wide: false,
@@ -131,6 +132,9 @@ function normalize(doc) {
   const blocks = raw.slice(0, LIMITS.blocks).map((b) => ({
     ...newBlock(),
     ...(b ?? {}),
+    // Antes a posição da imagem era marcada com [imagem] no texto. O marcador saiu: se estava no começo, vira "acima".
+    imagePos: b?.imagePos === "above" || b?.imagePos === "below" ? b.imagePos : /^\s*\[imagem\]/i.test(b?.text ?? "") ? "above" : "below",
+    text: String(b?.text ?? "").replace(/\[imagem\]/gi, ""),
     buttons: (b?.buttons ?? []).slice(0, LIMITS.buttons).map((x) => ({ ...x, response: normalizeResponse(x.response) })),
   }));
   const cursor = Math.min(Math.max(Number(doc?.cursor) || 0, 0), blocks.length - 1);

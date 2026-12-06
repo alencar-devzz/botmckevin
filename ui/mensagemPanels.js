@@ -252,7 +252,6 @@ function buildTextPanel({ draft }) {
         "### Marcadores",
         "`[separador]`  linha fina entre trechos",
         "`[separador_largo]`  espaço maior entre trechos",
-        "`[imagem]`  posição da imagem principal (sem ele, ela vem depois do texto)",
         "-# Nenhum separador é colocado sozinho: ele só existe onde você escrever. Vale no começo, no meio e no fim do texto (no fim, ele separa da imagem ou dos botões).",
         "-# Markdown do Discord funciona normalmente. Emojis do servidor entram como `<:nome:id>`.",
       ].join("\n")
@@ -267,12 +266,25 @@ function buildTextPanel({ draft }) {
 function buildMediaPanel({ draft }) {
   const b = currentBlock(draft);
 
+  const above = b.imagePos === "above";
+  const posLocked = b.layout === "embed" || b.layout === "image";
+  const posNote =
+    b.layout === "embed"
+      ? "No Embed, a imagem sempre fica no fim do embed."
+      : b.layout === "image"
+        ? "No formato Apenas imagem não há texto para posicionar."
+        : `Posição atual: **${above ? "acima" : "abaixo"} do texto**. Use os botões para mover.`;
+
   const principal = box()
     .addTextDisplayComponents(
-      text(`### Imagem principal  ${sourceTag(b.image)}\n-# Aparece abaixo do texto. Envie um arquivo ou use um link (png, jpg, gif ou webp).`)
+      text(`### Imagem principal  ${sourceTag(b.image)}\n-# ${posNote}\n-# Envie um arquivo ou use um link (png, jpg, gif ou webp).`)
     )
     .addActionRowComponents(
-      row(btn("msg:med:main", b.image ? "Trocar imagem" : "Definir imagem", ButtonStyle.Primary), btn("msg:med:xmain", "Remover imagem", ButtonStyle.Danger).setDisabled(!b.image))
+      row(btn("msg:med:main", b.image ? "Trocar imagem" : "Definir imagem", ButtonStyle.Primary), btn("msg:med:xmain", "Remover imagem", ButtonStyle.Danger).setDisabled(!b.image)),
+      row(
+        btn("msg:med:up", "Mover para cima").setDisabled(!b.image || posLocked || above),
+        btn("msg:med:down", "Mover para baixo").setDisabled(!b.image || posLocked || !above)
+      )
     );
 
   const miniatura = box()

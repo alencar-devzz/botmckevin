@@ -295,6 +295,10 @@ async function handleMessageButton(interaction) {
   // ----- mídia -----
   if (customId === "msg:med:main") return interaction.showModal(modals.buildImageModal("main"));
   if (customId === "msg:med:thumb") return interaction.showModal(modals.buildImageModal("thumb"));
+  if (customId === "msg:med:up" || customId === "msg:med:down") {
+    block.imagePos = customId === "msg:med:up" ? "above" : "below";
+    return show(interaction, await persist(interaction, draft), "media");
+  }
   if (customId === "msg:med:xmain" || customId === "msg:med:xthumb") {
     const field = customId === "msg:med:xmain" ? "image" : "thumb";
     await store.dropSources([block[field]]);

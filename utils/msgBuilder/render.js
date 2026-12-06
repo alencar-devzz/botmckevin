@@ -112,16 +112,18 @@ function buildBlock(block, bi, media, ctx) {
     return new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(image));
   };
   let imagePlaced = false;
+  // posição da imagem principal definida na aba Mídia: acima do texto (padrão: abaixo)
+  if (image && layout === "box" && block.imagePos === "above") {
+    imagePlaced = true;
+    content.push(gallery());
+  }
   if (layout !== "image" && layout !== "embed") {
     let sectionUsed = false;
     for (const item of chunkText(block.text, { edges: true, image: true })) {
       if (item.type === "sep") {
         content.push(sep(item.large || large));
       } else if (item.type === "image") {
-        if (image && !imagePlaced) {
-          imagePlaced = true;
-          content.push(gallery());
-        }
+        // marcador [imagem] antigo: ignorado (a posição agora vem da aba Mídia)
       } else if (thumb && !sectionUsed) {
         sectionUsed = true;
         ctx.count += 3; // seção + texto + miniatura
@@ -138,7 +140,7 @@ function buildBlock(block, bi, media, ctx) {
     if (thumb && !sectionUsed) ctx.warnings.push(`Bloco ${bi + 1}: a miniatura só aparece quando há texto.`);
   }
 
-  // imagem principal: sem [imagem] no texto, vai depois do texto
+  // imagem principal abaixo do texto (a não ser que tenha sido posta acima)
   if (image && !imagePlaced && layout !== "embed") content.push(gallery());
 
   // botões

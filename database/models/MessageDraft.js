@@ -45,7 +45,8 @@ const blockSchema = new Schema(
     text: { type: String, default: "" },
     image: { type: String, default: null },
     thumb: { type: String, default: null },
-    layout: { type: String, default: "box" }, // box | plain | image
+    imagePos: { type: String, default: "below" }, // posição da imagem principal: above | below (em relação ao texto)
+    layout: { type: String, default: "box" }, // box | image | embed (plain é antigo e vira box)
     color: { type: String, default: null }, // chave de cor pronta ou #RRGGBB
     wide: { type: Boolean, default: false }, // espaçamento amplo entre as partes
     buttons: { type: [buttonSchema], default: [] },
