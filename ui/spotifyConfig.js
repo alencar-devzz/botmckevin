@@ -13,7 +13,6 @@ const {
   TextInputStyle,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
-const { ICON, iconButton, toggleSetting, linkSetting, headerSection, absorb, pack } = require("./settingSection");
 const { textLabel, modal } = require("./modalHelpers");
 const { vagalumeAvailable } = require("../utils/spotify/lyrics");
 const { DEFAULT_LABELS, DEFAULT_INFO_LABELS, INFO_OFFSET_STEP, INFO_OFFSET_MAX, PILL_OFFSET_STEP } = require("../utils/spotify/store");
@@ -53,10 +52,11 @@ const lyricsText = (cfg) =>
 // ---------- Painel principal ----------
 
 function buildSpotifyHome(guild, cfg) {
-  const header = headerSection("Comando spotify", "Card com a música que a pessoa está ouvindo no Spotify.", {
-    id: "sptcfg_toggle",
-    on: cfg.enabled,
-  });
+  const header = new ContainerBuilder().addTextDisplayComponents(
+    text("### Comando spotify"),
+    text("-# Card com a música que a pessoa está ouvindo no Spotify. Defina quem usa, onde, o visual e o comportamento."),
+    text(`-# Comando: **${cfg.enabled ? "ativado" : "desativado"}**`)
+  );
 
   const status = new ContainerBuilder().addTextDisplayComponents(
     text("**Situação atual**"),
@@ -79,23 +79,27 @@ function buildSpotifyHome(guild, cfg) {
   );
 
   const controls = new ContainerBuilder()
-    .addSectionComponents(
-      linkSetting("sptcfg_access", "Quem usa", "Clique para trocar o modo.", {
-        value: cfg.access === "roles" ? "Só cargos" : "Todos",
-        icon: ICON.edit,
-      }),
-      toggleSetting("sptcfg_others", "Outras pessoas", "Ver a música de outra pessoa com @pessoa.", cfg.allowOthers),
-      linkSetting("sptcfg_page:use", "Uso e canais", "Onde funciona e a espera entre usos."),
-      linkSetting("sptcfg_page:look", "Aparência", "Cores, formato e posição do card."),
-      linkSetting("sptcfg_page:buttons", "Botões e letra", "Botões do card e fonte da letra."),
-      linkSetting("sptcfg_page:behavior", "Comportamento", "Apagar o card e mensagens.")
-    )
+    .addTextDisplayComponents(text("**Ajustes rápidos**"), text("-# Clique para alternar cada opção."))
     .addActionRowComponents(
-      new ActionRowBuilder().addComponents(iconButton("sptcfg_reset", ICON.reset, ButtonStyle.Danger))
+      row(
+        btn("sptcfg_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
+        btn("sptcfg_access", `Quem usa: ${cfg.access === "roles" ? "Só cargos" : "Todos"}`),
+        btn("sptcfg_others", `Outras pessoas: ${yesNo(cfg.allowOthers)}`)
+      )
+    )
+    .addSeparatorComponents(new SeparatorBuilder())
+    .addActionRowComponents(
+      row(
+        btn("sptcfg_page:use", "Uso e canais"),
+        btn("sptcfg_page:look", "Aparência"),
+        btn("sptcfg_page:buttons", "Botões e letra"),
+        btn("sptcfg_page:behavior", "Comportamento"),
+        btn("sptcfg_reset", "Restaurar padrão", ButtonStyle.Danger)
+      )
     );
   addBackButton(controls, "back_comunidade");
 
-  return pack([absorb(header, status), controls]);
+  return [header, status, controls];
 }
 
 // ---------- Uso e canais ----------
@@ -152,14 +156,16 @@ function buildSpotifyUse(guild, cfg) {
         `-# Quem usa: **${ACCESS_LABEL[cfg.access]}** · Outras pessoas: **${yesNo(cfg.allowOthers)}** · Espera: **${cfg.cooldown ? `${cfg.cooldown}s` : "nenhuma"}**`
       )
     )
-    .addSectionComponents(
-      linkSetting("sptcfg_access:use", "Quem usa", "Clique para trocar o modo.", { value: cfg.access === "roles" ? "Só cargos" : "Todos", icon: ICON.edit }),
-      toggleSetting("sptcfg_others:use", "Outras pessoas", "Ver a música de outra pessoa com @pessoa.", cfg.allowOthers),
-      linkSetting("sptcfg_edit:cooldown", "Espera por pessoa", cfg.cooldown ? `Hoje: ${cfg.cooldown}s entre usos.` : "Hoje: sem espera.", { icon: ICON.edit })
+    .addActionRowComponents(
+      row(
+        btn("sptcfg_access:use", `Quem usa: ${cfg.access === "roles" ? "Só cargos" : "Todos"}`),
+        btn("sptcfg_others:use", `n!spotify @pessoa: ${yesNo(cfg.allowOthers)}`),
+        btn("sptcfg_edit:cooldown", "Espera por pessoa")
+      )
     );
   addBackButton(container, "sptcfg_home");
 
-  return pack([header, container]);
+  return [header, container];
 }
 
 // ---------- Aparência ----------
@@ -196,10 +202,12 @@ function buildSpotifyLook(cfg) {
       text("**Barra e elementos**"),
       text(`-# Barra: **${BAR_LABEL[cfg.barColor]}**${barNote}. Na cor da capa, capa cinza = barra verde.`)
     )
-    .addSectionComponents(
-      linkSetting("sptcfg_bar", "Cor da barra", "Clique para trocar.", { value: BAR_SHORT[cfg.barColor], icon: ICON.edit }),
-      toggleSetting("sptcfg_pill", "Pílula do Spotify", "Mostrar a pílula no card.", cfg.showPill),
-      toggleSetting("sptcfg_nowplaying", "Faixa Ouvindo agora", "Mostrar a faixa inferior.", cfg.showNowPlaying)
+    .addActionRowComponents(
+      row(
+        btn("sptcfg_bar", `Barra: ${BAR_SHORT[cfg.barColor]}`),
+        btn("sptcfg_pill", `Pílula: ${yesNo(cfg.showPill)}`),
+        btn("sptcfg_nowplaying", `Faixa Ouvindo agora: ${yesNo(cfg.showNowPlaying)}`)
+      )
     )
     .addSeparatorComponents(new SeparatorBuilder())
     .addTextDisplayComponents(text("**Intensidade do vidro**"))
@@ -216,7 +224,7 @@ function buildSpotifyLook(cfg) {
     );
   addBackButton(container, "sptcfg_home");
 
-  return pack([header, container]);
+  return [header, container];
 }
 
 // ---------- Cores ----------
@@ -253,7 +261,7 @@ function buildSpotifyColors(cfg) {
     );
   addBackButton(container, "sptcfg_page:look");
 
-  return pack([header, container]);
+  return [header, container];
 }
 
 // ---------- Formato ----------
@@ -276,20 +284,19 @@ function buildSpotifyShape(cfg) {
       )
     )
     .addSeparatorComponents(new SeparatorBuilder())
-    .addSectionComponents(
-      toggleSetting("sptcfg_times", "Tempos", "Mostrar 01:23 / 03:35.", cfg.showTimes),
-      toggleSetting("sptcfg_knob", "Bolinha da barra", "Mostrar a bolinha no progresso.", cfg.showKnob)
-    )
     .addActionRowComponents(
       row(
         btn("sptcfg_edit:shape", "Editar formato"),
-        btn("sptcfg_preview", "Pré-visualizar", ButtonStyle.Primary),
-        btn("sptcfg_resetshape", "Restaurar formato", ButtonStyle.Danger)
+        btn("sptcfg_times", `Tempos: ${yesNo(cfg.showTimes)}`),
+        btn("sptcfg_knob", `Bolinha: ${yesNo(cfg.showKnob)}`)
       )
+    )
+    .addActionRowComponents(
+      row(btn("sptcfg_preview", "Pré-visualizar", ButtonStyle.Primary), btn("sptcfg_resetshape", "Restaurar formato", ButtonStyle.Danger))
     );
   addBackButton(container, "sptcfg_page:look");
 
-  return pack([header, container]);
+  return [header, container];
 }
 
 // ---------- Posição ----------
@@ -358,7 +365,7 @@ function buildSpotifyPosition(cfg) {
     );
   addBackButton(container, "sptcfg_page:look");
 
-  return pack([header, container]);
+  return [header, container];
 }
 
 // ---------- Textos e ícones ----------
@@ -394,16 +401,18 @@ function buildSpotifyTexts(cfg) {
     .addActionRowComponents(
       row(btn("sptcfg_edit:texts_card", "Pílula e faixa inferior"), btn("sptcfg_edit:texts_info", "Painel de informações"))
     )
-    .addSectionComponents(
-      toggleSetting("sptcfg_avatar", "Foto", "Mostrar a foto de quem usou.", cfg.showAvatar),
-      linkSetting("sptcfg_name", "Nome", "Como o nome aparece no rodapé.", { value: NAME_LABEL[cfg.footerName], icon: ICON.edit })
+    .addActionRowComponents(
+      row(
+        btn("sptcfg_avatar", `Foto: ${yesNo(cfg.showAvatar)}`),
+        btn("sptcfg_name", `Nome: ${NAME_LABEL[cfg.footerName]}`)
+      )
     )
     .addActionRowComponents(
       row(btn("sptcfg_preview", "Pré-visualizar", ButtonStyle.Primary), btn("sptcfg_resettexts", "Restaurar textos", ButtonStyle.Danger))
     );
   addBackButton(container, "sptcfg_page:look");
 
-  return pack([header, container]);
+  return [header, container];
 }
 
 // ---------- Botões e letra ----------
@@ -429,15 +438,20 @@ function buildSpotifyButtons(cfg) {
     );
 
   const container = new ContainerBuilder()
-    .addTextDisplayComponents(text("**Botões do card**"))
-    .addSectionComponents(
-      toggleSetting("sptcfg_infobtn", "Informações e letra", "Botão com os dados e a letra.", cfg.showInfoButton),
-      toggleSetting("sptcfg_refreshbtn", "Atualizar", "Botão para atualizar o card.", cfg.showRefreshButton),
-      linkSetting("sptcfg_style:info", "Cor do Informações", "Clique para trocar.", { value: STYLE_LABEL[cfg.infoStyle], icon: ICON.edit }),
-      linkSetting("sptcfg_style:refresh", "Cor do Atualizar", "Clique para trocar.", { value: STYLE_LABEL[cfg.refreshStyle], icon: ICON.edit })
+    .addTextDisplayComponents(text("**Botões do card**"), text("-# Clique para ligar ou desligar cada botão."))
+    .addActionRowComponents(
+      row(
+        btn("sptcfg_infobtn", `Informações e letra: ${yesNo(cfg.showInfoButton)}`),
+        btn("sptcfg_refreshbtn", `Atualizar: ${yesNo(cfg.showRefreshButton)}`),
+        btn("sptcfg_edit:labels", "Textos dos botões")
+      )
     )
     .addActionRowComponents(
-      row(btn("sptcfg_edit:labels", "Textos dos botões"), btn("sptcfg_edit:btn_emoji", "Emojis dos botões"))
+      row(
+        btn("sptcfg_style:info", `Cor do Informações: ${STYLE_LABEL[cfg.infoStyle]}`),
+        btn("sptcfg_style:refresh", `Cor do Atualizar: ${STYLE_LABEL[cfg.refreshStyle]}`),
+        btn("sptcfg_edit:btn_emoji", "Emojis dos botões")
+      )
     )
     .addSeparatorComponents(new SeparatorBuilder())
     .addTextDisplayComponents(
@@ -456,7 +470,7 @@ function buildSpotifyButtons(cfg) {
     );
   addBackButton(container, "sptcfg_home");
 
-  return pack([header, container]);
+  return [header, container];
 }
 
 // ---------- Comportamento ----------
@@ -490,7 +504,7 @@ function buildSpotifyBehavior(cfg) {
     );
   addBackButton(container, "sptcfg_home");
 
-  return pack([header, container]);
+  return [header, container];
 }
 
 // ---------- Modais ----------

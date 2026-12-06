@@ -11,7 +11,6 @@ const {
   ChannelType,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
-const { ICON, iconButton, toggleSetting, linkSetting, headerSection, absorb, pack } = require("./settingSection");
 const { textLabel, modal } = require("./modalHelpers");
 
 // Painéis do menu: Comunidade e interação → Canal de ausentes
@@ -37,10 +36,10 @@ const NATIVE_TIMEOUTS = [
 function buildAusentesHome(guild, cfg, info) {
   const channel = cfg.channelId ? guild.channels.cache.get(cfg.channelId) : null;
 
-  const header = headerSection(
-    "Canal de ausentes",
-    "Quem entra no canal de voz de ausentes (AFK) fica sem falar e/ou sem ouvir.",
-    { id: "ausentes_toggle", on: cfg.enabled }
+  const header = new ContainerBuilder().addTextDisplayComponents(
+    text("### Canal de ausentes"),
+    text("-# Quem entra no canal de voz de ausentes (AFK) fica sem falar e/ou sem ouvir na call."),
+    text(`-# Sistema: **${cfg.enabled ? "ativado" : "desativado"}**${cfg.enabled ? "" : " · ninguém está sendo bloqueado"}`)
   );
 
   const lines = [
@@ -87,28 +86,34 @@ function buildAusentesHome(guild, cfg, info) {
     .addActionRowComponents(new ActionRowBuilder().addComponents(channelSelect));
 
   const controls = new ContainerBuilder()
-    .addSectionComponents(
-      toggleSetting("ausentes_mic", "Microfone", "Bloquear o microfone de quem entra.", cfg.blockMic),
-      toggleSetting("ausentes_audio", "Áudio", "Bloquear o áudio de quem entra.", cfg.blockAudio),
-      toggleSetting("ausentes_logjoin", "Log de entrada", "Registrar quem entra no canal.", cfg.logJoin),
-      toggleSetting("ausentes_logleave", "Log de saída", "Registrar quem sai do canal.", cfg.logLeave),
-      toggleSetting("ausentes_admins", "Admins isentos", "Administradores não são bloqueados.", cfg.exemptAdmins),
-      linkSetting("ausentes_page:roles", "Cargos isentos", "Quem entra sem ser bloqueado."),
-      linkSetting("ausentes_edit", "Tempo no canal", "Desconectar depois de um tempo.", {
-        value: cfg.disconnectAfter ? `${cfg.disconnectAfter} min` : "nunca",
-        icon: ICON.edit,
-      }),
-      linkSetting("ausentes_page:tools", "Ferramentas", "Aplicar ou limpar em quem já está no canal.")
+    .addTextDisplayComponents(text("**Ajustes rápidos**"))
+    .addActionRowComponents(
+      new ActionRowBuilder().addComponents(
+        btn("ausentes_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
+        btn("ausentes_mic", `Microfone: ${yesNo(cfg.blockMic)}`),
+        btn("ausentes_audio", `Áudio: ${yesNo(cfg.blockAudio)}`)
+      )
     )
     .addActionRowComponents(
       new ActionRowBuilder().addComponents(
-        iconButton("ausentes_clear", ICON.trash, ButtonStyle.Danger, !cfg.channelId),
-        iconButton("ausentes_reset", ICON.reset, ButtonStyle.Danger)
+        btn("ausentes_logjoin", `Log de entrada: ${yesNo(cfg.logJoin)}`),
+        btn("ausentes_logleave", `Log de saída: ${yesNo(cfg.logLeave)}`),
+        btn("ausentes_admins", `Admins isentos: ${yesNo(cfg.exemptAdmins)}`)
+      )
+    )
+    .addSeparatorComponents(new SeparatorBuilder())
+    .addActionRowComponents(
+      new ActionRowBuilder().addComponents(
+        btn("ausentes_page:roles", "Cargos isentos"),
+        btn("ausentes_edit", "Tempo no canal"),
+        btn("ausentes_page:tools", "Ferramentas"),
+        btn("ausentes_clear", "Remover canal", ButtonStyle.Danger, !cfg.channelId),
+        btn("ausentes_reset", "Restaurar padrão", ButtonStyle.Danger)
       )
     );
   addBackButton(controls, "back_comunidade");
 
-  return pack([absorb(header, status), picker, controls]);
+  return [header, status, picker, controls];
 }
 
 // ---------- Cargos isentos ----------

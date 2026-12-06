@@ -12,7 +12,6 @@ const {
   ChannelType,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
-const { ICON, iconButton, toggleSetting, linkSetting, headerSection, absorb, pack } = require("./settingSection");
 const { textLabel, modal } = require("./modalHelpers");
 
 // Painel do menu: Comunidade e interação → Convites (configuração do sistema do comando /convites).
@@ -38,10 +37,11 @@ function roleName(guild, roleId) {
 // ---------- Visão geral ----------
 
 function buildInviteHome(guild, cfg, overview) {
-  const header = headerSection("Convites", "Recompensas por convite, contas recentes e aviso de conquistas.", {
-    id: "invcfg_toggle",
-    on: cfg.enabled,
-  });
+  const header = new ContainerBuilder().addTextDisplayComponents(
+    text("### Convites"),
+    text("-# Recompensas por convite, detecção de contas recentes e aviso de conquistas."),
+    text(`-# Sistema: **${cfg.enabled ? "ativado" : "desativado"}**${cfg.enabled ? "" : " · nenhuma entrada nova está sendo contada"}`)
+  );
 
   const status = new ContainerBuilder().addTextDisplayComponents(
     text("**Situação atual**"),
@@ -56,13 +56,18 @@ function buildInviteHome(guild, cfg, overview) {
     )
   );
 
-  const controls = new ContainerBuilder().addSectionComponents(
-    linkSetting("invcfg_page:rewards", "Recompensas", "Cargos entregues por meta de convites."),
-    linkSetting("invcfg_page:settings", "Configuração", "Idade da conta, conquistas e bônus.")
-  );
+  const controls = new ContainerBuilder()
+    .addTextDisplayComponents(text("**Ajustes rápidos**"))
+    .addActionRowComponents(
+      row(
+        btn("invcfg_page:rewards", "Recompensas"),
+        btn("invcfg_page:settings", "Configuração"),
+        btn("invcfg_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success)
+      )
+    );
   addBackButton(controls, "back_comunidade");
 
-  return pack([absorb(header, status), controls]);
+  return [header, status, controls];
 }
 
 // ---------- Recompensas ----------
@@ -103,7 +108,7 @@ function buildInviteRewards(guild, cfg) {
   body.addSeparatorComponents(new SeparatorBuilder());
   body.addActionRowComponents(row(btn("invcfg_home", "Voltar")));
 
-  return pack([header, body]);
+  return [header, body];
 }
 
 function buildInviteRewardPick(guild) {
@@ -122,7 +127,7 @@ function buildInviteRewardPick(guild) {
   body.addSeparatorComponents(new SeparatorBuilder());
   body.addActionRowComponents(row(btn("invcfg_page:rewards", "Cancelar")));
 
-  return pack([header, body]);
+  return [header, body];
 }
 
 // ---------- Configuração ----------
@@ -160,7 +165,7 @@ function buildInviteSettings(guild, cfg) {
     .addActionRowComponents(row(btn("invcfg_edit:fakedays", "Editar idade mínima")))
     .addTextDisplayComponents(text("**Canal de conquistas**\n-# Onde o bot avisa quando alguém ganha um cargo de recompensa."))
     .addActionRowComponents(row(channelSelect))
-    .addSectionComponents(toggleSetting("invcfg_announce_toggle", "Avisar conquistas", "Avisar no canal quando alguém ganha um cargo.", cfg.announceRewards))
+    .addActionRowComponents(row(btn("invcfg_announce_toggle", `Avisar conquistas: ${yesNo(cfg.announceRewards)}`)))
     .addTextDisplayComponents(text("**Ajuste manual de bônus**\n-# Soma (ou subtrai) convites válidos de uma pessoa, fora da contagem normal."))
     .addActionRowComponents(row(bonusSelect))
     .addTextDisplayComponents(text(bonusLines));
@@ -168,7 +173,7 @@ function buildInviteSettings(guild, cfg) {
   body.addSeparatorComponents(new SeparatorBuilder());
   body.addActionRowComponents(row(btn("invcfg_home", "Voltar"), btn("invcfg_reset", "Restaurar tudo", ButtonStyle.Danger)));
 
-  return pack([header, body]);
+  return [header, body];
 }
 
 // ---------- Modais ----------

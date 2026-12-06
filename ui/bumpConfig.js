@@ -11,7 +11,6 @@ const {
   TextInputStyle,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
-const { ICON, iconButton, toggleSetting, linkSetting, headerSection, absorb, pack } = require("./settingSection");
 const { textLabel, modal } = require("./modalHelpers");
 const { formatInterval } = require("../utils/bump/render");
 const { DISBOARD_ID, KIND_LABEL, VARIABLES, DEFAULT_SUCCESS_KEYWORDS } = require("../utils/bump/defaults");
@@ -42,10 +41,10 @@ const inline = (value, max = 80) => {
 // ---------- Painel principal ----------
 
 function buildBumpHome(guild, cfg, state) {
-  const header = headerSection(
-    "Bump reminder",
-    "Avisa a hora de dar bump, agradece quem deu e marca essa pessoa no próximo aviso.",
-    { id: "bumpcfg_toggle:enabled", on: cfg.enabled }
+  const header = new ContainerBuilder().addTextDisplayComponents(
+    text("### Bump reminder"),
+    text("-# Avisa a hora de dar bump, agradece quem deu e marca essa pessoa no próximo aviso."),
+    text(`-# Sistema: **${cfg.enabled ? "ativado" : "desativado"}**`)
   );
 
   const botLabel = cfg.bumpBotId === DISBOARD_ID ? "DISBOARD" : `ID ${cfg.bumpBotId}`;
@@ -82,27 +81,36 @@ function buildBumpHome(guild, cfg, state) {
   );
 
   const controls = new ContainerBuilder()
-    .addSectionComponents(
-      toggleSetting("bumpcfg_toggle:remind", "Lembrete", "Avisar a hora de dar bump.", cfg.remind),
-      toggleSetting("bumpcfg_toggle:thank", "Agradecer", "Agradecer quem deu o bump.", cfg.thank),
-      toggleSetting("bumpcfg_toggle:mentionLastBumper", "Marcar no lembrete", "Marcar quem bumpou por último.", cfg.mentionLastBumper),
-      toggleSetting("bumpcfg_toggle:thanksMention", "Marcar no agradecimento", "Marcar quem deu o bump.", cfg.thanksMention),
-      toggleSetting("bumpcfg_toggle:deleteOldReminder", "Apagar lembrete antigo", "Apagar o anterior ao bumpar.", cfg.deleteOldReminder),
-      linkSetting("bumpcfg_page:channels", "Canal e cargos", "Onde avisar e quem marcar."),
-      linkSetting("bumpcfg_page:reminder", "Mensagem do lembrete", "Texto, formato e imagens."),
-      linkSetting("bumpcfg_page:thanks", "Mensagem do agradecimento", "Texto, formato e imagens."),
-      linkSetting("bumpcfg_timing", "Tempos e detecção", "Intervalo e bot de bump.", { icon: ICON.edit })
+    .addTextDisplayComponents(text("**Ajustes rápidos**"), text("-# Clique para alternar cada opção."))
+    .addActionRowComponents(
+      new ActionRowBuilder().addComponents(
+        btn("bumpcfg_toggle:enabled", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
+        btn("bumpcfg_toggle:remind", `Lembrete: ${yesNo(cfg.remind)}`),
+        btn("bumpcfg_toggle:thank", `Agradecer: ${yesNo(cfg.thank)}`),
+        btn("bumpcfg_toggle:mentionLastBumper", `Marcar último: ${yesNo(cfg.mentionLastBumper)}`),
+        btn("bumpcfg_toggle:thanksMention", `Marcar no agradecimento: ${yesNo(cfg.thanksMention)}`)
+      )
     )
     .addActionRowComponents(
       new ActionRowBuilder().addComponents(
-        iconButton("bumpcfg_preview", ICON.search),
-        iconButton("bumpcfg_send", ICON.send, ButtonStyle.Primary),
-        iconButton("bumpcfg_reset", ICON.reset, ButtonStyle.Danger)
+        btn("bumpcfg_page:channels", "Canal e cargos"),
+        btn("bumpcfg_page:reminder", "Mensagem do lembrete"),
+        btn("bumpcfg_page:thanks", "Mensagem do agradecimento"),
+        btn("bumpcfg_timing", "Tempos e detecção")
+      )
+    )
+    .addSeparatorComponents(new SeparatorBuilder())
+    .addActionRowComponents(
+      new ActionRowBuilder().addComponents(
+        btn("bumpcfg_toggle:deleteOldReminder", `Apagar lembrete antigo: ${yesNo(cfg.deleteOldReminder)}`),
+        btn("bumpcfg_preview", "Pré-visualizar"),
+        btn("bumpcfg_send", "Enviar lembrete agora", ButtonStyle.Primary),
+        btn("bumpcfg_reset", "Restaurar padrão", ButtonStyle.Danger)
       )
     );
   addBackButton(controls, "back_moderacao");
 
-  return pack([absorb(header, status), controls]);
+  return [header, status, controls];
 }
 
 // ---------- Confirmação de restaurar ----------
