@@ -21,7 +21,7 @@ const num = (n) => Number(n).toLocaleString("pt-BR");
 // Emojis do próprio bot usados nos atalhos e nos botões de ícone do editor
 const E = {
   more: { name: "more", id: "1576686110333992990" },
-  note: { name: "note", id: "1576685963382489248" },
+  pencil: { name: "pencil3", id: "1578547840253300797" },
   gallery: { name: "galery", id: "1579159979162730759" },
   brush: { name: "brush", id: "1576685999700967456" },
   touch: { name: "interaction", id: "1576686140130459881" },
@@ -176,27 +176,31 @@ function blockParts(b) {
   const len = textLength(b.text);
   const imgs = b.image && b.thumb ? "Imagem principal e miniatura" : b.image ? "Só a imagem principal" : b.thumb ? "Só a miniatura" : "Nenhuma imagem enviada";
   return [
-    { view: "text", emoji: E.note, short: "Texto", title: "Texto do bloco", sub: len ? `${num(len)} caracteres escritos` : "Nada escrito ainda" },
+    { view: "text", emoji: E.pencil, short: "Texto", title: "Texto do bloco", sub: len ? `${num(len)} caracteres escritos` : "Nada escrito ainda" },
     { view: "media", emoji: E.gallery, short: "Imagens", title: "Imagens", sub: imgs },
     { view: "look", emoji: E.brush, short: "Visual", title: "Visual do bloco", sub: `${MSG_LAYOUTS[b.layout]?.label ?? "Container"} · ${colorLabel(b.color)}` },
     { view: "btns", emoji: E.touch, short: "Botões", title: "Botões e respostas", sub: b.buttons.length ? `${b.buttons.length} de ${LIMITS.buttons} botões` : "Sem botões ainda" },
   ];
 }
 
-// Atalhos compactos no pé de cada parte: um botão (emoji + nome) para cada uma das outras partes
+// Navegação entre as partes do bloco (Texto > Imagens > Visual > Botões): voltar e avançar,
+// cada um no seu próprio container, com separadores em cima e embaixo do botão.
+const PART_ORDER = ["text", "media", "look", "btns"];
+const LEFT_EMOJI = { name: "left2", id: "1576686022643814480" };
+const RIGHT_EMOJI = { name: "right2", id: "1576686028587012217" };
+
 function partJump(draft, current) {
-  return box().addActionRowComponents(
-    row(
-      ...blockParts(currentBlock(draft)).map((part) =>
-        new ButtonBuilder()
-          .setCustomId(`msg:go:${part.view}`)
-          .setEmoji(part.emoji)
-          .setLabel(part.short)
-          .setStyle(part.view === current ? ButtonStyle.Primary : ButtonStyle.Secondary)
-          .setDisabled(part.view === current)
-      )
-    )
-  );
+  const at = PART_ORDER.indexOf(current);
+  const prev = PART_ORDER[at - 1];
+  const next = PART_ORDER[at + 1];
+  const arrow = (emoji, target) => {
+    const container = box();
+    container.addSeparatorComponents(divider());
+    container.addActionRowComponents(row(iconBtn(`msg:go:${target ?? current}`, emoji).setDisabled(!target)));
+    container.addSeparatorComponents(divider());
+    return container;
+  };
+  return [arrow(LEFT_EMOJI, prev), arrow(RIGHT_EMOJI, next)];
 }
 
 // Tela de Blocos: o seletor continua no topo e as mesmas opções aparecem embaixo, uma por linha
@@ -309,7 +313,7 @@ function buildTextPanel({ draft }) {
     )
   );
 
-  return [partTitle(draft, "Texto"), atual, marcadores, partJump(draft, "text"), partNav(draft, "text")];
+  return [partTitle(draft, "Texto"), atual, marcadores, ...partJump(draft, "text"), partNav(draft, "text")];
 }
 
 // ---------- mídia ----------
@@ -354,7 +358,7 @@ function buildMediaPanel({ draft }) {
   );
   if (b.thumb) miniatura.addActionRowComponents(row(iconBtn("msg:med:xthumb", E.trash, ButtonStyle.Danger)));
 
-  return [partTitle(draft, "Mídia"), principal, miniatura, partJump(draft, "media"), partNav(draft, "media")];
+  return [partTitle(draft, "Mídia"), principal, miniatura, ...partJump(draft, "media"), partNav(draft, "media")];
 }
 
 // ---------- aparência ----------
@@ -394,7 +398,7 @@ function buildLookPanel({ draft }) {
     .addTextDisplayComponents(text(`### Espaçamento amplo  ${tag(b.wide)}\n-# Todos os separadores do bloco ficam com espaçamento amplo.`))
     .addActionRowComponents(row(b.wide ? btn("msg:look:wide", "Desativar", ButtonStyle.Danger) : btn("msg:look:wide", "Ativar", ButtonStyle.Success)));
 
-  return [partTitle(draft, "Aparência"), formato, cor, espaco, partJump(draft, "look"), partNav(draft, "look")];
+  return [partTitle(draft, "Aparência"), formato, cor, espaco, ...partJump(draft, "look"), partNav(draft, "look")];
 }
 
 // ---------- botões ----------
@@ -437,7 +441,7 @@ function buildButtonsPanel({ draft }) {
     row(btn("msg:btn:add", "Adicionar botão", ButtonStyle.Success).setDisabled(b.buttons.length >= LIMITS.buttons))
   );
 
-  return [partTitle(draft, "Botões"), lista, acoes, partJump(draft, "btns"), partNav(draft, "btns")];
+  return [partTitle(draft, "Botões"), lista, acoes, ...partJump(draft, "btns"), partNav(draft, "btns")];
 }
 
 // ---------- resposta do botão ----------
