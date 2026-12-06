@@ -476,10 +476,10 @@ function buildButtonsPanel({ draft }) {
       row(
         btn(`msg:btn:edit:${i}`, `Editar botão ${i + 1}`),
         btn(`msg:btn:resp:${i}`, `Resposta ${i + 1}`, hasResponse(x) ? ButtonStyle.Primary : ButtonStyle.Secondary).setDisabled(Boolean(x.url)),
-        btn(`msg:btn:del:${i}`, `Remover botão ${i + 1}`, ButtonStyle.Danger)
+        iconBtn(`msg:btn:del:${i}`, E.trash, ButtonStyle.Danger)
       )
     ),
-    row(btn("msg:btn:add", "Adicionar botão", ButtonStyle.Success).setDisabled(b.buttons.length >= LIMITS.buttons))
+    row(iconBtn("msg:btn:add", E.more, ButtonStyle.Success).setDisabled(b.buttons.length >= LIMITS.buttons))
   );
 
   return [partTitle(draft, "Botões"), lista, addPartFooter(acoes, draft, "btns"), partNav(draft, "btns")];
@@ -627,8 +627,8 @@ function buildResponseButtonsPanel({ draft }) {
   const lista = box()
     .addTextDisplayComponents(text([`### Botões  (${r.buttons.length} de ${LIMITS.respButtons})`, ...lines].join("\n")))
     .addActionRowComponents(
-      ...r.buttons.map((_, i) => row(btn(`msg:rbtn:edit:${i}`, `Editar botão ${i + 1}`), btn(`msg:rbtn:del:${i}`, `Remover botão ${i + 1}`, ButtonStyle.Danger))),
-      row(btn("msg:rbtn:add", "Adicionar botão", ButtonStyle.Success).setDisabled(r.buttons.length >= LIMITS.respButtons))
+      ...r.buttons.map((_, i) => row(btn(`msg:rbtn:edit:${i}`, `Editar botão ${i + 1}`), iconBtn(`msg:rbtn:del:${i}`, E.trash, ButtonStyle.Danger))),
+      row(iconBtn("msg:rbtn:add", E.more, ButtonStyle.Success).setDisabled(r.buttons.length >= LIMITS.respButtons))
     );
 
   return [head, lista, row(btn("msg:go:resp", "Voltar à resposta"))];
