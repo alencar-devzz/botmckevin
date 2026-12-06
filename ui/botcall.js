@@ -1,7 +1,6 @@
 const {
   ContainerBuilder,
   TextDisplayBuilder,
-  SeparatorBuilder,
   ChannelSelectMenuBuilder,
   ChannelType,
   ButtonBuilder,
@@ -29,42 +28,24 @@ function buildCallSelect(customId) {
   );
 }
 
-// Texto do status e a dica que aparece embaixo dele, de acordo com a situação real do bot
+// Status curto e, só quando ajuda, o motivo da desconexão
 function describeView(view) {
   const since = view.since ? Math.floor(view.since / 1000) : null;
 
   switch (view.status) {
     case "connected":
-      return {
-        status: since ? `Conectado desde <t:${since}:R>` : "Conectado",
-        hint:
-          "O bot fica na call e volta sozinho se a conexão cair ou se ele reiniciar. " +
-          "Se um membro desconectar o bot manualmente, ele não volta.",
-      };
-
+      return { status: since ? `Conectado <t:${since}:R>` : "Conectado", hint: null };
     case "connecting":
-      return { status: "Conectando", hint: "O bot está entrando na call." };
-
+      return { status: "Conectando", hint: null };
     case "reconnecting":
-      return {
-        status: "Reconectando",
-        hint: "A conexão com a call foi perdida. O bot está tentando voltar sozinho.",
-      };
-
+      return { status: "Reconectando", hint: null };
     default: {
       const hints = {
-        button: "O bot foi desconectado pelo painel e só volta quando você clicar em Conectar.",
-        member: "Um membro desconectou o bot. Ele não volta sozinho: clique em Conectar para chamá-lo de volta.",
-        channel_deleted: "A call anterior foi apagada. Selecione outra call para o bot entrar.",
+        button: "desconectado pelo painel",
+        member: "desconectado por um membro",
+        channel_deleted: "a call foi apagada",
       };
-      return {
-        status: "Desconectado",
-        hint:
-          hints[view.reason] ??
-          (view.channelId
-            ? "Clique em Conectar para o bot entrar na call."
-            : "Selecione uma call abaixo para o bot entrar."),
-      };
+      return { status: "Desconectado", hint: hints[view.reason] ?? null };
     }
   }
 }
@@ -77,18 +58,15 @@ function buildBotcallPanel(view = {}) {
   const safe = { channelId: null, status: "disconnected", reason: null, since: null, ...view };
   const { status, hint } = describeView(safe);
 
+  const where = safe.channelId ? `<#${safe.channelId}>` : "nenhuma call selecionada";
   const text = [
-    "## Call do bot",
-    "-# Sistema de **Call** do bot",
-    "",
-    `**Call selecionada:** ${safe.channelId ? `<#${safe.channelId}>` : "Não selecionada"}`,
-    `**Status:** ${status}`,
-    `-# ${hint}`,
+    "### Bot na call",
+    `${where} · ${status}${hint ? ` · ${hint}` : ""}`,
   ].join("\n");
 
-  const container = new ContainerBuilder()
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent(text))
-    .addSeparatorComponents(new SeparatorBuilder());
+  const container = new ContainerBuilder().addTextDisplayComponents(
+    new TextDisplayBuilder().setContent(text)
+  );
 
   if (!safe.channelId) {
     container.addActionRowComponents(buildCallSelect(IDS.selectInitial));
