@@ -3,6 +3,7 @@ const { getClConfig, canUseCl } = require("../utils/cl/store");
 const { suppressMessage, clearSuppressed } = require("../utils/logs/suppress");
 const { activeCategory, deliver } = require("../utils/logs/send");
 const { userChip, channelChip, code, field, group } = require("../utils/logs/format");
+const { buildTranscript } = require("../utils/logs/transcript");
 
 const staffRoles = require("../utils/staffRoles");
 
@@ -78,11 +79,31 @@ async function mapLimit(list, limit, fn) {
   await Promise.all(workers);
 }
 
-const deleteOne = (msg) => msg.delete().then(() => 1).catch(() => 0);
+// Guarda o que dá para recuperar da mensagem (vai no mensagens.txt anexado ao log)
+const toEntry = (msg) => ({
+  author: msg.author?.username,
+  authorId: msg.author?.id,
+  createdAt: msg.createdTimestamp,
+  content: msg.content,
+  attachments: [...(msg.attachments?.values() ?? [])].map((a) => a.url),
+  channel: msg.channel?.name,
+});
+
+// entries recebe só as mensagens que foram realmente apagadas
+const deleteOne = (msg, entries) => {
+  const entry = toEntry(msg); // captura antes de apagar
+  return msg
+    .delete()
+    .then(() => {
+      entries.push(entry);
+      return 1;
+    })
+    .catch(() => 0);
+};
 
 // Apaga em lote (instantâneo) o que tem menos de 14 dias e, em paralelo, o que for mais antigo (um a um, vários ao mesmo tempo).
 // Todos os pedidos saem juntos: a fila de limite de taxa do discord.js organiza o resto.
-async function remove(channel, messages) {
+async function remove(channel, messages, entries) {
   const limit = Date.now() - BULK_LIMIT;
   const fresh = messages.filter((m) => m.createdTimestamp > limit);
   const old = messages.filter((m) => m.createdTimestamp <= limit);
@@ -93,12 +114,15 @@ async function remove(channel, messages) {
     const chunk = fresh.slice(i, i + 100);
     jobs.push(
       (async () => {
-        if (chunk.length === 1) return deleteOne(chunk[0]);
+        if (chunk.length === 1) return deleteOne(chunk[0], entries);
         const result = await channel.bulkDelete(chunk.map((m) => m.id), true).catch(() => null);
-        if (result) return result.size;
+        if (result) {
+          chunk.forEach((m) => result.has(m.id) && entries.push(toEntry(m)));
+          return result.size;
+        }
         let n = 0; // o lote falhou: apaga uma a uma, várias ao mesmo tempo
         await mapLimit(chunk, 6, async (m) => {
-          n += await deleteOne(m);
+          n += await deleteOne(m, entries);
         });
         return n;
       })().then((n) => {
@@ -109,7 +133,7 @@ async function remove(channel, messages) {
   if (old.length) {
     jobs.push(
       mapLimit(old, 6, async (m) => {
-        deleted += await deleteOne(m);
+        deleted += await deleteOne(m, entries);
       })
     );
   }
@@ -121,7 +145,7 @@ async function remove(channel, messages) {
 // Varre o canal (do mais novo para o mais antigo) apagando as mensagens da pessoa ENQUANTO busca a próxima página:
 // a busca e a exclusão andam juntas em vez de uma esperar a outra.
 // budget = { remaining } é compartilhado entre os canais (limite de quantidade do painel).
-async function sweep(channel, userId, cfg, budget, skipId, ids) {
+async function sweep(channel, userId, cfg, budget, skipId, ids, entries) {
   const minTs = cfg.includeOld ? 0 : Date.now() - BULK_LIMIT;
   const pending = [];
   const seen = new Set();
@@ -135,7 +159,7 @@ async function sweep(channel, userId, cfg, budget, skipId, ids) {
       ids.push(m.id);
     });
     pending.push(
-      remove(channel, list).then((n) => {
+      remove(channel, list, entries).then((n) => {
         deleted += n;
         budget.remaining += list.length - n; // o que não foi apagado volta para o limite
       })
@@ -195,7 +219,7 @@ function targetChannels(message, cfg) {
   return [message.channel, ...others]; // o canal atual vem primeiro
 }
 
-async function sendLog({ message, cfg, results, total, startedAt, target }) {
+async function sendLog({ message, cfg, results, total, startedAt, target, entries }) {
   if (!cfg.sendLog || !total) return;
   const guild = message.guild;
   const category = await activeCategory(guild, "mensagens");
@@ -222,6 +246,8 @@ async function sendLog({ message, cfg, results, total, startedAt, target }) {
       group("Detalhes", details),
       field("Por", userChip(message.author)),
     ],
+    // arquivo .txt para baixar com as mensagens apagadas
+    ...(entries?.length ? { fileName: "mensagens.txt", files: [buildTranscript(entries, "mensagens.txt")] } : {}),
   });
 }
 
@@ -316,6 +342,7 @@ module.exports = {
     lastUse.set(key, Date.now());
     const startedAt = Date.now();
     const allIds = [message.id];
+    const entries = []; // conteúdo das mensagens apagadas (vai no mensagens.txt do log)
 
     try {
       // 1) o próprio "cl" some na hora
@@ -329,7 +356,7 @@ module.exports = {
       const channels = targetChannels(message, cfg);
 
       const run = async (target, index) => {
-        const deleted = await sweep(target, targetId, cfg, budget, message.id, allIds);
+        const deleted = await sweep(target, targetId, cfg, budget, message.id, allIds, entries);
         total += deleted;
         if (deleted) results.push({ channel: target, deleted, index });
       };
@@ -348,7 +375,7 @@ module.exports = {
 
       // log e aviso saem juntos
       const tasks = [
-        sendLog({ message, cfg, results, total, startedAt, target: targetUser }).catch((err) => console.error("[CL] Erro ao enviar log:", err)),
+        sendLog({ message, cfg, results, total, startedAt, target: targetUser, entries }).catch((err) => console.error("[CL] Erro ao enviar log:", err)),
       ];
       if (cfg.notice) {
         tasks.push(
