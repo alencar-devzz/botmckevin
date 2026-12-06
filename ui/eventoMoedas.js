@@ -15,7 +15,7 @@ const { getBlock } = require("../utils/eventoMoedas/store");
 const { LAYOUTS, COLORS, colorLabel, isStored } = require("../utils/msgBuilder/store");
 const { textLength } = require("../utils/msgBuilder/render");
 const { addBackButton } = require("./backButton");
-const { addSpreadRows, addDivider } = require("./quickRows");
+const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
 const { formatDuration } = require("../utils/eventoMoedas/time");
 
 // Painéis do menu: Comunidade e interação → Evento de Moedas
@@ -82,26 +82,29 @@ function homeView(config, guild) {
     )
   );
 
-  const controls = box().addTextDisplayComponents(text("**Ajustes rápidos**"));
-  addSpreadRows(controls, [
-    btn("em:toggle", on ? "Desativar" : "Ativar", on ? ButtonStyle.Danger : ButtonStyle.Success),
-    btn("em:canal", "Canal"),
+  const quick = group("Ajustes rápidos", "Os controles principais do evento, cada um na sua linha.");
+  addSetting(quick, "Evento de Moedas", `Agora: ${stateTag(on)}. Liga ou desliga o evento.`, btn("em:toggle", on ? "Desativar" : "Ativar", on ? ButtonStyle.Danger : ButtonStyle.Success));
+  addSetting(quick, "Canal do evento", "Onde as mensagens do evento são enviadas.", btn("em:canal", "Alterar"));
+  addSetting(quick, "Carteira", `Agora: ${stateTag(config.walletEnabled !== false)}. Controla se as moedas vão para a carteira.`, btn("em:carteira", config.walletEnabled === false ? "Ativar" : "Desativar", config.walletEnabled === false ? ButtonStyle.Success : ButtonStyle.Danger));
+
+  const rules = group("Participação e recompensa", "Como as pessoas participam e quanto ganham.");
+  addSpreadRows(rules, [
     btn("em:comando", "Texto de participação"),
     btn("em:emoji", "Emoji de reação"),
     btn("em:recompensa", "Recompensa"),
     btn("em:intervalo", "Intervalo"),
     btn("em:janela", "Janela"),
     btn("em:limpeza", "Limpeza de mensagens"),
-    btn("em:carteira", config.walletEnabled === false ? "Carteira: desativada" : "Carteira: ativada", config.walletEnabled === false ? ButtonStyle.Danger : ButtonStyle.Success),
-  ]);
-  addDivider(controls);
-  addSpreadRows(controls, [
+  ], 3);
+
+  const messages = group("Mensagens", "Edite o visual da mensagem do evento e do aviso do ganhador.");
+  addSpreadRows(messages, [
     btn("em:ed:embed:home", "Mensagem do evento", ButtonStyle.Primary),
     btn("em:ed:win:home", "Mensagem do ganhador", ButtonStyle.Primary),
-  ]);
-  addBackButton(controls, "back_comunidade");
+  ], 2);
+  addBackButton(messages, "back_comunidade");
 
-  return [header, status, controls];
+  return [header, status, quick, rules, messages];
 }
 
 // ---------- emoji de reação ----------

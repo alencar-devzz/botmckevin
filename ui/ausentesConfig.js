@@ -11,7 +11,7 @@ const {
   ChannelType,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
-const { addSpreadRows, addDivider } = require("./quickRows");
+const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
 const { textLabel, modal } = require("./modalHelpers");
 
 // Painéis do menu: Comunidade e interação → Canal de ausentes
@@ -81,31 +81,33 @@ function buildAusentesHome(guild, cfg, info) {
 
   const picker = new ContainerBuilder()
     .addTextDisplayComponents(
-      text("**Canal de voz de ausentes**"),
-      text("-# Escolha o canal que vai ser o AFK. Quem entrar nele é bloqueado até sair.")
+      text("**Canal de voz de ausentes**\n-# Escolha o canal que vai ser o AFK. Quem entrar nele é bloqueado até sair.")
     )
     .addActionRowComponents(new ActionRowBuilder().addComponents(channelSelect));
 
-  const controls = new ContainerBuilder().addTextDisplayComponents(text("**Ajustes rápidos**"));
-  addSpreadRows(controls, [
-    btn("ausentes_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
+  const quick = group("Ajustes rápidos", "Os controles principais do canal, cada um na sua linha.");
+  addSetting(quick, "Canal de ausentes", `Agora: ${stateTag(cfg.enabled)}. Liga ou desliga o bloqueio.`, btn("ausentes_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success));
+
+  const options = group("Bloqueios, logs e isenções", "Cada botão mostra se a opção está ligada (Sim) ou desligada (Não).");
+  addSpreadRows(options, [
     btn("ausentes_mic", `Microfone: ${yesNo(cfg.blockMic)}`),
     btn("ausentes_audio", `Áudio: ${yesNo(cfg.blockAudio)}`),
     btn("ausentes_logjoin", `Log de entrada: ${yesNo(cfg.logJoin)}`),
     btn("ausentes_logleave", `Log de saída: ${yesNo(cfg.logLeave)}`),
     btn("ausentes_admins", `Admins isentos: ${yesNo(cfg.exemptAdmins)}`),
-  ]);
-  addDivider(controls);
-  addSpreadRows(controls, [
+  ], 3);
+
+  const more = group("Mais configurações", "Cargos isentos, tempo no canal, ferramentas e restauração.");
+  addSpreadRows(more, [
     btn("ausentes_page:roles", "Cargos isentos"),
     btn("ausentes_edit", "Tempo no canal"),
     btn("ausentes_page:tools", "Ferramentas"),
     btn("ausentes_clear", "Remover canal", ButtonStyle.Danger, !cfg.channelId),
     btn("ausentes_reset", "Restaurar padrão", ButtonStyle.Danger),
   ], 3);
-  addBackButton(controls, "back_comunidade");
+  addBackButton(more, "back_comunidade");
 
-  return [header, status, picker, controls];
+  return [header, status, picker, quick, options, more];
 }
 
 // ---------- Cargos isentos ----------

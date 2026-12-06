@@ -13,7 +13,7 @@ const {
   PermissionFlagsBits,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
-const { addSpreadRows, addDivider } = require("./quickRows");
+const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
 const { textLabel, selectLabel, modal } = require("./modalHelpers");
 const { SECTIONS, DEFAULT_TEXTS, STYLE_LABELS } = require("../utils/callHubDefaults");
 const { GROUPS, MESSAGES, DEFAULT_MESSAGES } = require("../utils/callHubMessages");
@@ -86,20 +86,18 @@ function buildCallHubHome(guild, cfg, prefix) {
     .setMaxValues(25);
   if (ignored.length) ignoredSelect.setDefaultChannels(...ignored.slice(0, 25));
 
-  const controls = new ContainerBuilder()
-    .addTextDisplayComponents(text("**Ajustes rápidos**"))
-    .addActionRowComponents(row(ignoredSelect));
-  addDivider(controls);
-  addSpreadRows(controls, [
-    btn("chcfg_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
-    btn("chcfg_page:access", "Quem pode usar"),
-    btn("chcfg_page:look", "Painel da call"),
-    btn("chcfg_page:behavior", "Comportamento"),
-    btn("chcfg_reset", "Restaurar tudo", ButtonStyle.Danger),
-  ]);
+  const ignoredBox = group("Calls ignoradas", "O painel não funciona nas calls escolhidas. Deixe vazio para valer em todas.");
+  ignoredBox.addActionRowComponents(row(ignoredSelect));
+
+  const controls = group("Ajustes rápidos", "Os controles principais do painel, cada um na sua linha.");
+  addSetting(controls, "Painel de calls", `Agora: ${stateTag(cfg.enabled)}. Liga ou desliga o painel em todas as calls.`, btn("chcfg_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success));
+  addSetting(controls, "Quem pode usar", "Cargos liberados, bloqueados e da moderação.", btn("chcfg_page:access", "Abrir"));
+  addSetting(controls, "Painel da call", "Visual e mensagens do painel que aparece na call.", btn("chcfg_page:look", "Abrir"));
+  addSetting(controls, "Comportamento", "Painel automático, limpeza e restauração ao esvaziar.", btn("chcfg_page:behavior", "Abrir"));
+  addSetting(controls, "Restaurar tudo", "Volta todas as configurações do painel para o padrão.", btn("chcfg_reset", "Restaurar", ButtonStyle.Danger));
   addBackButton(controls, "back_comunidade");
 
-  return [header, status, controls];
+  return [header, status, ignoredBox, controls];
 }
 
 // ---------- Cargos e acesso ----------

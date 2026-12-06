@@ -11,7 +11,7 @@ const {
   TextInputStyle,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
-const { addSpreadRows, addDivider } = require("./quickRows");
+const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
 const { textLabel, modal } = require("./modalHelpers");
 
 // Painéis do menu: Moderação → Comando cl
@@ -60,27 +60,30 @@ function buildClHome(guild, cfg) {
     )
   );
 
-  const controls = new ContainerBuilder().addTextDisplayComponents(text("**Ajustes rápidos**"), text("-# Clique para alternar cada opção."));
-  addSpreadRows(controls, [
-    btn("clcfg_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
-    btn("clcfg_access", `Quem usa: ${ACCESS_SHORT[cfg.access]}`),
-    btn("clcfg_scope", `Alcance: ${cfg.scope === "guild" ? "Servidor" : "Canal"}`),
+  const quick = group("Ajustes rápidos", "Os controles principais do comando, cada um na sua linha.");
+  addSetting(quick, "Comando cl", `Agora: ${stateTag(cfg.enabled)}. Liga ou desliga o comando no servidor inteiro.`, btn("clcfg_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success));
+  addSetting(quick, "Quem pode usar", `Agora: **${ACCESS_SHORT[cfg.access]}**. Define quem consegue usar o cl.`, btn("clcfg_access", "Alterar"));
+  addSetting(quick, "Alcance", `Agora: **${cfg.scope === "guild" ? "Servidor inteiro" : "Só o canal atual"}**. Onde as mensagens são procuradas.`, btn("clcfg_scope", "Alterar"));
+
+  const behavior = group("Comportamento", "Como o cl apaga e avisa. Cada botão mostra se a opção está ligada (Sim) ou desligada (Não).");
+  addSpreadRows(behavior, [
     btn("clcfg_old", `Antigas: ${yesNo(cfg.includeOld)}`),
     btn("clcfg_pinned", `Manter fixadas: ${yesNo(cfg.skipPinned)}`),
     btn("clcfg_trigger", `Apagar o cl: ${yesNo(cfg.deleteTrigger)}`),
     btn("clcfg_notice", `Aviso: ${yesNo(cfg.notice)}`),
     btn("clcfg_log", `Log: ${yesNo(cfg.sendLog)}`),
-  ]);
-  addDivider(controls);
-  addSpreadRows(controls, [
+  ], 3);
+
+  const more = group("Mais configurações", "Cargos, canais, limites de tempo e restauração.");
+  addSpreadRows(more, [
     btn("clcfg_page:roles", "Cargos"),
     btn("clcfg_page:channels", "Canais"),
     btn("clcfg_edit", "Quantidade e tempos"),
     btn("clcfg_reset", "Restaurar padrão", ButtonStyle.Danger),
-  ]);
-  addBackButton(controls, "back_comunidade");
+  ], 4);
+  addBackButton(more, "back_comunidade");
 
-  return [header, status, controls];
+  return [header, status, quick, behavior, more];
 }
 
 // ---------- Cargos ----------

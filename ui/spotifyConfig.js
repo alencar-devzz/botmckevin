@@ -13,7 +13,7 @@ const {
   TextInputStyle,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
-const { addSpreadRows, addDivider } = require("./quickRows");
+const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
 const { textLabel, modal } = require("./modalHelpers");
 const { vagalumeAvailable } = require("../utils/spotify/lyrics");
 const { DEFAULT_LABELS, DEFAULT_INFO_LABELS, INFO_OFFSET_STEP, INFO_OFFSET_MAX, PILL_OFFSET_STEP } = require("../utils/spotify/store");
@@ -79,23 +79,22 @@ function buildSpotifyHome(guild, cfg) {
     )
   );
 
-  const controls = new ContainerBuilder().addTextDisplayComponents(text("**Ajustes rápidos**"), text("-# Clique para alternar cada opção."));
-  addSpreadRows(controls, [
-    btn("sptcfg_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
-    btn("sptcfg_access", `Quem usa: ${cfg.access === "roles" ? "Só cargos" : "Todos"}`),
-    btn("sptcfg_others", `Outras pessoas: ${yesNo(cfg.allowOthers)}`),
-  ]);
-  addDivider(controls);
-  addSpreadRows(controls, [
+  const quick = group("Ajustes rápidos", "Os controles principais do Spotify, cada um na sua linha.");
+  addSetting(quick, "Sistema Spotify", `Agora: ${stateTag(cfg.enabled)}. Liga ou desliga o comando.`, btn("sptcfg_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success));
+  addSetting(quick, "Quem pode usar", `Agora: **${cfg.access === "roles" ? "Só cargos escolhidos" : "Todos"}**.`, btn("sptcfg_access", "Alterar"));
+  addSetting(quick, "Outras pessoas", `Agora: **${yesNo(cfg.allowOthers)}**. Permite ver o Spotify de outros membros.`, btn("sptcfg_others", "Alterar"));
+
+  const more = group("Mais configurações", "Canais, visual do card, botões e comportamento.");
+  addSpreadRows(more, [
     btn("sptcfg_page:use", "Uso e canais"),
     btn("sptcfg_page:look", "Aparência"),
     btn("sptcfg_page:buttons", "Botões e letra"),
     btn("sptcfg_page:behavior", "Comportamento"),
     btn("sptcfg_reset", "Restaurar padrão", ButtonStyle.Danger),
-  ]);
-  addBackButton(controls, "back_comunidade");
+  ], 3);
+  addBackButton(more, "back_comunidade");
 
-  return [header, status, controls];
+  return [header, status, quick, more];
 }
 
 // ---------- Uso e canais ----------

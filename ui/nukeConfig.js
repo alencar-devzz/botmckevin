@@ -12,7 +12,7 @@ const {
   TextInputStyle,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
-const { addSpreadRows, addDivider } = require("./quickRows");
+const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
 const { textLabel, uploadLabel, modal } = require("./modalHelpers");
 const { MODE_LABEL, MODE_SHORT, VARIABLES, TOKENS, DEFAULTS } = require("../utils/nuke/defaults");
 const { parseColor, isUrl } = require("../utils/nuke/render");
@@ -77,26 +77,29 @@ function buildNukeHome(guild, cfg) {
     )
   );
 
-  const controls = new ContainerBuilder().addTextDisplayComponents(text("**Ajustes rápidos**"), text("-# Clique para alternar cada opção."));
-  addSpreadRows(controls, [
-    btn("nukecfg_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
-    btn("nukecfg_access", `Quem usa: ${ACCESS_SHORT[cfg.access]}`),
-    btn("nukecfg_page:msg", "Mensagem", ButtonStyle.Primary),
+  const quick = group("Ajustes rápidos", "Os controles principais do comando, cada um na sua linha.");
+  addSetting(quick, "Comando nuke", `Agora: ${stateTag(cfg.enabled)}. Liga ou desliga o comando no servidor.`, btn("nukecfg_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success));
+  addSetting(quick, "Quem pode usar", `Agora: **${ACCESS_SHORT[cfg.access]}**. Define quem consegue executar o comando.`, btn("nukecfg_access", "Alterar"));
+  addSetting(quick, "Mensagem", "Texto e visual da mensagem enviada depois do nuke.", btn("nukecfg_page:msg", "Editar", ButtonStyle.Primary));
+
+  const options = group("Durante e depois do nuke", "Cada botão mostra se a opção está ligada (Sim) ou desligada (Não).");
+  addSpreadRows(options, [
     btn("nukecfg_log", `Log: ${yesNo(cfg.sendLog)}`),
     btn("nukecfg_migrate", `Atualizar IDs: ${yesNo(cfg.migrate)}`),
     btn("nukecfg_pin", `Fixar: ${yesNo(cfg.pin)}`),
     btn("nukecfg_ping", `Notificar: ${yesNo(cfg.pingExecutor)}`),
   ]);
-  addDivider(controls);
-  addSpreadRows(controls, [
+
+  const more = group("Mais configurações", "Cargos, canais, tempos e restauração.");
+  addSpreadRows(more, [
     btn("nukecfg_page:roles", "Cargos e pessoas"),
     btn("nukecfg_page:channels", "Canais"),
     btn("nukecfg_edit", "Tempos"),
     btn("nukecfg_reset", "Restaurar padrão", ButtonStyle.Danger),
-  ]);
-  addBackButton(controls, "back_moderacao");
+  ], 4);
+  addBackButton(more, "back_moderacao");
 
-  return [header, status, controls];
+  return [header, status, quick, options, more];
 }
 
 // ---------- Mensagem ----------
