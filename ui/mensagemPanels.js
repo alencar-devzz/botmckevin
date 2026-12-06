@@ -111,7 +111,7 @@ function buildOverview({ guild, draft, report }) {
       { label: "Resumo", description: "Situação do rascunho", value: "home", default: true },
       { label: "Blocos", description: "Texto, mídia, aparência e botões", value: "blocks" },
       { label: "Áudio", description: "Arquivo de áudio opcional", value: "audio" },
-      { label: "Envio", description: "Escolher o canal e publicar", value: "send" },
+      { label: "Publicar", description: "Escolher o canal e publicar", value: "send" },
     ]);
 
   const head = header("Criador de mensagens", { intro: "Escolha uma área para editar o seu rascunho.", rows: [row(nav)] });
@@ -144,9 +144,12 @@ function buildOverview({ guild, draft, report }) {
         .addTextDisplayComponents(text("**Conteúdo visual**\n-# texto, mídia e aparência de cada bloco"))
         .setButtonAccessory(editBlocks)
     )
-    .addActionRowComponents(
-      row(btn("msg:go:audio", "Áudio"), btn("msg:prev", "Ver prévia"), btn("msg:go:send", "Publicar", ButtonStyle.Success))
-    );
+    .addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(text("**Áudio**\n-# arquivo de áudio ou vídeo enviado junto com a mensagem"))
+        .setButtonAccessory(btn("msg:go:audio", "Abrir"))
+    )
+    .addActionRowComponents(row(btn("msg:prev", "Ver prévia")));
 
   return [head, rascunho, montagem, row(btn("msg:close", "Fechar"))];
 }
