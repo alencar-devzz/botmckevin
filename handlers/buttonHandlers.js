@@ -23,7 +23,7 @@ const { handleTicketStaffButton } = require("./ticketStaffHandlers");
 const { handleRegrasButton } = require("./regrasHandlers");
 const { handleBoosterButton } = require("./boosterHandlers");
 const { handleModerationButton } = require("./moderationHandlers");
-const { handleBotcallButton } = require("./botcallHandlers");
+const { handleCallPresenceButton } = require("./callPresenceHandlers");
 const { handleHelpButton } = require("./helpHandlers");
 const { handleTicketConfigButton } = require("./ticketConfigHandlers");
 const { handleClConfigButton } = require("./clHandlers");
@@ -178,8 +178,9 @@ async function handleButton(interaction) {
     return handleBoosterButton(interaction);
   }
 
-  if (customId.startsWith("botcall_")) {
-    return handleBotcallButton(interaction);
+  // Presença em call (/menu > Moderação): bot na call e rotação de status
+  if (customId.startsWith("pcall_")) {
+    return handleCallPresenceButton(interaction);
   }
 
   if (customId.startsWith("tcfg_")) {

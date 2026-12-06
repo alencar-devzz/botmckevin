@@ -24,6 +24,7 @@ const MODAL_BUTTONS = [
   /^apar_(avatar_set|banner_set|prefixo_set|nome_set|status_cfg|status_text)$/, // aparência
   /^bumpcfg_(timing|text|embed|media)(:|$)/, // bump
   /^chcfg_edit(:|$)/, // calls (configuração)
+  /^pcall_edit$/, // presença em call: editar a rotação de status
   /^cpn_limit$/, // painel da call: limite de pessoas
   /^clcfg_edit(:|$)/, // comando cl
   /^nukecfg_(edit|text|color|media)(:|$)/, // comando nnuke

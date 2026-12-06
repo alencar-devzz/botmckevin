@@ -31,6 +31,7 @@ const KEYWORDS = {
   "moderacao:nuke": ["nnuke", "nuke", "recriar canal", "limpar canal", "resetar canal", "clonar canal", "comando"],
   "moderacao:bump": ["bump", "disboard", "lembrete", "divulgar", "bump reminder", "agradecimento"],
   "moderacao:protecao": ["anti raid", "antiraid", "raid", "painelps", "protecao", "seguranca", "panico", "lockdown", "incidentes", "anti spam", "antispam", "anti link", "antilink", "anti bot", "antibot", "entrada em massa", "cargos protegidos", "permissoes perigosas"],
+  "moderacao:presencaCall": ["call", "bot na call", "botcall", "presenca", "presenca em call", "conectar bot", "entrar na call", "ficar na call", "voz", "canal de voz", "status da call", "status do canal", "rotacao", "rotacao de status", "placeholders", "variaveis"],
   "outros:sorteios": ["sorteio", "giveaway", "gw", "premio", "rifa"],
   "outros:msg": ["mensagem", "msg", "criador", "embed", "publicar", "enviar mensagem", "montar mensagem", "rascunho", "editor"],
 };

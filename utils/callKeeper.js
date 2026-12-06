@@ -7,16 +7,15 @@ const {
 } = require("@discordjs/voice");
 const store = require("./botcall/state");
 const audit = require("./botcall/audit");
-const panels = require("./botcall/panels");
 
-// Sistema de call do bot (n!botcall).
+// Sistema de call do bot (/menu > Moderação > Presença em call).
 //
 // O que ele garante:
 //  - o bot entra na call escolhida e FICA nela a qualquer custo;
 //  - se a conexão cair, ele reconecta sozinho (com espera crescente, sem nunca desistir);
 //  - se o bot reiniciar (deploy, Render dormindo, queda), a call salva no MongoDB é restaurada ao ficar online;
 //  - se um membro com permissão desconectar o bot manualmente, ele NÃO volta;
-//  - os painéis do n!botcall mostram sempre a situação real (conectado, reconectando, desconectado).
+//  - o painel Presença em call mostra sempre a situação real (conectado, reconectando, desconectado) ao ser aberto ou atualizado.
 //
 // Cada servidor tem uma "sessão" em memória. Todas as operações de voz de um servidor passam por uma fila,
 // então nunca duas operações mexem na conexão ao mesmo tempo.
@@ -110,7 +109,7 @@ function isHealthy(s) {
   );
 }
 
-// Estado real do bot para os painéis: { channelId, status, reason, since }
+// Estado real do bot para o painel: { channelId, status, reason, since }
 // status: connected | connecting | reconnecting | disconnected
 function getCallView(guildId) {
   const s = sessions.get(guildId);
@@ -188,7 +187,6 @@ function attachListeners(s, connection) {
       s.phase = "connected";
       s.notReadySince = null;
     }
-    panels.schedule(s.guildId);
   });
 
   // Se a conexão cair: a lib tem alguns segundos para se recuperar sozinha; se não recuperar, é perda de conexão
@@ -252,7 +250,6 @@ async function establish(s, channel) {
   console.log(`[BOTCALL] Conectado na call ${channel.name}.`);
 
   audit.snapshot(guild).catch(() => {});
-  panels.schedule(s.guildId);
 }
 
 // ---------- perda de conexão ----------
@@ -271,7 +268,6 @@ async function handleLoss(s, { source, ignoreExpected = false, skipAudit = false
   try {
     s.connectedAt = null;
     s.phase = "reconnecting";
-    panels.schedule(s.guildId);
 
     const guild = guildOf(s.guildId);
     if (!skipAudit && guild) {
@@ -342,7 +338,6 @@ function attemptReconnect(s) {
           `Nova tentativa em ${Math.round(delay / 1000)}s.`
       );
       scheduleReconnect(s, delay);
-      panels.schedule(s.guildId);
     }
   });
 }
@@ -367,7 +362,6 @@ function joinCall(channel) {
     s.active = true;
     s.stopReason = null;
     s.phase = "connecting";
-    panels.schedule(s.guildId);
 
     try {
       await establish(s, channel);
@@ -378,18 +372,16 @@ function joinCall(channel) {
         s.phase = "reconnecting";
         scheduleReconnect(s, TIMINGS.reconnectFast);
       }
-      panels.schedule(s.guildId);
       throw new CallError("connect_failed", err.message);
     }
 
     s.attempts = 0;
     await store.save(s.guildId, { channelId: s.channelId, active: true, stopReason: null });
-    panels.schedule(s.guildId);
   });
 }
 
 // Desconexão de propósito: o bot sai e NÃO volta sozinho.
-// reason: "button" (painel) | "member" (membro desconectou) | "channel_deleted"
+// reason: "button" (painel Presença em call) | "member" (membro desconectou) | "channel_deleted"
 async function stopNow(s, reason, { clearChannel = false } = {}) {
   s.active = false;
   s.stopReason = reason;
@@ -406,7 +398,6 @@ async function stopNow(s, reason, { clearChannel = false } = {}) {
   if (!hadConnection && guild) forceLeave(s, guild);
 
   await store.save(s.guildId, { active: false, stopReason: reason, channelId: s.channelId });
-  panels.schedule(s.guildId, 0);
 }
 
 function stopCall(guildId, reason = "button", options = {}) {
@@ -418,6 +409,20 @@ function stopCall(guildId, reason = "button", options = {}) {
 
 // ---------- eventos ----------
 
+// O canal principal da Presença em call acompanha a call onde o bot está (e o status da call vai junto).
+// O require é feito aqui dentro para os dois arquivos não dependerem um do outro ao carregar.
+function syncPresenceChannel(guildId, channelId) {
+  const guild = guildOf(guildId);
+  if (!guild) return;
+  try {
+    require("./callPresence/engine")
+      .onBotMoved(guild, channelId)
+      .catch((err) => console.error("[PRESENCA] Erro ao acompanhar a mudança de call:", err.message));
+  } catch (err) {
+    console.error("[PRESENCA] Erro ao acompanhar a mudança de call:", err.message);
+  }
+}
+
 // Chamado pelo evento voiceStateUpdate quando o estado de voz É DO PRÓPRIO BOT
 function onBotVoiceStateUpdate(oldState, newState) {
   client ??= newState.client;
@@ -426,7 +431,6 @@ function onBotVoiceStateUpdate(oldState, newState) {
   const to = newState.channelId;
   if (from === to) return; // só mudou mute/ensurdecer
 
-  panels.schedule(guildId);
 
   const s = sessions.get(guildId);
   if (!s || !s.active) return;
@@ -437,6 +441,7 @@ function onBotVoiceStateUpdate(oldState, newState) {
     // Alguém moveu o bot para outra call: passa a manter a nova
     s.channelId = to;
     store.save(guildId, { channelId: to });
+    syncPresenceChannel(guildId, to);
   }
 }
 
@@ -453,7 +458,6 @@ function checkSession(s) {
     s.connectedAt = null;
     s.notReadySince = null;
     scheduleReconnect(s, 0);
-    panels.schedule(s.guildId);
     return;
   }
 
@@ -472,7 +476,6 @@ function checkSession(s) {
   if (guild?.members.me?.voice?.channelId === s.channelId) {
     s.mismatches = 0;
     audit.snapshot(guild).catch(() => {}); // mantém a contagem de desconexões atual
-    panels.schedule(s.guildId); // garante que os painéis estão em dia
     return;
   }
 
@@ -501,7 +504,6 @@ async function startCallKeeper(discordClient) {
   if (started) return;
   started = true;
   client = discordClient;
-  panels.init(client, getCallView);
 
   let saved = [];
   try {
@@ -515,16 +517,12 @@ async function startCallKeeper(discordClient) {
     s.channelId = doc.channelId;
     s.stopReason = doc.stopReason;
     s.active = Boolean(doc.active && doc.channelId);
-    panels.load(doc.guildId, doc.panels);
 
     if (s.active) {
       s.phase = "reconnecting";
       scheduleReconnect(s, TIMINGS.restoreDelay);
       console.log(`[BOTCALL] Restaurando a call salva (${s.channelId}) após o reinício.`);
     }
-
-    // O painel pode estar mostrando "Conectado" de antes do reinício: corrige já
-    panels.schedule(doc.guildId, 0);
   }
 
   // A call foi apagada: para de tentar voltar e libera a seleção
@@ -557,7 +555,4 @@ module.exports = {
   getCallView,
   getSelectedChannel,
   onBotVoiceStateUpdate,
-  registerPanel: panels.register,
-  markPanelRendered: panels.markRendered,
-  refreshPanels: panels.refresh,
 };

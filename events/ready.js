@@ -4,6 +4,7 @@ const { DEFAULT_PREFIX } = require("../utils/getPrefix");
 const { getBotConfig, saveBotConfig, applyPresence } = require("../utils/botPresence");
 const { sweepCalls } = require("../utils/callHub");
 const { startCallKeeper } = require("../utils/callKeeper");
+const { initAll: initCallPresence } = require("../utils/callPresence/engine");
 const { restoreCardTimers } = require("../utils/spotify/autoDelete");
 const { initAll: initEventoMoedas } = require("../utils/eventoMoedas/engine");
 const { getSpotifyConfig } = require("../utils/spotify/store");
@@ -18,12 +19,19 @@ module.exports = {
   async execute(client) {
     console.log(`[BOT] Online como ${client.user.tag}`);
 
-    // n!botcall: volta para a call salva no MongoDB e passa a mantê-la.
+    // Presença em call (/menu > Moderação): volta para a call salva no MongoDB e passa a mantê-la.
     // Sem isso o bot saía da call a cada reinício e nunca voltava.
     try {
       await startCallKeeper(client);
     } catch (err) {
       console.error("[BOTCALL] Erro ao iniciar o sistema de call:", err.message);
+    }
+
+    // Presença em call: retoma a rotação de status do canal nos servidores que estavam com ela ligada
+    try {
+      await initCallPresence(client);
+    } catch (err) {
+      console.error("[PRESENCA] Erro ao retomar a rotação de status da call:", err.message);
     }
 
     // Calls temporárias: apaga as que ficaram vazias enquanto o bot estava off e recarrega as ativas

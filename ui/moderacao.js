@@ -32,6 +32,11 @@ const OPCOES = [
     description: "Anti-raid, pânico, histórico de incidentes e acesso ao sistema completo.",
     value: "protecao",
   },
+  {
+    label: "Presença em call",
+    description: "Mantenha o bot em uma call e alterne o status do canal de voz.",
+    value: "presencaCall",
+  },
 ];
 
 function buildModeracaoPanel(page = 0) {

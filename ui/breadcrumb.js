@@ -42,6 +42,8 @@ const ROOTS = [
   { prefix: "tp_home", trail: [SELF, "Cargos por tag"], home: ["Cargos por tag"], noArrows: true },
   { prefix: "nukecfg_", trail: [MODERACAO, "nnuke"], home: ["Comando nnuke"] },
   { prefix: "bumpcfg_", trail: [MODERACAO, "Bump"], home: ["Bump reminder"] },
+  // noArrows: a tela já tem os próprios toggles (on3/off3) por recurso, não pode virar lista com setas
+  { prefix: "pcall_", trail: [MODERACAO, "Presença em call"], home: ["Presença em call"], noArrows: true },
   { prefix: "em:", trail: [COMUNIDADE, "Evento de Moedas"], home: ["Evento de Moedas"] },
   // Criador de mensagens aberto pelo /menu (só ele tem a linha de navegação msg:hist:*)
   // noArrows: telas de navegação/editor que NÃO viram lista com setas (só as telas de configuração viram)

@@ -40,12 +40,6 @@ const FALLBACK = {
   },
   regras: { category: "Comunidade", description: "Envia o painel de regras do servidor.", usage: "regras", staffOnly: true },
   booster: { category: "Comunidade", description: "Envia o painel de boosters.", usage: "booster", staffOnly: true },
-  botcall: {
-    category: "Comunidade",
-    description: "Envia o painel de call do bot: ele entra, fica na call e volta sozinho após quedas e reinícios.",
-    usage: "botcall",
-    staffOnly: true,
-  },
   painel: {
     category: "Comunidade",
     description: "Envia o painel de gerenciamento de calls: quem estiver em uma call gerencia ela pelo painel.",

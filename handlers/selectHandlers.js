@@ -6,7 +6,7 @@ const { openPortaria, handlePortariaSelect } = require("./portariaHandlers");
 const { buildAutoRolesPanel } = require("../ui/autoroles");
 const { handleTicketSelect } = require("./ticketHandlers");
 const { handleTicketStaffSelect } = require("./ticketStaffHandlers");
-const { handleBotcallSelect } = require("./botcallHandlers");
+const { openCallPresencePanel, handleCallPresenceSelect } = require("./callPresenceHandlers");
 const { handleHelpSelect } = require("./helpHandlers");
 const { handleFigSelect } = require("./figurinhaHandlers");
 const { openBumpPanel, handleBumpSelect } = require("./bumpHandlers");
@@ -86,6 +86,9 @@ async function openModeracaoOption(interaction, value) {
   }
   if (value === "protecao") {
     return openAntiRaidPanel(interaction);
+  }
+  if (value === "presencaCall") {
+    return openCallPresencePanel(interaction);
   }
 }
 
@@ -290,8 +293,9 @@ async function handleSelect(interaction) {
     return handleNukeConfigSelect(interaction);
   }
 
-  if (customId.startsWith("botcall_")) {
-    return handleBotcallSelect(interaction);
+  // Presença em call (/menu > Moderação): call principal do bot e rotação de status
+  if (customId.startsWith("pcall_")) {
+    return handleCallPresenceSelect(interaction);
   }
 
   if (customId.startsWith("tcfg_")) {
