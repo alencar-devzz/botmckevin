@@ -11,6 +11,7 @@ const {
   ChannelType,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
+const { toggleSetting, actionSetting, powerSetting, pack } = require("./settingSection");
 const { textLabel, modal } = require("./modalHelpers");
 
 // Painéis do menu: Comunidade e interação → Canal de ausentes
@@ -86,20 +87,13 @@ function buildAusentesHome(guild, cfg, info) {
     .addActionRowComponents(new ActionRowBuilder().addComponents(channelSelect));
 
   const controls = new ContainerBuilder()
-    .addTextDisplayComponents(text("**Ajustes rápidos**"))
-    .addActionRowComponents(
-      new ActionRowBuilder().addComponents(
-        btn("ausentes_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
-        btn("ausentes_mic", `Microfone: ${yesNo(cfg.blockMic)}`),
-        btn("ausentes_audio", `Áudio: ${yesNo(cfg.blockAudio)}`)
-      )
-    )
-    .addActionRowComponents(
-      new ActionRowBuilder().addComponents(
-        btn("ausentes_logjoin", `Log de entrada: ${yesNo(cfg.logJoin)}`),
-        btn("ausentes_logleave", `Log de saída: ${yesNo(cfg.logLeave)}`),
-        btn("ausentes_admins", `Admins isentos: ${yesNo(cfg.exemptAdmins)}`)
-      )
+    .addSectionComponents(
+      powerSetting("ausentes_toggle", "Sistema", cfg.enabled ? "Ativado: quem entra no canal é bloqueado." : "Desativado: ninguém é bloqueado.", cfg.enabled),
+      toggleSetting("ausentes_mic", "Microfone", "Bloquear o microfone de quem entra.", cfg.blockMic),
+      toggleSetting("ausentes_audio", "Áudio", "Bloquear o áudio de quem entra.", cfg.blockAudio),
+      toggleSetting("ausentes_logjoin", "Log de entrada", "Registrar quem entra no canal.", cfg.logJoin),
+      toggleSetting("ausentes_logleave", "Log de saída", "Registrar quem sai do canal.", cfg.logLeave),
+      toggleSetting("ausentes_admins", "Admins isentos", "Administradores não são bloqueados.", cfg.exemptAdmins)
     )
     .addSeparatorComponents(new SeparatorBuilder())
     .addActionRowComponents(
@@ -113,7 +107,7 @@ function buildAusentesHome(guild, cfg, info) {
     );
   addBackButton(controls, "back_comunidade");
 
-  return [header, status, picker, controls];
+  return pack([header, status, picker, controls]);
 }
 
 // ---------- Cargos isentos ----------

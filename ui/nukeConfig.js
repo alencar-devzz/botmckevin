@@ -12,6 +12,7 @@ const {
   TextInputStyle,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
+const { toggleSetting, actionSetting, powerSetting, pack } = require("./settingSection");
 const { textLabel, uploadLabel, modal } = require("./modalHelpers");
 const { MODE_LABEL, MODE_SHORT, VARIABLES, TOKENS, DEFAULTS } = require("../utils/nuke/defaults");
 const { parseColor, isUrl } = require("../utils/nuke/render");
@@ -77,25 +78,18 @@ function buildNukeHome(guild, cfg) {
   );
 
   const controls = new ContainerBuilder()
-    .addTextDisplayComponents(text("**Ajustes rápidos**"), text("-# Clique para alternar cada opção."))
-    .addActionRowComponents(
-      new ActionRowBuilder().addComponents(
-        btn("nukecfg_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
-        btn("nukecfg_access", `Quem usa: ${ACCESS_SHORT[cfg.access]}`),
-        btn("nukecfg_page:msg", "Mensagem", ButtonStyle.Primary)
-      )
-    )
-    .addActionRowComponents(
-      new ActionRowBuilder().addComponents(
-        btn("nukecfg_log", `Log: ${yesNo(cfg.sendLog)}`),
-        btn("nukecfg_migrate", `Atualizar IDs: ${yesNo(cfg.migrate)}`),
-        btn("nukecfg_pin", `Fixar: ${yesNo(cfg.pin)}`),
-        btn("nukecfg_ping", `Notificar: ${yesNo(cfg.pingExecutor)}`)
-      )
+    .addSectionComponents(
+      powerSetting("nukecfg_toggle", "Comando", cfg.enabled ? "Ativado." : "Desativado.", cfg.enabled),
+      actionSetting("nukecfg_access", "Quem usa", "Clique para trocar o modo.", ACCESS_SHORT[cfg.access]),
+      toggleSetting("nukecfg_log", "Log", "Registrar no log de canais.", cfg.sendLog),
+      toggleSetting("nukecfg_migrate", "Atualizar IDs", "Trocar o ID do canal nas configurações do bot.", cfg.migrate),
+      toggleSetting("nukecfg_pin", "Fixar o aviso", "Fixar a mensagem no canal novo.", cfg.pin),
+      toggleSetting("nukecfg_ping", "Notificar", "Marcar quem usou o comando.", cfg.pingExecutor)
     )
     .addSeparatorComponents(new SeparatorBuilder())
     .addActionRowComponents(
       new ActionRowBuilder().addComponents(
+        btn("nukecfg_page:msg", "Mensagem", ButtonStyle.Primary),
         btn("nukecfg_page:roles", "Cargos e pessoas"),
         btn("nukecfg_page:channels", "Canais"),
         btn("nukecfg_edit", "Tempos"),
@@ -104,7 +98,7 @@ function buildNukeHome(guild, cfg) {
     );
   addBackButton(controls, "back_moderacao");
 
-  return [header, status, controls];
+  return pack([header, status, controls]);
 }
 
 // ---------- Mensagem ----------

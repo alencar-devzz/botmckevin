@@ -11,6 +11,7 @@ const {
   TextInputStyle,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
+const { toggleSetting, actionSetting, powerSetting, pack } = require("./settingSection");
 const { textLabel, modal } = require("./modalHelpers");
 const { formatInterval } = require("../utils/bump/render");
 const { DISBOARD_ID, KIND_LABEL, VARIABLES, DEFAULT_SUCCESS_KEYWORDS } = require("../utils/bump/defaults");
@@ -81,16 +82,15 @@ function buildBumpHome(guild, cfg, state) {
   );
 
   const controls = new ContainerBuilder()
-    .addTextDisplayComponents(text("**Ajustes rápidos**"), text("-# Clique para alternar cada opção."))
-    .addActionRowComponents(
-      new ActionRowBuilder().addComponents(
-        btn("bumpcfg_toggle:enabled", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
-        btn("bumpcfg_toggle:remind", `Lembrete: ${yesNo(cfg.remind)}`),
-        btn("bumpcfg_toggle:thank", `Agradecer: ${yesNo(cfg.thank)}`),
-        btn("bumpcfg_toggle:mentionLastBumper", `Marcar último: ${yesNo(cfg.mentionLastBumper)}`),
-        btn("bumpcfg_toggle:thanksMention", `Marcar no agradecimento: ${yesNo(cfg.thanksMention)}`)
-      )
+    .addSectionComponents(
+      powerSetting("bumpcfg_toggle:enabled", "Sistema", cfg.enabled ? "Ativado." : "Desativado.", cfg.enabled),
+      toggleSetting("bumpcfg_toggle:remind", "Lembrete", "Avisar a hora de dar bump.", cfg.remind),
+      toggleSetting("bumpcfg_toggle:thank", "Agradecer", "Agradecer quem deu o bump.", cfg.thank),
+      toggleSetting("bumpcfg_toggle:mentionLastBumper", "Marcar no lembrete", "Marcar quem bumpou por último.", cfg.mentionLastBumper),
+      toggleSetting("bumpcfg_toggle:thanksMention", "Marcar no agradecimento", "Marcar quem deu o bump.", cfg.thanksMention),
+      toggleSetting("bumpcfg_toggle:deleteOldReminder", "Apagar lembrete antigo", "Apagar o lembrete anterior ao bumpar.", cfg.deleteOldReminder)
     )
+    .addSeparatorComponents(new SeparatorBuilder())
     .addActionRowComponents(
       new ActionRowBuilder().addComponents(
         btn("bumpcfg_page:channels", "Canal e cargos"),
@@ -99,10 +99,8 @@ function buildBumpHome(guild, cfg, state) {
         btn("bumpcfg_timing", "Tempos e detecção")
       )
     )
-    .addSeparatorComponents(new SeparatorBuilder())
     .addActionRowComponents(
       new ActionRowBuilder().addComponents(
-        btn("bumpcfg_toggle:deleteOldReminder", `Apagar lembrete antigo: ${yesNo(cfg.deleteOldReminder)}`),
         btn("bumpcfg_preview", "Pré-visualizar"),
         btn("bumpcfg_send", "Enviar lembrete agora", ButtonStyle.Primary),
         btn("bumpcfg_reset", "Restaurar padrão", ButtonStyle.Danger)
@@ -110,7 +108,7 @@ function buildBumpHome(guild, cfg, state) {
     );
   addBackButton(controls, "back_moderacao");
 
-  return [header, status, controls];
+  return pack([header, status, controls]);
 }
 
 // ---------- Confirmação de restaurar ----------

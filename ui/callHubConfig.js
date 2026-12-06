@@ -13,6 +13,7 @@ const {
   PermissionFlagsBits,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
+const { toggleSetting, actionSetting, powerSetting, pack } = require("./settingSection");
 const { textLabel, selectLabel, modal } = require("./modalHelpers");
 const { SECTIONS, DEFAULT_TEXTS, STYLE_LABELS } = require("../utils/callHubDefaults");
 const { GROUPS, MESSAGES, DEFAULT_MESSAGES } = require("../utils/callHubMessages");
@@ -86,11 +87,12 @@ function buildCallHubHome(guild, cfg, prefix) {
   if (ignored.length) ignoredSelect.setDefaultChannels(...ignored.slice(0, 25));
 
   const controls = new ContainerBuilder()
-    .addTextDisplayComponents(text("**Ajustes rápidos**"))
+    .addSectionComponents(
+      powerSetting("chcfg_toggle", "Sistema", cfg.enabled ? "Ativado." : "Desativado.", cfg.enabled)
+    )
     .addActionRowComponents(row(ignoredSelect))
     .addActionRowComponents(
       row(
-        btn("chcfg_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
         btn("chcfg_page:access", "Quem pode usar"),
         btn("chcfg_page:look", "Painel da call"),
         btn("chcfg_page:behavior", "Comportamento"),
@@ -99,7 +101,7 @@ function buildCallHubHome(guild, cfg, prefix) {
     );
   addBackButton(controls, "back_comunidade");
 
-  return [header, status, controls];
+  return pack([header, status, controls]);
 }
 
 // ---------- Cargos e acesso ----------
@@ -173,11 +175,9 @@ function buildCallHubLook(guild, cfg, prefix) {
       text("**Estilo do painel**"),
       text("-# Liga e desliga partes do visual.")
     )
-    .addActionRowComponents(
-      row(
-        btn("chcfg_ui:legend", `Legenda dos botões: ${yesNo(cfg.legend)}`),
-        btn("chcfg_ui:dividers", `Divisórias: ${yesNo(cfg.dividers)}`)
-      )
+    .addSectionComponents(
+      toggleSetting("chcfg_ui:legend", "Legenda dos botões", "Mostrar a legenda no painel.", cfg.legend),
+      toggleSetting("chcfg_ui:dividers", "Divisórias", "Separar as seções com uma linha.", cfg.dividers)
     )
     .addActionRowComponents(
       row(btn("chcfg_preview", "Pré-visualizar"), btn("chcfg_reset_ui", "Restaurar aparência", ButtonStyle.Danger))
@@ -185,7 +185,7 @@ function buildCallHubLook(guild, cfg, prefix) {
   body.addSeparatorComponents(new SeparatorBuilder());
   body.addActionRowComponents(row(btn("chcfg_home", "Voltar")));
 
-  return [header, body];
+  return pack([header, body]);
 }
 
 // ---------- Comportamento ----------
@@ -224,27 +224,20 @@ function buildCallHubBehavior(guild, cfg, log = {}) {
   if (logId) logSelect.setDefaultChannels(logId);
 
   const controls = new ContainerBuilder()
-    .addTextDisplayComponents(text("**Ajustes**"), text("-# Os botões ligam e desligam; \"Tempos e limites\" abre uma janela com os números."))
-    .addActionRowComponents(
-      row(
-        btn("chcfg_flag:autoPanel", `Painel automático: ${yesNo(cfg.autoPanel)}`, cfg.autoPanel ? ButtonStyle.Success : ButtonStyle.Secondary),
-        btn("chcfg_flag:clean", `Apagar painel ao esvaziar: ${yesNo(cfg.autoPanelClean)}`, cfg.autoPanelClean ? ButtonStyle.Success : ButtonStyle.Secondary)
-      )
+    .addSectionComponents(
+      toggleSetting("chcfg_flag:autoPanel", "Painel automático", "Enviar o painel quando a primeira pessoa entra.", cfg.autoPanel),
+      toggleSetting("chcfg_flag:clean", "Apagar painel ao esvaziar", "Apagar o painel automático quando a call esvazia.", cfg.autoPanelClean),
+      toggleSetting("chcfg_flag:resetEmpty", "Restaurar call ao esvaziar", "Voltar a call ao padrão quando esvazia.", cfg.resetOnEmpty),
+      toggleSetting("chcfg_flag:protectAdmins", "Proteger administradores", "Ações do painel não afetam administradores.", cfg.protectAdmins),
+      actionSetting("chcfg_edit:limits", "Tempos e limites", "Tempo vazia, intervalo e pessoas por seleção.", "Editar", ButtonStyle.Primary)
     )
-    .addActionRowComponents(
-      row(
-        btn("chcfg_flag:resetEmpty", `Restaurar call ao esvaziar: ${yesNo(cfg.resetOnEmpty)}`, cfg.resetOnEmpty ? ButtonStyle.Success : ButtonStyle.Secondary),
-        btn("chcfg_flag:protectAdmins", `Proteger administradores: ${yesNo(cfg.protectAdmins)}`, cfg.protectAdmins ? ButtonStyle.Success : ButtonStyle.Secondary)
-      )
-    )
-    .addActionRowComponents(row(btn("chcfg_edit:limits", "Tempos e limites", ButtonStyle.Primary)))
     .addActionRowComponents(row(logSelect));
   controls.addSeparatorComponents(new SeparatorBuilder());
   controls.addActionRowComponents(
     row(btn("chcfg_home", "Voltar"), btn("chcfg_reset_behavior", "Restaurar comportamento", ButtonStyle.Danger))
   );
 
-  return [header, status, controls];
+  return pack([header, status, controls]);
 }
 
 // Janela com os números do comportamento: tempo vazia, intervalo entre ações e pessoas por seleção

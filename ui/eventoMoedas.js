@@ -15,6 +15,7 @@ const { getBlock } = require("../utils/eventoMoedas/store");
 const { LAYOUTS, COLORS, colorLabel, isStored } = require("../utils/msgBuilder/store");
 const { textLength } = require("../utils/msgBuilder/render");
 const { addBackButton } = require("./backButton");
+const { toggleSetting, actionSetting, powerSetting, pack } = require("./settingSection");
 const { formatDuration } = require("../utils/eventoMoedas/time");
 
 // Painéis do menu: Comunidade e interação → Evento de Moedas
@@ -82,15 +83,17 @@ function homeView(config, guild) {
   );
 
   const controls = box()
-    .addTextDisplayComponents(text("**Ajustes rápidos**"))
+    .addSectionComponents(
+      powerSetting("em:toggle", "Sistema", on ? "Ativado." : "Desativado: nenhum evento é enviado.", on),
+      toggleSetting("em:carteira", "Comando /carteira", "Ver o saldo de moedas.", config.walletEnabled !== false, { onLabel: "Ativado", offLabel: "Desativado" })
+    )
     .addActionRowComponents(
       row(
-        btn("em:toggle", on ? "Desativar" : "Ativar", on ? ButtonStyle.Danger : ButtonStyle.Success),
         btn("em:canal", "Canal"),
         btn("em:comando", "Texto de participação"),
         btn("em:emoji", "Emoji de reação")
       ),
-      row(btn("em:recompensa", "Recompensa"), btn("em:intervalo", "Intervalo"), btn("em:janela", "Janela"), btn("em:limpeza", "Limpeza de mensagens"), btn("em:carteira", config.walletEnabled === false ? "Carteira: desativada" : "Carteira: ativada", config.walletEnabled === false ? ButtonStyle.Danger : ButtonStyle.Success))
+      row(btn("em:recompensa", "Recompensa"), btn("em:intervalo", "Intervalo"), btn("em:janela", "Janela"), btn("em:limpeza", "Limpeza de mensagens"))
     )
     .addSeparatorComponents(divider())
     .addActionRowComponents(
@@ -98,7 +101,7 @@ function homeView(config, guild) {
     );
   addBackButton(controls, "back_comunidade");
 
-  return [header, status, controls];
+  return pack([header, status, controls]);
 }
 
 // ---------- emoji de reação ----------
