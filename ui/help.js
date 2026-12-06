@@ -10,6 +10,11 @@ const {
 } = require("discord.js");
 const { permissionNames } = require("../utils/helpRegistry");
 
+// Emojis dos botões: avançar/voltar iguais aos do /menu e atualizar igual ao do painelps
+const EMOJI_PREV = { name: "left2", id: "1576686022643814480" };
+const EMOJI_NEXT = { name: "right2", id: "1576686028587012217" };
+const EMOJI_REFRESH = { name: "update", id: "1576686041258000476", animated: true };
+
 const PAGE_SIZE = 6; // comandos por página
 const SELECT_LIMIT = 25; // máximo de opções de um select do Discord
 const BODY_LIMIT = 3000; // o Discord limita o texto de uma mensagem V2 a 4000 caracteres
@@ -190,7 +195,7 @@ function buildHelpPanel({ prefix, commands, categories, cat = "all", page = 0, s
   // Cada botão precisa de um customId único na mensagem: nos detalhes, o 🔄 recarrega o próprio comando
   const refresh = new ButtonBuilder()
     .setCustomId(detail ? `help:det:${activeCat}:${current}:${detail.key}` : `help:nav:${activeCat}:${current}`)
-    .setEmoji("🔄")
+    .setEmoji(EMOJI_REFRESH)
     .setStyle(ButtonStyle.Secondary);
 
   const buttons = detail
@@ -198,14 +203,14 @@ function buildHelpPanel({ prefix, commands, categories, cat = "all", page = 0, s
         new ButtonBuilder()
           .setCustomId(`help:nav:${activeCat}:${current}`)
           .setLabel("Voltar")
-          .setEmoji("⬅️")
+          .setEmoji(EMOJI_PREV)
           .setStyle(ButtonStyle.Secondary),
         refresh,
       ]
     : [
         new ButtonBuilder()
           .setCustomId(`help:nav:${activeCat}:${current - 1}`)
-          .setEmoji("⬅️")
+          .setEmoji(EMOJI_PREV)
           .setStyle(ButtonStyle.Secondary)
           .setDisabled(current <= 0),
         new ButtonBuilder()
@@ -215,7 +220,7 @@ function buildHelpPanel({ prefix, commands, categories, cat = "all", page = 0, s
           .setDisabled(true),
         new ButtonBuilder()
           .setCustomId(`help:nav:${activeCat}:${current + 1}`)
-          .setEmoji("➡️")
+          .setEmoji(EMOJI_NEXT)
           .setStyle(ButtonStyle.Secondary)
           .setDisabled(current >= totalPages - 1),
         refresh,
