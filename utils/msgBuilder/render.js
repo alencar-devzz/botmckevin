@@ -1,4 +1,5 @@
 const {
+  EmbedBuilder,
   ContainerBuilder,
   TextDisplayBuilder,
   SeparatorBuilder,
@@ -13,7 +14,7 @@ const {
   AttachmentBuilder,
 } = require("discord.js");
 const MessageAsset = require("../../database/models/MessageAsset");
-const { LIMITS, LAYOUTS, colorValue, isStored, storedId, hasResponse, responseHasContent, responseSources } = require("./store");
+const { LIMITS, MSG_LAYOUTS, colorValue, isStored, storedId, hasResponse, responseHasContent, responseSources } = require("./store");
 
 // Monta a mensagem final (Components V2) a partir do rascunho.
 // Marcadores no texto: [separador] = linha fina · [separador_largo] = espaço grande · [imagem] = onde a imagem aparece.
@@ -92,7 +93,7 @@ const STYLES = {
 // ---------- bloco ----------
 
 function buildBlock(block, bi, media, ctx) {
-  const layout = LAYOUTS[block.layout] ? block.layout : "box";
+  const layout = MSG_LAYOUTS[block.layout] ? block.layout : "box";
   const large = Boolean(block.wide);
   const image = media(block.image, `bloco${bi + 1}-imagem`);
   const thumb = layout === "image" ? null : media(block.thumb, `bloco${bi + 1}-miniatura`);
@@ -111,7 +112,7 @@ function buildBlock(block, bi, media, ctx) {
     return new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(image));
   };
   let imagePlaced = false;
-  if (layout !== "image") {
+  if (layout !== "image" && layout !== "embed") {
     let sectionUsed = false;
     for (const item of chunkText(block.text, { edges: true, image: true })) {
       if (item.type === "sep") {
@@ -138,7 +139,7 @@ function buildBlock(block, bi, media, ctx) {
   }
 
   // imagem principal: sem [imagem] no texto, vai depois do texto
-  if (image && !imagePlaced) content.push(gallery());
+  if (image && !imagePlaced && layout !== "embed") content.push(gallery());
 
   // botões
   const makeRow = (list) => {
@@ -169,6 +170,32 @@ function buildBlock(block, bi, media, ctx) {
   const buttons = (block.buttons ?? []).map((btn, index) => ({ btn, index })).filter(({ btn }) => btn.label || btn.emoji);
   const inside = buttons.filter(({ btn }) => btn.place !== "below");
   const below = buttons.filter(({ btn }) => btn.place === "below");
+
+  // Embed clássico: um embed por bloco e os botões numa linha só (sempre embaixo do embed).
+  // [separador] e [separador_largo] viram linhas em branco; [imagem] é ignorado (a imagem fica no fim do embed).
+  if (layout === "embed") {
+    const lines = [];
+    for (const item of chunkText(block.text, { edges: true, image: true })) {
+      if (item.type === "text") lines.push(item.value);
+      else if (item.type === "sep") lines.push(item.large ? "\u200b\n\u200b" : "\u200b");
+    }
+    const description = lines.join("\n").slice(0, 4096);
+    const hasText = Boolean(textLength(block.text));
+    const out = [];
+    if (!hasText && !image) {
+      ctx.problems.push(`Bloco ${bi + 1}: o formato Embed precisa de texto ou imagem.`);
+    } else {
+      const embed = new EmbedBuilder();
+      if (hasText) embed.setDescription(description);
+      const color = colorValue(block.color);
+      if (color !== null) embed.setColor(color);
+      if (image) embed.setImage(image);
+      if (thumb) embed.setThumbnail(thumb);
+      out.push(embed);
+    }
+    if (buttons.length) out.push(makeRow(buttons));
+    return out;
+  }
 
   if (layout === "box") {
     const color = colorValue(block.color);
@@ -202,8 +229,8 @@ function buildBlock(block, bi, media, ctx) {
 // withData=false não carrega os bytes dos arquivos (serve para o resumo e a checagem de limites).
 // responseIds: Map "bloco:botão" -> id da resposta publicada (só na hora de publicar)
 async function renderDraft(draft, { withData = false, responseIds = null } = {}) {
-  const ctx = { count: 0, warnings: [], responseIds };
   const problems = [];
+  const ctx = { count: 0, warnings: [], responseIds, problems };
 
   const sources = [draft.audio?.source];
   for (const b of draft.blocks) sources.push(b.image, b.thumb);
@@ -223,8 +250,9 @@ async function renderDraft(draft, { withData = false, responseIds = null } = {})
     return `attachment://${name}`;
   };
 
-  const components = [];
+  const built = [];
   let visualBlocks = 0;
+  let embedBlocks = 0;
   const respAssets = await loadAssets(
     draft.blocks.flatMap((b) => (b.buttons ?? []).filter(hasResponse).flatMap((x) => responseSources(x.response))),
     false
@@ -232,7 +260,8 @@ async function renderDraft(draft, { withData = false, responseIds = null } = {})
   draft.blocks.forEach((block, bi) => {
     if (!blockHasContent(block)) return;
     visualBlocks += 1;
-    components.push(...buildBlock(block, bi, media, ctx));
+    if (block.layout === "embed") embedBlocks += 1;
+    built.push(...buildBlock(block, bi, media, ctx));
 
     // respostas de botão precisam ter conteúdo e arquivos válidos
     (block.buttons ?? []).forEach((x, i) => {
@@ -246,6 +275,15 @@ async function renderDraft(draft, { withData = false, responseIds = null } = {})
       }
     });
   });
+
+  // Embed e Componentes V2 não convivem na mesma mensagem do Discord
+  const mixed = embedBlocks > 0 && embedBlocks < visualBlocks;
+  if (mixed) {
+    problems.push("Embed não pode ser misturado com os formatos V2 na mesma mensagem. Deixe todos os blocos como Embed ou nenhum.");
+  }
+  const embedMode = embedBlocks > 0 && !mixed;
+  const embeds = embedMode ? built.filter((c) => c instanceof EmbedBuilder) : [];
+  const components = built.filter((c) => !(c instanceof EmbedBuilder));
 
   // áudio
   let audio = null;
@@ -262,6 +300,9 @@ async function renderDraft(draft, { withData = false, responseIds = null } = {})
 
   return {
     components,
+    embeds,
+    v2: !embedMode, // false: mensagem com embeds (sem a flag de Componentes V2)
+    mixed,
     files,
     audio,
     count: ctx.count,

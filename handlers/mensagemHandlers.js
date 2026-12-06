@@ -8,7 +8,7 @@ const modals = require("../ui/mensagemModals");
 const { isMenuMessage } = require("../utils/menuSession");
 const menuNav = require("../utils/msgBuilder/menuNav");
 
-const { LIMITS, LAYOUTS, COLORS, BUTTON_STYLES, PLACES, RESPONSE_MODES } = store;
+const { LIMITS, MSG_LAYOUTS, COLORS, BUTTON_STYLES, PLACES, RESPONSE_MODES } = store;
 const V2 = MessageFlags.IsComponentsV2;
 const EPHEMERAL = MessageFlags.Ephemeral;
 
@@ -91,16 +91,24 @@ const persist = (interaction, draft) => store.saveDraft(interaction.guild.id, in
 
 // ======================= Prévia e publicação =======================
 
+// Só envia os campos que têm conteúdo (mensagem V2 não aceita embeds; mensagem com embed pode ter só embed)
+function messagePayload(report) {
+  const payload = {};
+  if (report.components.length) payload.components = report.components;
+  if (report.embeds.length) payload.embeds = report.embeds;
+  return payload;
+}
+
 async function preview(interaction, draft) {
   const report = await renderDraft(draft, { withData: true });
-  if (!report.components.length) {
+  if (!report.components.length && !report.embeds.length) {
     return notice(
       interaction,
       report.audio ? "Não há bloco com conteúdo para mostrar. Só o áudio seria enviado." : "Ainda não há nada para mostrar. Adicione texto, imagem ou botão em algum bloco."
     );
   }
-  if (report.count > LIMITS.components) return notice(interaction, report.problems.join("\n"));
-  return interaction.reply({ components: report.components, files: report.files, flags: V2 | EPHEMERAL });
+  if (report.mixed || report.count > LIMITS.components) return notice(interaction, report.problems.join("\n"));
+  return interaction.reply({ ...messagePayload(report), files: report.files, flags: (report.v2 ? V2 : 0) | EPHEMERAL });
 }
 
 async function publish(interaction, draft) {
@@ -141,8 +149,8 @@ async function publish(interaction, draft) {
 
   let first = null;
   try {
-    if (final.components.length) {
-      first = await channel.send({ components: final.components, files: final.files, flags: V2, allowedMentions: { parse } });
+    if (final.components.length || final.embeds.length) {
+      first = await channel.send({ ...messagePayload(final), files: final.files, ...(final.v2 ? { flags: V2 } : {}), allowedMentions: { parse } });
       await respond.attachResponses(responseIds, first.id);
     }
     if (report.audio?.buffer) {
@@ -419,7 +427,7 @@ async function handleMessageSelect(interaction) {
     }
 
     case "msg:look:format":
-      if (!(values[0] in LAYOUTS)) return;
+      if (!(values[0] in MSG_LAYOUTS)) return;
       block.layout = values[0];
       return show(interaction, await persist(interaction, draft), "look");
 

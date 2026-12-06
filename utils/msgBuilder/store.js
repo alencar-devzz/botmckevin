@@ -22,6 +22,15 @@ const LAYOUTS = {
   image: { label: "Só imagem", desc: "Apenas a imagem e os botões" },
 };
 
+// Formatos de bloco do Criador de mensagens (n!msg). Os três primeiros são Componentes V2;
+// o Embed é o embed clássico e não pode ser misturado com eles na mesma mensagem.
+const MSG_LAYOUTS = {
+  box: { label: "Container (V2)", desc: "Componentes V2: caixa com barra de cor" },
+  plain: { label: "Sem container (V2)", desc: "Componentes V2: texto e imagem soltos, sem caixa" },
+  image: { label: "Só imagem (V2)", desc: "Componentes V2: apenas a imagem e os botões" },
+  embed: { label: "Embed", desc: "Embed clássico, com barra de cor, texto e imagem" },
+};
+
 const COLORS = {
   rosa: { label: "Rosa", value: 0xeb459f },
   roxo: { label: "Roxo", value: 0x9b59b6 },
@@ -286,6 +295,7 @@ function draftSources(draft) {
 module.exports = {
   LIMITS,
   LAYOUTS,
+  MSG_LAYOUTS,
   COLORS,
   BUTTON_STYLES,
   PLACES,
