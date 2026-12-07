@@ -48,7 +48,7 @@ const {
 const EMOJI = {
   edit: { name: "pencil3", id: "1578547840253300797" },
   gallery: { name: "galery", id: "1579159979162730759" },
-  brush: { name: "brush", id: "1576685999700967456" },
+  brush: { name: "palette", id: "1579377343821254716" },
   left: { name: "left2", id: "1576686022643814480" },
   right: { name: "right2", id: "1576686028587012217" },
   gear: { name: "settings", id: "1576686034345787493" },

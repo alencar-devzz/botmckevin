@@ -293,7 +293,7 @@ async function handleSelect(interaction) {
     return handleNukeConfigSelect(interaction);
   }
 
-  // Presença em call (/menu > Moderação): call principal do bot e rotação de status
+  // Presença em call (/menu > Outros): call principal do bot e rotação de status
   if (customId.startsWith("pcall_")) {
     return handleCallPresenceSelect(interaction);
   }

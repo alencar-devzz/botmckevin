@@ -178,7 +178,7 @@ async function handleButton(interaction) {
     return handleBoosterButton(interaction);
   }
 
-  // Presença em call (/menu > Moderação): bot na call e rotação de status
+  // Presença em call (/menu > Outros): bot na call e rotação de status
   if (customId.startsWith("pcall_")) {
     return handleCallPresenceButton(interaction);
   }
