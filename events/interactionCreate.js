@@ -5,7 +5,7 @@ const { handleModal } = require("../handlers/modalHandlers");
 const { touchMenu } = require("../utils/menuSession");
 const { installMenuDecorator } = require("../utils/menuDecorator");
 const { touchRolePanel } = require("../utils/rolePanelSession");
-const { runProtected, opensModal } = require("../utils/safeInteraction");
+const { runProtected, opensModal, MODAL_AUTO_DEFER_MS } = require("../utils/safeInteraction");
 const { track } = require("../utils/metrics");
 
 module.exports = {
@@ -55,14 +55,13 @@ module.exports = {
         touchRolePanel(interaction);
       }
 
-      // Os botões confirmam logo no clique (igual ao painel groles) e avisam se algo falhar.
-      // Botões que abrem modal ficam de fora. Para desligar tudo sem mexer no código:
-      // defina BOTAO_PROTECAO=off nas variáveis de ambiente da Render.
+      // TODOS os botões passam pela confirmação automática (deferUpdate) e avisam se algo falhar.
+      // Os que abrem modal esperam um pouco mais antes de serem confirmados (o modal precisa ser a 1ª resposta).
+      // Para desligar tudo sem mexer no código: defina BOTAO_PROTECAO=off nas variáveis de ambiente da Render.
       if (interaction.isButton()) {
-        if (process.env.BOTAO_PROTECAO === "off" || opensModal(interaction.customId)) {
-          return await handleButton(interaction);
-        }
-        return await runProtected(interaction, handleButton);
+        if (process.env.BOTAO_PROTECAO === "off") return await handleButton(interaction);
+        const deferMs = opensModal(interaction.customId) ? MODAL_AUTO_DEFER_MS : undefined;
+        return await runProtected(interaction, handleButton, { deferMs });
       }
 
       if (

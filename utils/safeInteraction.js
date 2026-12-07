@@ -11,12 +11,18 @@ const { ContainerBuilder, TextDisplayBuilder } = require("discord.js");
 //   3. Se o handler falhar, a pessoa recebe um aviso em vez de "Esta interação falhou".
 // Botões que respondem rápido (menos de AUTO_DEFER_MS) se comportam EXATAMENTE como sem este arquivo.
 // Só um botão que passaria dos 3s (e falharia mesmo) é confirmado sozinho para ganhar os 15 minutos.
+// TODOS os botões passam por aqui, inclusive os que abrem modal (veja MODAL_AUTO_DEFER_MS).
 const AUTO_DEFER_MS = Number(process.env.BOTAO_CONFIRMA_MS ?? 2000);
+// Botões que abrem modal precisam abrir a janela como PRIMEIRA resposta, então ganham uma folga maior antes da
+// confirmação automática (o Discord corta aos 3s). Se um deles demorar mais que isso, ele é confirmado sozinho:
+// se era mesmo um botão de modal, a pessoa recebe "clique de novo" em vez de "Esta interação falhou";
+// se a lista abaixo estiver desatualizada e o botão não abre modal, ele é salvo pela confirmação.
+const MODAL_AUTO_DEFER_MS = Number(process.env.BOTAO_CONFIRMA_MODAL_MS ?? 2600);
 const EPHEMERAL = MessageFlags.Ephemeral;
 
-// Botões que abrem modal ficam FORA da proteção: o Discord só aceita o modal como primeira resposta,
-// então eles continuam respondendo direto (sem confirmação automática). Ao criar um botão novo que
-// abre modal, adicione o customId aqui.
+// Botões que abrem modal: o Discord só aceita o modal como primeira resposta, então eles NÃO podem ser
+// confirmados cedo (deferUpdate/deferReply impediriam o modal). Eles esperam MODAL_AUTO_DEFER_MS em vez de
+// AUTO_DEFER_MS. Ao criar um botão novo que abre modal, adicione o customId aqui.
 const MODAL_BUTTONS = [
   /^menu_search$/, // /menu: botão Buscar
   /^sr:(new|ajn|ajm|pzx|rqpp|dme|cte|mdi|mdt|apc|btm|emo|wnte|wnah|wnai|wnat|wneb)(:|$)/, // /sorteio
@@ -73,7 +79,7 @@ function ephemeralOf(options) {
 
 // Instala, no próprio objeto da interação, versões dos métodos de resposta que se adaptam
 // ao estado atual (ainda sem resposta / já confirmada pelo bot).
-function instrument(interaction) {
+function instrument(interaction, deferMs = AUTO_DEFER_MS) {
   const native = {
     deferUpdate: interaction.deferUpdate.bind(interaction),
     deferReply: interaction.deferReply.bind(interaction),
@@ -170,18 +176,18 @@ function instrument(interaction) {
     if (state !== "none") return;
     state = "update";
     auto = true;
-    console.log(`[BOTAO] Confirmação automática (${AUTO_DEFER_MS}ms): ${interaction.customId}`);
+    console.log(`[BOTAO] Confirmação automática (${deferMs}ms): ${interaction.customId}`);
     ack = native.deferUpdate().catch((err) => {
       console.error("[INTERACTION] Não consegui confirmar a interação:", err?.message ?? err);
     });
-  }, AUTO_DEFER_MS);
+  }, deferMs);
 
   return () => clearTimeout(timer);
 }
 
 // Executa o handler de um botão com confirmação automática e aviso de erro.
-async function runProtected(interaction, handler) {
-  const stop = instrument(interaction);
+async function runProtected(interaction, handler, { deferMs } = {}) {
+  const stop = instrument(interaction, deferMs);
   try {
     // Só para testar: defina TESTE_ATRASO_BOTOES=5000 (ms) nas variáveis de ambiente e todo botão protegido
     // passa a demorar esse tempo antes de responder. Remova a variável depois do teste.
@@ -202,4 +208,4 @@ async function runProtected(interaction, handler) {
   }
 }
 
-module.exports = { runProtected, opensModal, AUTO_DEFER_MS };
+module.exports = { runProtected, opensModal, AUTO_DEFER_MS, MODAL_AUTO_DEFER_MS };
