@@ -132,6 +132,8 @@ function resolvePanel(doc) {
     showInfo: d.showInfo !== false,
     panelImages,
     panelSources: panelImages, // fontes definidas pelo usuário (links ou "db:<id>")
+    panelImagesPos: d.panelImagesPos === "below" ? "below" : "above",
+    panelThumb: d.panelThumb || null,
 
     placeholder: textOr(d.placeholder, DEFAULTS.placeholder),
     buttonLabel: d.buttonLabel || DEFAULTS.buttonLabel,
@@ -146,6 +148,8 @@ function resolvePanel(doc) {
     threadName: d.threadName || DEFAULTS.threadName,
     internalImages,
     internalSources: internalImages,
+    internalImagesPos: d.internalImagesPos === "above" ? "above" : "below",
+    internalThumb: d.internalThumb || null,
     ticketChannelId: d.ticketChannelId || null,
     archiveMinutes: ARCHIVE_OPTIONS[d.archiveMinutes] ? d.archiveMinutes : DEFAULTS.archiveMinutes,
     showOptionLine: d.showOptionLine !== false,

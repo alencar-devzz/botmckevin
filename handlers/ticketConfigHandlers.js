@@ -56,6 +56,7 @@ const {
   buildAppearanceTextModal,
   buildColorModal,
   buildImagesModal,
+  buildThumbModal,
   buildButtonModal,
   buildPlaceholderModal,
   buildInternalTextModal,
@@ -220,17 +221,66 @@ const IMAGE_SCOPES = {
     modalAction: "tcfg_modal_a_images",
     sources: (p) => p.panelSources,
     field: "panelImages",
-    section: "aparencia",
+    posField: "panelImagesPos",
+    thumbField: "panelThumb",
+    thumbModal: "tcfg_modal_a_thumb",
+    section: "imagens_painel",
     refresh: true,
   },
   internal: {
     modalAction: "tcfg_modal_i_images",
     sources: (p) => p.internalSources,
     field: "internalImages",
-    section: "interno",
+    posField: "internalImagesPos",
+    thumbField: "internalThumb",
+    thumbModal: "tcfg_modal_i_thumb",
+    section: "imagens_interno",
     refresh: false,
   },
 };
+
+// Imagem de canto: um arquivo enviado ou um link. Nada preenchido = mantém a atual.
+async function handleThumbModal(interaction, scope, panelId) {
+  const cfg = IMAGE_SCOPES[scope];
+  const before = await getPanel(panelId);
+  if (!before) return missingPanel(interaction);
+
+  await interaction.deferUpdate();
+
+  const uploaded = interaction.fields.getUploadedFiles("upload", false);
+  const files = uploaded ? [...uploaded.values()].slice(0, 1) : [];
+  const { urls } = parseImageUrls(interaction.fields.getTextInputValue("link"));
+
+  let source = null;
+  let note = null;
+  if (files.length) {
+    const { stored, rejected } = await saveUploads({
+      guildId: interaction.guild.id,
+      panelId,
+      scope,
+      files,
+      existingSources: [],
+      room: 1,
+    });
+    if (stored.length) source = `db:${stored[0]}`;
+    else note = rejected.join("\n");
+  } else if (urls.length) {
+    source = urls[0];
+  } else if (interaction.fields.getTextInputValue("link")?.trim()) {
+    note = "Esse link não parece uma imagem válida (use http/https).";
+  }
+
+  let panel = before;
+  if (source) {
+    const old = before[cfg.thumbField];
+    panel = await updatePanel(panelId, { [cfg.thumbField]: source });
+    if (old && old !== source) await deleteUploads([old]).catch(() => {});
+  }
+
+  await interaction.editReply({ components: buildSection(cfg.section, panel, interaction.guild) });
+  if (source && cfg.refresh) refreshInBackground(interaction, panel);
+  if (note) await warn(interaction, `• ${note}`.slice(0, 1900));
+}
 
 async function handleImagesModal(interaction, scope, panelId) {
   const cfg = IMAGE_SCOPES[scope];
@@ -397,13 +447,7 @@ async function handleTicketConfigButton(interaction) {
     case "tcfg_a_color":
       return interaction.showModal(buildColorModal(panel));
     case "tcfg_a_images":
-      return interaction.showModal(
-        buildImagesModal({
-          customId: `${IMAGE_SCOPES.panel.modalAction}:${panel.id}`,
-          title: "Imagens do painel",
-          current: await describeSources(panel.panelSources),
-        })
-      );
+      return interaction.update({ components: buildSection("imagens_painel", panel, guild) });
     case "tcfg_a_info": {
       const updated = await updatePanel(id, { showInfo: !panel.showInfo });
       refreshInBackground(interaction, updated);
@@ -504,13 +548,51 @@ async function handleTicketConfigButton(interaction) {
       });
     }
     case "tcfg_i_images":
-      return interaction.showModal(
-        buildImagesModal({
-          customId: `${IMAGE_SCOPES.internal.modalAction}:${panel.id}`,
-          title: "Imagens do ticket interno",
-          current: await describeSources(panel.internalSources),
-        })
-      );
+      return interaction.update({ components: buildSection("imagens_interno", panel, guild) });
+
+    // ----- tela de imagens (principais + imagem de canto) -----
+    case "tcfg_im": {
+      const [scope, op] = String(extra ?? "").split("_");
+      const cfg = IMAGE_SCOPES[scope];
+      if (!cfg) return;
+
+      if (op === "main") {
+        return interaction.showModal(
+          buildImagesModal({
+            customId: `${cfg.modalAction}:${panel.id}`,
+            title: scope === "panel" ? "Imagens do painel" : "Imagens do ticket interno",
+            current: await describeSources(cfg.sources(panel)),
+          })
+        );
+      }
+
+      if (op === "thumb") {
+        return interaction.showModal(
+          buildThumbModal({
+            customId: `${cfg.thumbModal}:${panel.id}`,
+            title: "Imagem de canto",
+            hasCurrent: Boolean(panel[cfg.thumbField]),
+          })
+        );
+      }
+
+      let updated;
+      if (op === "up" || op === "down") {
+        updated = await updatePanel(id, { [cfg.posField]: op === "up" ? "above" : "below" });
+      } else if (op === "clear") {
+        await deleteUploads(cfg.sources(panel)).catch(() => {});
+        updated = await updatePanel(id, {}, [cfg.field]);
+      } else if (op === "xthumb") {
+        if (panel[cfg.thumbField]) await deleteUploads([panel[cfg.thumbField]]).catch(() => {});
+        updated = await updatePanel(id, {}, [cfg.thumbField]);
+      } else {
+        return;
+      }
+
+      await interaction.update({ components: buildSection(cfg.section, updated, guild) });
+      if (cfg.refresh) refreshInBackground(interaction, updated);
+      return;
+    }
     case "tcfg_i_chanreset": {
       const updated = await updatePanel(id, {}, ["ticketChannelId"]);
       return interaction.update({ components: buildSection("interno", updated, guild) });
@@ -649,13 +731,19 @@ async function handleTicketConfigButton(interaction) {
       });
 
       // As imagens enviadas são copiadas para o painel novo ficar independente
-      const [panelImages, internalImages] = await Promise.all([
+      const [panelImages, internalImages, panelThumbs, internalThumbs] = await Promise.all([
         cloneUploads(panel.panelSources, copy.id, "panel"),
         cloneUploads(panel.internalSources, copy.id, "internal"),
+        cloneUploads(panel.panelThumb ? [panel.panelThumb] : [], copy.id, "panel"),
+        cloneUploads(panel.internalThumb ? [panel.internalThumb] : [], copy.id, "internal"),
       ]);
       const set = {};
       if (panelImages.length) set.panelImages = panelImages;
       if (internalImages.length) set.internalImages = internalImages;
+      if (panel.panelImagesPos !== "above") set.panelImagesPos = panel.panelImagesPos;
+      if (panel.internalImagesPos !== "below") set.internalImagesPos = panel.internalImagesPos;
+      if (panelThumbs[0]) set.panelThumb = panelThumbs[0];
+      if (internalThumbs[0]) set.internalThumb = internalThumbs[0];
       const finalCopy = Object.keys(set).length ? await updatePanel(copy.id, set) : copy;
 
       return interaction.editReply({ components: await managerView(guild, finalCopy) });
@@ -669,7 +757,9 @@ async function handleTicketConfigButton(interaction) {
     case "tcfg_x_delok": {
       await interaction.deferUpdate();
       await deleteSentPanels(interaction.client, panel);
-      await deleteUploads([...panel.panelSources, ...panel.internalSources]).catch(() => {});
+      await deleteUploads(
+        [...panel.panelSources, ...panel.internalSources, panel.panelThumb, panel.internalThumb].filter(Boolean)
+      ).catch(() => {});
       await deletePanelDoc(panel.id);
       return interaction.editReply({ components: await homeView(guild) });
     }
@@ -855,6 +945,8 @@ async function handleTicketConfigModal(interaction) {
 
   if (action === "tcfg_modal_a_images") return handleImagesModal(interaction, "panel", id);
   if (action === "tcfg_modal_i_images") return handleImagesModal(interaction, "internal", id);
+  if (action === "tcfg_modal_a_thumb") return handleThumbModal(interaction, "panel", id);
+  if (action === "tcfg_modal_i_thumb") return handleThumbModal(interaction, "internal", id);
 
   const panel = await getPanel(id);
   if (!panel) return missingPanel(interaction);

@@ -39,6 +39,8 @@ const ticketPanelSchema = new Schema(
     color: { type: Number, default: null },
     showInfo: { type: Boolean, default: true },
     panelImages: { type: [String], default: undefined },
+    panelImagesPos: { type: String, default: null }, // "above" (padrão) | "below": imagens principais do painel
+    panelThumb: { type: String, default: null }, // imagem de canto (link ou "db:<id>")
 
     // Abertura
     placeholder: { type: String, default: null },
@@ -54,6 +56,8 @@ const ticketPanelSchema = new Schema(
     autoClaim: { type: Boolean, default: false }, // staff que enviar mensagem no ticket assume sozinho
     threadName: { type: String, default: null },
     internalImages: { type: [String], default: undefined },
+    internalImagesPos: { type: String, default: null }, // "above" | "below" (padrão)
+    internalThumb: { type: String, default: null }, // imagem de canto do ticket (no lugar do avatar)
     ticketChannelId: { type: String, default: null }, // onde os tópicos são criados (padrão: canal do painel)
     archiveMinutes: { type: Number, default: null },
     showOptionLine: { type: Boolean, default: true }, // mostra "Opção selecionada" no ticket

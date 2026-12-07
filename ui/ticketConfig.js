@@ -22,7 +22,7 @@ const {
   MENTION_FORMATS,
   COLOR_LABELS: STAFF_COLOR_LABELS,
 } = require("../utils/ticketStaff");
-const { TOKEN_HELP } = require("../utils/ticketTemplate");
+const { TOKEN_HELP, usesImageToken } = require("../utils/ticketTemplate");
 const {
   MAX_OPTIONS,
   MAX_IMAGES,
@@ -49,6 +49,8 @@ const EMOJI = {
   edit: { name: "pencil3", id: "1578547840253300797" },
   gallery: { name: "galery", id: "1579159979162730759" },
   brush: { name: "palette", id: "1579377343821254716" },
+  up: { name: "up", id: "1576685975084732557" },
+  down: { name: "down", id: "1576685981011148913" },
   left: { name: "left2", id: "1576686022643814480" },
   right: { name: "right2", id: "1576686028587012217" },
   gear: { name: "settings", id: "1576686034345787493" },
@@ -150,6 +152,8 @@ function navRow(backId, refreshId = null) {
 // Seção "pai" de cada tela (as subtelas do Painel staff e do Ticket interno ficam sob a seção principal)
 const PARENT = {
   opcoes_remover: "opcoes",
+  imagens_painel: "aparencia",
+  imagens_interno: "interno",
   interno_exibicao: "interno",
   ...Object.fromEntries(Object.keys(STAFF_SUBTABS).map((key) => [key, "painelstaff"])),
 };
@@ -471,6 +475,73 @@ function buildSecAparencia(panel) {
 
   return [header(panel, "aparencia", ["Aparência"], ["Aparência do painel", tokensLine()]), content, navRow(`tcfg_manage:${panel.id}`, `tcfg_go:${panel.id}:aparencia`)];
 }
+
+// ---------- Imagens (painel público e ticket interno) ----------
+// Tela própria: imagens principais (acima ou abaixo do texto) e imagem de canto (miniatura), no estilo do /mensagem
+
+const sourceTag = (source) => (!source ? "`vazia`" : String(source).startsWith("db:") ? "`arquivo enviado`" : "`link`");
+
+function buildImagesScreen(panel, scope) {
+  const isPanel = scope === "panel";
+  const sources = isPanel ? panel.panelSources : panel.internalSources;
+  const pos = isPanel ? panel.panelImagesPos : panel.internalImagesPos;
+  const thumb = isPanel ? panel.panelThumb : panel.internalThumb;
+  const above = pos === "above";
+  const tokens = isPanel
+    ? usesImageToken(panel.title, panel.description, panel.footer)
+    : usesImageToken(panel.internalHeading, panel.internalMessage, ...panel.options.flatMap((o) => [o.title, o.message]));
+  const locked = tokens;
+  const has = sources.length > 0;
+
+  const posNote = tokens
+    ? "Os textos usam {imagem}, então as imagens ficam onde você colocou o marcador."
+    : `Hoje ficam **${above ? "acima" : "abaixo"} do texto**. Setas movem, a lixeira remove todas.`;
+
+  const main = block(
+    null,
+    null,
+    row(
+      [
+        `**Imagens**  ${has ? `\`${sources.length} definida(s)\`` : "`vazia`"}`,
+        `-# ${posNote}`,
+        `-# Até ${MAX_IMAGES}, por arquivo ou link (png, jpg, gif ou webp).`,
+      ],
+      `tcfg_im:${panel.id}:${scope}_main`,
+      { emoji: EMOJI.gallery, style: ButtonStyle.Primary }
+    ),
+    inRow(
+      iconButton(`tcfg_im:${panel.id}:${scope}_up`, EMOJI.up, { disabled: !has || locked || above }),
+      iconButton(`tcfg_im:${panel.id}:${scope}_down`, EMOJI.down, { disabled: !has || locked || !above }),
+      iconButton(`tcfg_im:${panel.id}:${scope}_clear`, EMOJI.trash, { style: ButtonStyle.Danger, disabled: !has })
+    )
+  );
+
+  const cornerHint = isPanel
+    ? "Fica ao lado do título e da descrição do painel."
+    : "Fica no canto da mensagem do ticket, no lugar do avatar de quem abriu.";
+  const corner = block(
+    null,
+    null,
+    row(
+      [`**Imagem de canto**  ${sourceTag(thumb)}`, `-# ${cornerHint}`, "-# Um arquivo ou link (png, jpg, gif ou webp)."],
+      `tcfg_im:${panel.id}:${scope}_thumb`,
+      { emoji: EMOJI.gallery, style: ButtonStyle.Primary }
+    )
+  );
+  if (thumb) corner.addActionRowComponents(inRow(iconButton(`tcfg_im:${panel.id}:${scope}_xthumb`, EMOJI.trash, { style: ButtonStyle.Danger })));
+
+  const section = isPanel ? "aparencia" : "interno";
+  const current = isPanel ? "imagens_painel" : "imagens_interno";
+  return [
+    header(panel, current, [isPanel ? "Aparência" : "Ticket interno", "Imagens"], [isPanel ? "Imagens do painel público" : "Imagens dentro do ticket"]),
+    main,
+    corner,
+    navRow(`tcfg_go:${panel.id}:${section}`, `tcfg_go:${panel.id}:${current}`),
+  ];
+}
+
+const buildSecImagensPainel = (panel) => buildImagesScreen(panel, "panel");
+const buildSecImagensInterno = (panel) => buildImagesScreen(panel, "internal");
 
 // ---------- Abertura ----------
 
@@ -1204,6 +1275,8 @@ function buildStaffSubtab(key) {
 
 const SECTIONS = {
   aparencia: buildSecAparencia,
+  imagens_painel: buildSecImagensPainel,
+  imagens_interno: buildSecImagensInterno,
   abertura: buildSecAbertura,
   opcoes: buildSecOpcoes,
   opcoes_remover: buildSecOpcoesRemover,

@@ -95,7 +95,7 @@ async function handleTicketOpen(interaction) {
     loadTicketMedia(panel)
       .then((media) =>
         interaction.message.edit({
-          components: buildTicketPanel(panel, { panel: { items: media.panel.items } }),
+          components: buildTicketPanel(panel, { panel: { items: media.panel.items, thumb: media.panel.thumb } }),
           flags: V2,
         })
       )

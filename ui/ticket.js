@@ -54,13 +54,43 @@ function buildTicketPanel(panel, media = null, { preview = false } = {}) {
   if (panel.color != null) container.setAccentColor(panel.color);
 
   const items = media?.panel.items ?? panel.panelImages.filter((u) => /^https?:/i.test(u));
-  // Sem marcador {imagem} nos textos, as imagens ficam no topo (padrão). Com marcador, vão onde a pessoa pôs.
+  const thumb = media ? media.panel.thumb : /^https?:/i.test(panel.panelThumb ?? "") ? panel.panelThumb : null;
+  // Sem marcador {imagem} nos textos, as imagens ficam acima ou abaixo dos textos (escolha no menu). Com marcador, vão onde a pessoa pôs.
   const customImages = usesImageToken(panel.title, panel.description, panel.footer);
-  if (items.length && !customImages) container.addMediaGalleryComponents(buildGallery(items));
+  const showGallery = items.length && !customImages;
+  if (showGallery && panel.panelImagesPos !== "below") container.addMediaGalleryComponents(buildGallery(items));
 
-  // Texto livre: título e descrição aparecem exatamente como foram digitados
-  addTemplate(container, panel.title, { images: items });
-  addTemplate(container, panel.description, { images: items });
+  // Texto livre: título e descrição aparecem exatamente como foram digitados.
+  // Com imagem de canto, o primeiro trecho de texto (antes de qualquer marcador) vai numa seção com a miniatura ao lado.
+  let titleRest = panel.title;
+  let descRest = panel.description;
+  if (thumb) {
+    const t = splitAtFirstToken(panel.title);
+    const sectionTexts = [];
+    if (t.head.trim()) sectionTexts.push(t.head.trim());
+    let consumedDesc = false;
+    if (!t.rest) {
+      const d = splitAtFirstToken(panel.description);
+      if (d.head.trim()) sectionTexts.push(d.head.trim());
+      descRest = d.rest;
+      consumedDesc = true;
+    }
+    if (sectionTexts.length) {
+      titleRest = t.rest;
+      container.addSectionComponents(
+        new SectionBuilder()
+          .addTextDisplayComponents(...sectionTexts.slice(0, 3).map((t2) => text(t2)))
+          .setThumbnailAccessory(new ThumbnailBuilder().setURL(thumb))
+      );
+    } else {
+      descRest = panel.description;
+      if (consumedDesc) titleRest = panel.title;
+    }
+  }
+  addTemplate(container, titleRest, { images: items });
+  addTemplate(container, descRest, { images: items });
+
+  if (showGallery && panel.panelImagesPos === "below") container.addMediaGalleryComponents(buildGallery(items));
 
   if (panel.showInfo) {
     container.addSeparatorComponents(new SeparatorBuilder());
@@ -145,16 +175,20 @@ function buildTicketContainer({
   if (headingHead.trim()) sectionTexts.push(text(headingHead.trim()));
   sectionTexts.push(text(info.join("\n")));
 
+  // Imagem de canto: a escolhida no menu; sem ela, o avatar de quem abriu o ticket
+  const customThumb = media ? media.internal.thumb : /^https?:/i.test(panel.internalThumb ?? "") ? panel.internalThumb : null;
   const section = new SectionBuilder()
     .addTextDisplayComponents(...sectionTexts)
     .setThumbnailAccessory(
-      new ThumbnailBuilder().setURL(author.displayAvatarURL({ extension: "png", size: 256 }))
+      new ThumbnailBuilder().setURL(customThumb ?? author.displayAvatarURL({ extension: "png", size: 256 }))
     );
 
   const container = new ContainerBuilder().addSectionComponents(section);
 
   const items = media?.internal.items ?? panel.internalImages.filter((u) => /^https?:/i.test(u));
   const customImages = usesImageToken(heading, opt.title, message);
+  const galleryAbove = items.length && !customImages && panel.internalImagesPos === "above";
+  if (galleryAbove) container.addMediaGalleryComponents(buildGallery(items));
 
   addTemplate(container, headingRest, { images: items });
 
@@ -175,7 +209,7 @@ function buildTicketContainer({
     );
   }
 
-  if (items.length && !customImages) container.addMediaGalleryComponents(buildGallery(items));
+  if (items.length && !customImages && !galleryAbove) container.addMediaGalleryComponents(buildGallery(items));
 
   if (panel.showTicketFooter) {
     const footer = [`Painel: ${panel.name}`];

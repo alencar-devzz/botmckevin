@@ -42,14 +42,38 @@ async function loadMedia(sources, prefix, { withData = false } = {}) {
   return { items, files };
 }
 
-// Imagens do painel externo e do ticket interno de uma vez
+// Imagem de canto (miniatura): um link ou um envio guardado. Retorna { thumb, files }
+async function loadThumb(source, prefix, { withData = false } = {}) {
+  if (!source) return { thumb: null, files: [] };
+  if (!isStored(source)) return { thumb: source, files: [] };
+
+  let query = TicketImage.findById(storedId(source));
+  if (!withData) query = query.select("-data");
+  const doc = await query;
+  if (!doc) return { thumb: null, files: [] }; // o envio foi removido do banco
+
+  const name = `${prefix}-canto.${doc.ext}`;
+  return {
+    thumb: `attachment://${name}`,
+    files: withData ? [{ attachment: Buffer.from(doc.data), name }] : [],
+  };
+}
+
+// Imagens do painel externo e do ticket interno de uma vez (galeria + imagem de canto).
+// Os arquivos da imagem de canto entram em `files`, junto das demais imagens.
 async function loadTicketMedia(settings, options = {}) {
+  const none = { items: [], files: [], thumb: null };
   // onlyInternal: o botão Assumir só usa as imagens do ticket; pular as do painel evita ler MBs do MongoDB à toa
-  const [panel, internal] = await Promise.all([
-    options.onlyInternal ? { items: [], files: [] } : loadMedia(settings.panelImages, "painel", options),
+  const [panelMain, panelThumb, internalMain, internalThumb] = await Promise.all([
+    options.onlyInternal ? none : loadMedia(settings.panelImages, "painel", options),
+    options.onlyInternal ? { thumb: null, files: [] } : loadThumb(settings.panelThumb, "painel", options),
     loadMedia(settings.internalImages, "ticket", options),
+    loadThumb(settings.internalThumb, "ticket", options),
   ]);
-  return { panel, internal };
+  return {
+    panel: { ...panelMain, files: [...panelMain.files, ...panelThumb.files], thumb: panelThumb.thumb },
+    internal: { ...internalMain, files: [...internalMain.files, ...internalThumb.files], thumb: internalThumb.thumb },
+  };
 }
 
 // Baixa e guarda as imagens enviadas no modal. Retorna os ids guardados e os motivos de recusa.
@@ -159,6 +183,7 @@ module.exports = {
   isStored,
   loadMedia,
   loadTicketMedia,
+  loadThumb,
   saveUploads,
   deleteUploads,
   describeSources,

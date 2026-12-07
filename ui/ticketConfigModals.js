@@ -183,6 +183,30 @@ function buildImagesModal({ customId, title, current = [] }) {
   return modal(customId, title, ...labels);
 }
 
+// ---------- imagem de canto: 1 arquivo ou 1 link ----------
+
+function buildThumbModal({ customId, title, hasCurrent = false }) {
+  const upload = new FileUploadBuilder().setCustomId("upload").setMinValues(0).setMaxValues(1).setRequired(false);
+
+  return modal(
+    customId,
+    title,
+    new LabelBuilder()
+      .setLabel("Enviar imagem")
+      .setDescription("png, jpg, gif ou webp, máx. 4 MB.")
+      .setFileUploadComponent(upload),
+    textLabel({
+      id: "link",
+      label: "Link da imagem (opcional)",
+      description: hasCurrent
+        ? "Vale no lugar do arquivo. Se não preencher nada, a imagem atual continua."
+        : "Use se não for enviar um arquivo.",
+      max: 500,
+      placeholder: "https://exemplo.com/imagem.png",
+    })
+  );
+}
+
 // ---------- abertura ----------
 // Tipo de abertura (select/botão): virou um select embutido direto no painel (ui/ticketConfig.js),
 // sem modal — ver buildSecAbertura.
@@ -669,6 +693,7 @@ module.exports = {
   buildAppearanceTextModal,
   buildColorModal,
   buildImagesModal,
+  buildThumbModal,
   buildButtonModal,
   buildPlaceholderModal,
   buildInternalTextModal,
