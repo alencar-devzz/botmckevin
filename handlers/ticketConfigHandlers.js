@@ -35,7 +35,14 @@ const {
   loadTicketMedia,
 } = require("../utils/ticketMedia");
 const { countOpen } = require("../utils/ticketRecords");
-const { buildTicketPanel } = require("../ui/ticket");
+const {
+  buildTicketPanel,
+  buildTicketContainer,
+  buildClaimedMessage,
+  buildTicketCreatedEphemeral,
+  buildLimitReached,
+  buildCloseConfirm,
+} = require("../ui/ticket");
 const {
   buildTicketHome,
   buildPanelManager,
@@ -321,11 +328,66 @@ async function handleTicketConfigButton(interaction) {
       return interaction.update({ components: buildSection(extra, panel, guild) });
 
     case "tcfg_prev": {
+      const V2_EPHEMERAL = MessageFlags.IsComponentsV2 | EPHEMERAL;
       const media = await loadTicketMedia(panel, { withData: true });
+
+      // Prévia do ticket dentro do tópico (com os textos, imagens e cor do ticket interno)
+      if (extra === "interno") {
+        const option = panel.options[0];
+        return interaction.reply({
+          components: [
+            buildTicketContainer({
+              panel,
+              option,
+              author: interaction.user,
+              record: { number: 1, createdAt: new Date() },
+              guildName: guild.name,
+              media,
+            }),
+          ],
+          files: media.internal.files,
+          flags: V2_EPHEMERAL,
+        });
+      }
+
+      // Prévia da mensagem enviada quando a equipe assume o ticket
+      if (extra === "claimed") {
+        return interaction.reply({
+          components: buildClaimedMessage({
+            panel,
+            staffId: interaction.user.id,
+            authorId: interaction.user.id,
+            timestamp: Math.floor(Date.now() / 1000),
+            guildName: guild.name,
+          }),
+          flags: V2_EPHEMERAL,
+        });
+      }
+
+      // Prévia das mensagens do sistema: confirmação, finalizar e limite
+      if (extra === "system") {
+        const url = `https://discord.com/channels/${guild.id}/${interaction.channelId}`;
+        const vars = {
+          user: `<@${interaction.user.id}>`,
+          username: interaction.user.username,
+          option: panel.options[0]?.label ?? "",
+          server: guild.name,
+          number: 1,
+          panel: panel.name,
+        };
+        await interaction.reply({ components: buildTicketCreatedEphemeral(panel, url, vars), flags: V2_EPHEMERAL });
+        await interaction
+          .followUp({ components: buildCloseConfirm(panel, panel.id, panel.options[0]?.key ?? "geral"), flags: V2_EPHEMERAL })
+          .catch(() => {});
+        return interaction
+          .followUp({ components: buildLimitReached(panel, [{ threadId: interaction.channelId }]), flags: V2_EPHEMERAL })
+          .catch(() => {});
+      }
+
       return interaction.reply({
         components: buildTicketPanel(panel, media, { preview: true }),
         files: media.panel.files,
-        flags: MessageFlags.IsComponentsV2 | EPHEMERAL,
+        flags: V2_EPHEMERAL,
       });
     }
 

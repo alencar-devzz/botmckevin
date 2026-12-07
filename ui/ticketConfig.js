@@ -265,21 +265,42 @@ const SECTION_ORDER = [
   "gerenciar",
 ];
 
-// Coloca as setas (anterior / próxima seção) dentro do último container da tela, abaixo de um separador
-function addSectionArrows(blocks, panel, current) {
-  const at = SECTION_ORDER.indexOf(PARENT[current] ?? current);
+// Qual prévia cada tela mostra (só as telas onde se editam textos, imagens e cores)
+const PREVIEW_OF = {
+  aparencia: ["panel", "Prévia do painel", "Veja como os membros enxergam o painel."],
+  abertura: ["panel", "Prévia do painel", "Veja como os membros enxergam o painel."],
+  opcoes: ["panel", "Prévia do painel", "Veja como os membros enxergam o painel."],
+  interno: ["interno", "Prévia do ticket", "Veja como fica a mensagem dentro do tópico."],
+  reivindicacao: ["claimed", "Prévia do ticket assumido", "Veja a mensagem enviada quando a equipe assume."],
+  sucesso: ["system", "Prévia das mensagens", "Veja a confirmação, o aviso de finalizar e o de limite."],
+};
+
+// Rodapé no estilo do /mensagem, dentro do último container da tela:
+// setas (seção anterior / próxima) e, logo abaixo, o botão de prévia
+function addSectionFooter(blocks, panel, current, { arrows = true, preview = true } = {}) {
+  const parent = PARENT[current] ?? current;
+  const at = SECTION_ORDER.indexOf(parent);
   const container = blocks.length >= 2 ? blocks[blocks.length - 2] : null;
   if (at < 0 || !(container instanceof ContainerBuilder)) return blocks;
 
-  const prev = SECTION_ORDER[at - 1];
-  const next = SECTION_ORDER[at + 1];
-  container.addSeparatorComponents(sep());
-  container.addActionRowComponents(
-    inRow(
-      iconButton(`tcfg_go:${panel.id}:${prev ?? SECTION_ORDER[at]}:l`, EMOJI.left, { disabled: !prev }),
-      iconButton(`tcfg_go:${panel.id}:${next ?? SECTION_ORDER[at]}:r`, EMOJI.right, { disabled: !next })
-    )
-  );
+  if (arrows) {
+    const prev = SECTION_ORDER[at - 1];
+    const next = SECTION_ORDER[at + 1];
+    container.addSeparatorComponents(sep());
+    container.addActionRowComponents(
+      inRow(
+        iconButton(`tcfg_go:${panel.id}:${prev ?? SECTION_ORDER[at]}:l`, EMOJI.left, { disabled: !prev }),
+        iconButton(`tcfg_go:${panel.id}:${next ?? SECTION_ORDER[at]}:r`, EMOJI.right, { disabled: !next })
+      )
+    );
+  }
+
+  const info = PREVIEW_OF[parent];
+  if (preview && info) {
+    const [kind, title, hint] = info;
+    container.addSeparatorComponents(sep());
+    container.addSectionComponents(row([`**${title}**`, `-# ${hint}`], `tcfg_prev:${panel.id}:${kind}`, { emoji: EMOJI.lupa }));
+  }
   return blocks;
 }
 
@@ -408,10 +429,11 @@ function buildPanelManager({ panel, open = 0 }) {
     })
   );
 
-  return addSectionArrows(
+  return addSectionFooter(
     [header(panel, "geral", ["Visão geral"], ["Estado e gerenciamento"]), state, details, actions, navRow("tcfg_home", `tcfg_manage:${panel.id}`)],
     panel,
-    "geral"
+    "geral",
+    { preview: false }
   );
 }
 
@@ -1237,18 +1259,20 @@ function buildSection(requested, panel, guild) {
   // Telas internas (detalhe de opção, remover...) não têm setas.
   const attempts = SECTIONS[section]
     ? [
-        { tabs: true, arrows: true },
-        { tabs: true, arrows: false },
-        { tabs: false, arrows: true },
-        { tabs: false, arrows: false },
+        { tabs: true, arrows: true, preview: true },
+        { tabs: true, arrows: false, preview: true },
+        { tabs: false, arrows: true, preview: true },
+        { tabs: false, arrows: false, preview: true },
+        { tabs: false, arrows: true, preview: false },
+        { tabs: false, arrows: false, preview: false },
       ]
-    : [{ tabs: true, arrows: false }];
+    : [{ tabs: true, arrows: false, preview: false }];
 
   try {
-    for (const { tabs, arrows } of attempts) {
+    for (const { tabs, arrows, preview } of attempts) {
       showTabs = tabs;
       const blocks = build(panel, guild);
-      const result = fitComponentLimit(arrows ? addSectionArrows(blocks, panel, section) : blocks);
+      const result = fitComponentLimit(addSectionFooter(blocks, panel, section, { arrows, preview }));
       if (total(result) <= MAX_COMPONENTS) return result;
     }
   } finally {
