@@ -43,7 +43,7 @@ function buildRegistry() {
     registry.push({ group: "main", value: s.value, label: s.label, description: s.description, parent: null });
   }
   for (const o of COMUNIDADE_OPCOES) {
-    registry.push({ group: "comunidade", value: o.value, label: o.label, description: o.description, parent: "Comunidade e interação" });
+    registry.push({ group: "comunidade", value: o.value, label: o.label, description: o.description, parent: "Comunidade" });
   }
   for (const o of MODERACAO_OPCOES) {
     registry.push({ group: "moderacao", value: o.value, label: o.label, description: o.description, parent: "Moderação" });

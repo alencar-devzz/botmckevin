@@ -48,7 +48,7 @@ const ROOTS = [
   // Criador de mensagens aberto pelo /menu (só ele tem a linha de navegação msg:hist:*)
   // noArrows: telas de navegação/editor que NÃO viram lista com setas (só as telas de configuração viram)
   { prefix: "msg:hist:", trail: ["Outros", "Criador de mensagens"], home: ["Criador de mensagens"], noArrows: true },
-  { prefix: "cat:comunidade:", trail: [COMUNIDADE], home: ["Comunidade e interação"], noArrows: true },
+  { prefix: "cat:comunidade:", trail: [COMUNIDADE], home: ["Comunidade"], noArrows: true },
   { prefix: "cat:moderacao:", trail: [MODERACAO], noArrows: true },
   { prefix: "cat:self:", trail: [SELF], noArrows: true },
 ];

@@ -58,18 +58,51 @@ function channelSelect(customId, channelId, guild, placeholder) {
   return new ActionRowBuilder().addComponents(select);
 }
 
-// Variáveis e marcadores num texto só (cada texto a menos sobra para as linhas de configuração)
-function variablesText() {
-  return [
-    "### Variáveis e marcadores",
-    "-# Use no título, na mensagem e no rodapé. São trocados automaticamente.",
-    ...VARIABLES.map(([key, desc]) => `\`${key}\` · ${desc}`),
-    ...TOKENS.map(([key, desc]) => `\`${key}\` · ${desc}`),
-  ].join("\n");
+// Emojis do próprio bot (os mesmos do /mensagem)
+const EMOJI = {
+  search: { name: "search", id: "1576686122501808438" },
+  more: { name: "more", id: "1576686110333992990" },
+};
+
+const iconButton = (customId, emoji) =>
+  new ButtonBuilder().setCustomId(customId).setEmoji(emoji).setStyle(ButtonStyle.Secondary);
+
+// Prévia no mesmo estilo do /mensagem: texto à esquerda e, à direita, o botão cinza só com a lupa
+function previewSection(kind) {
+  return new SectionBuilder()
+    .addTextDisplayComponents(text("**Prévia da mensagem**\n-# Veja o resultado completo antes de publicar."))
+    .setButtonAccessory(iconButton(`port_prev:${kind}`, EMOJI.search));
 }
 
-function variablesContainer() {
-  return new ContainerBuilder().addTextDisplayComponents(text(variablesText()));
+// Linha que abre a tela de variáveis e marcadores (botão só com o ícone, do lado direito)
+function variablesSection(kind) {
+  return new SectionBuilder()
+    .addTextDisplayComponents(
+      text("**Variáveis e marcadores**\n-# Veja o que pode usar no título, na mensagem e no rodapé.")
+    )
+    .setButtonAccessory(iconButton(`port_vars:${kind}`, EMOJI.more));
+}
+
+const KIND_TITLES = { welcome: "Boas-vindas", leave: "Saídas", dm: "DM de boas-vindas" };
+
+// Tela das variáveis e marcadores (a embed é atualizada ao clicar no botão; "Voltar" volta para a aba)
+function buildVariablesPanel(kind) {
+  const header = new ContainerBuilder().addTextDisplayComponents(
+    text("## Variáveis e marcadores"),
+    text(`-# Use no título, na mensagem e no rodapé de **${KIND_TITLES[kind] ?? "Portaria"}**. São trocados automaticamente.`)
+  );
+
+  const list = new ContainerBuilder().addTextDisplayComponents(
+    text(
+      ["### Variáveis", "-# Dados de quem entrou ou saiu.", ...VARIABLES.map(([key, desc]) => `\`${key}\` · ${desc}`)].join("\n")
+    ),
+    text(
+      ["### Marcadores", "-# Controlam o visual da mensagem.", ...TOKENS.map(([key, desc]) => `\`${key}\` · ${desc}`)].join("\n")
+    )
+  );
+  addBackButton(list, `port_vback:${kind}`);
+
+  return [header, list];
 }
 
 // Resumo do que está configurado (o que o dono escreveu ou o padrão)
@@ -239,9 +272,11 @@ function buildGreetingPanel(guild, config, kind) {
 
   const options = new ContainerBuilder()
     .addTextDisplayComponents(
-      text(`### Aparência da mensagem\n-# Edite tudo o que aparece. Use "Enviar teste" para ver o resultado.\n${appearanceSummary(kind, config)}`)
+      text(`### Aparência da mensagem\n-# Edite tudo o que aparece. Use a prévia para ver o resultado sem enviar nada.\n${appearanceSummary(kind, config)}`)
     )
-    .addActionRowComponents(...appearanceRows(kind, config, { withDelay: true }));
+    .addActionRowComponents(...appearanceRows(kind, config, { withDelay: true }))
+    .addSeparatorComponents(new SeparatorBuilder())
+    .addSectionComponents(previewSection(kind));
 
   const events = new ContainerBuilder().addTextDisplayComponents(
     text(
@@ -251,9 +286,9 @@ function buildGreetingPanel(guild, config, kind) {
         "• Sem cor por padrão: escolha uma em \"Cor\" se quiser.",
         "• Formato Container permite miniatura, imagens e separadores. Formato Texto é uma mensagem comum.",
       ].join("\n")
-    ),
-    text(variablesText())
+    )
   );
+  events.addSeparatorComponents(new SeparatorBuilder()).addSectionComponents(variablesSection(kind));
   addBackButton(events, "port_back");
 
   return [tabHeader(info.title, info.title), panel, options, events];
@@ -283,6 +318,8 @@ function buildDmPanel(guild, config) {
       text(`**Aparência da mensagem**\n-# Edite tudo o que aparece na DM.\n${appearanceSummary("dm", config)}`)
     )
     .addActionRowComponents(...appearanceRows("dm", config))
+    .addSeparatorComponents(new SeparatorBuilder())
+    .addSectionComponents(previewSection("dm"))
     .addActionRowComponents(
       new ActionRowBuilder().addComponents(button("port_test:dm", "Enviar teste para mim"))
     );
@@ -298,10 +335,10 @@ function buildDmPanel(guild, config) {
     )
   );
 
-  const vars = variablesContainer();
-  addBackButton(vars, "port_back");
+  notes.addSeparatorComponents(new SeparatorBuilder()).addSectionComponents(variablesSection("dm"));
+  addBackButton(notes, "port_back");
 
-  return [tabHeader("DM de boas-vindas", "DM de boas-vindas"), panel, notes, vars];
+  return [tabHeader("DM de boas-vindas", "DM de boas-vindas"), panel, notes];
 }
 
 // ---------- Cargos de bots ----------
@@ -377,4 +414,5 @@ module.exports = {
   buildDmPanel,
   buildBotRolesPanel,
   buildFilterPanel,
+  buildVariablesPanel,
 };

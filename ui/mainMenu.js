@@ -26,7 +26,7 @@ const SISTEMAS = [
     value: "aparencia",
   },
   {
-    label: "Comunidade e interação",
+    label: "Comunidade",
     description: "Configurações da comunidade e interações.",
     value: "comunidade",
   },

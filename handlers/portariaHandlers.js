@@ -2,12 +2,14 @@ const { MessageFlags, PermissionFlagsBits } = require("discord.js");
 const { ALL_STAFF_ROLE_IDS } = require("../utils/staffRoles");
 const { getGuildConfig } = require("../database/getGuildConfig");
 const { sendGreeting, sendWelcomeDm } = require("../utils/portaria");
+const { buildPortariaPayload } = require("../utils/portariaTemplate");
 const {
   buildPortariaPanel,
   buildGreetingPanel,
   buildDmPanel,
   buildBotRolesPanel,
   buildFilterPanel,
+  buildVariablesPanel,
 } = require("../ui/portaria");
 const {
   MAX_IMAGES,
@@ -18,7 +20,7 @@ const {
   buildDelayModal,
   buildAgeModal,
 } = require("../ui/portariaModals");
-const { FIELDS, GREETING_KINDS, ALL_KINDS, isUrl } = require("../utils/portariaSettings");
+const { FIELDS, GREETING_KINDS, ALL_KINDS, isUrl, resolveSettings } = require("../utils/portariaSettings");
 const { COLOR_PRESETS, parseHexColor, parseImageUrls } = require("../utils/ticketSettings");
 const { saveUploads, deleteUploads } = require("../utils/ticketMedia");
 
@@ -84,6 +86,34 @@ async function handlePortariaButton(interaction) {
   switch (action) {
     case "port_back":
       return interaction.update({ components: await panelFor(guild, "main") });
+
+    // Botão "Variáveis e marcadores": a embed é atualizada com a lista; "Voltar" volta para a aba
+    case "port_vars":
+      if (!ALL_KINDS.includes(key)) return;
+      return interaction.update({ components: buildVariablesPanel(key) });
+
+    case "port_vback":
+      if (!ALL_KINDS.includes(key)) return;
+      return interaction.update({ components: await panelFor(guild, key) });
+
+    // Prévia só para quem clicou: nada é enviado para o canal nem para a DM de ninguém
+    case "port_prev": {
+      if (!ALL_KINDS.includes(key)) return;
+      await interaction.deferReply({ flags: EPHEMERAL }); // baixar as imagens do banco pode levar alguns segundos
+      const config = await getGuildConfig(guild.id);
+      try {
+        const payload = await buildPortariaPayload(key, interaction.member, resolveSettings(key, config));
+        return interaction.editReply({
+          ...payload,
+          // o Ephemeral já vem do deferReply; aqui só o V2 (se a mensagem usa componentes)
+          flags: payload.flags ?? undefined,
+          allowedMentions: { users: [interaction.user.id] },
+        });
+      } catch (err) {
+        console.error(`[PORTARIA] Erro ao montar a prévia (${key}):`, err.message);
+        return interaction.editReply({ content: "Não consegui montar a prévia agora. Tente de novo em instantes." });
+      }
+    }
 
     case "port_toggle": {
       const config = await getGuildConfig(guild.id);

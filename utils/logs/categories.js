@@ -99,7 +99,7 @@ const LOG_CATEGORIES = {
       "Saída do canal (tempo que ficou, para onde foi e se o bloqueio foi removido)",
       "Saída por tempo máximo no canal, quando configurado",
       "Avisa quando o bot não tem permissão para bloquear",
-      "Cada tipo (entrada e saída) pode ser ligado ou desligado em Comunidade e interação › Canal de ausentes",
+      "Cada tipo (entrada e saída) pode ser ligado ou desligado em Comunidade › Canal de ausentes",
     ],
   },
   canais: {
