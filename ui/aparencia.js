@@ -22,6 +22,13 @@ const {
   missingFields,
 } = require("../utils/botPresence");
 
+// Mesmos ícones dos painéis de Tickets
+const EMOJI = {
+  edit: { name: "pencil3", id: "1578547840253300797" },
+  gallery: { name: "galery", id: "1579159979162730759" },
+  trash: { name: "trash", id: "1576686145683718164" },
+};
+
 const DEFAULT_AVATAR = "https://cdn.discordapp.com/embed/avatars/0.png";
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3500));
@@ -39,11 +46,15 @@ function button(customId, label, { style = ButtonStyle.Secondary, disabled = fal
   return new ButtonBuilder().setCustomId(customId).setLabel(label).setStyle(style).setDisabled(disabled);
 }
 
-// Linha de configuração: texto à esquerda, botão à direita
-function item(lines, customId, label = "Abrir", opts = {}) {
+function iconButton(customId, emoji, { style = ButtonStyle.Secondary, disabled = false } = {}) {
+  return new ButtonBuilder().setCustomId(customId).setEmoji({ ...emoji }).setStyle(style).setDisabled(disabled);
+}
+
+// Linha de configuração: texto à esquerda, botão só com ícone à direita
+function item(lines, customId, { emoji = EMOJI.edit, ...opts } = {}) {
   return new SectionBuilder()
-    .addTextDisplayComponents(...lines.map(text))
-    .setButtonAccessory(button(customId, label, opts));
+    .addTextDisplayComponents(text(lines.join("\n")))
+    .setButtonAccessory(iconButton(customId, emoji, opts));
 }
 
 // Texto à esquerda, foto à direita
@@ -63,55 +74,54 @@ function tabHeader(title, tabName) {
 // ---------- Painel principal da aparência ----------
 
 function buildAparenciaPanel({ prefix, name, statusText, avatarURL, hasAvatar, hasBanner }) {
-  const header = new ContainerBuilder().addTextDisplayComponents(
-    text("## <:pencil2:1576686067791298772> Aparência do bot"),
-    text("-# Personalize a identidade do bot: avatar, banner, prefixo, nome e status.")
-  );
-
-  const overview = new ContainerBuilder().addSectionComponents(
-    itemWithThumb(
-      [
-        "**Visão geral**",
-        `**Nome:** \`${short(name)}\` · **Prefixo:** \`${short(prefix)}\`\n**Status:** \`${short(statusText)}\``,
-        `**Avatar:** \`${yesNo(hasAvatar)}\` · **Banner:** \`${yesNo(hasBanner)}\``,
-      ],
-      avatarURL
+  // Topo: título, resumo e foto atual do bot
+  const header = new ContainerBuilder()
+    .addTextDisplayComponents(
+      text("## Aparência do bot"),
+      text("-# Personalize a identidade do bot: avatar, banner, prefixo, nome e status.")
     )
-  );
-
-  const avatar = new ContainerBuilder()
+    .addSeparatorComponents(sep())
     .addSectionComponents(
-      item(
+      itemWithThumb(
         [
-          "**Avatar e Banner**",
-          `-# Foto de perfil e capa do bot · Avatar: \`${yesNo(hasAvatar)}\` · Banner: \`${yesNo(hasBanner)}\``,
+          "**Visão geral**",
+          `**Nome:** \`${short(name)}\` · **Prefixo:** \`${short(prefix)}\`\n**Status:** \`${short(statusText)}\``,
+          `**Avatar:** \`${yesNo(hasAvatar)}\` · **Banner:** \`${yesNo(hasBanner)}\``,
         ],
-        "apar_open:avatar"
+        avatarURL
       )
     );
 
+  const avatar = new ContainerBuilder().addSectionComponents(
+    item(
+      [
+        "### Avatar e Banner",
+        `-# Foto de perfil e capa do bot · Avatar: \`${yesNo(hasAvatar)}\` · Banner: \`${yesNo(hasBanner)}\``,
+      ],
+      "apar_open:avatar"
+    )
+  );
+
   const prefixo = new ContainerBuilder().addSectionComponents(
     item(
-      ["**Prefixo**", `-# Símbolo antes dos comandos de texto · Atual: \`${short(prefix)}\``],
+      ["### Prefixo", `-# Símbolo antes dos comandos de texto · Atual: \`${short(prefix)}\``],
       "apar_open:prefixo"
     )
   );
 
   const nome = new ContainerBuilder().addSectionComponents(
-    item(["**Nome**", `-# Nome de exibição do bot · Atual: \`${short(name)}\``], "apar_open:nome")
+    item(["### Nome", `-# Nome de exibição do bot · Atual: \`${short(name)}\``], "apar_open:nome")
   );
 
-  const hasStatus = statusText && statusText !== "Nenhum";
-  const status = new ContainerBuilder()
-    .addSectionComponents(
-      item(
-        ["**Status**", `-# Atividade exibida abaixo do nome · Atual: \`${short(statusText)}\``],
-        "apar_open:status"
-      )
-    );
+  const status = new ContainerBuilder().addSectionComponents(
+    item(
+      ["### Status", `-# Atividade exibida abaixo do nome · Atual: \`${short(statusText)}\``],
+      "apar_open:status"
+    )
+  );
   addBackButton(status, "back_main");
 
-  return [header, overview, avatar, prefixo, nome, status];
+  return [header, avatar, prefixo, nome, status];
 }
 
 // ---------- Avatar e Banner ----------
@@ -138,8 +148,8 @@ function buildAvatarBannerPanel({ hasAvatar, hasBanner, avatarURL, bannerURL }) 
     )
     .addActionRowComponents(
       new ActionRowBuilder().addComponents(
-        button("apar_avatar_set", "Definir", { disabled: hasAvatar }),
-        button("apar_avatar_del", "Remover", { style: ButtonStyle.Danger, disabled: !hasAvatar })
+        iconButton("apar_avatar_set", EMOJI.gallery, { disabled: hasAvatar }),
+        iconButton("apar_avatar_del", EMOJI.trash, { style: ButtonStyle.Danger, disabled: !hasAvatar })
       )
     );
 
@@ -156,8 +166,8 @@ function buildAvatarBannerPanel({ hasAvatar, hasBanner, avatarURL, bannerURL }) 
   }
   banner.addActionRowComponents(
     new ActionRowBuilder().addComponents(
-      button("apar_banner_set", "Definir", { disabled: hasBanner }),
-      button("apar_banner_del", "Remover", { style: ButtonStyle.Danger, disabled: !hasBanner })
+      iconButton("apar_banner_set", EMOJI.gallery, { disabled: hasBanner }),
+      iconButton("apar_banner_del", EMOJI.trash, { style: ButtonStyle.Danger, disabled: !hasBanner })
     )
   );
   addBackButton(banner, "apar_back");
@@ -178,8 +188,7 @@ function buildPrefixoPanel({ prefix }) {
           "-# Símbolo que vem antes dos comandos de texto do bot.",
           `**Atual:** \`${p}\``,
         ],
-        "apar_prefixo_set",
-        "Alterar"
+        "apar_prefixo_set"
       )
     )
     .addSeparatorComponents(sep())
@@ -204,8 +213,7 @@ function buildNomePanel({ name, avatarURL }) {
         "-# Nome de exibição do bot no servidor.",
         `**Atual:** \`${short(name, 32)}\``,
       ],
-      "apar_nome_set",
-      "Alterar"
+      "apar_nome_set"
     )
   );
   container
