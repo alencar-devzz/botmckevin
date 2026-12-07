@@ -148,8 +148,10 @@ async function handlePostsConfigButton(interaction) {
 
     // Linha de botões acima/abaixo da mídia
     case "pcfg_rowpos": {
+      // :up = acima da mídia · :down = abaixo · sem nada (botão antigo) = alterna
       const cfg = await getPostConfig(guild.id);
-      await updatePostConfig(guild.id, { rowPosition: cfg.rowPosition === "above" ? "below" : "above" });
+      const next = key === "up" ? "above" : key === "down" ? "below" : cfg.rowPosition === "above" ? "below" : "above";
+      await updatePostConfig(guild.id, { rowPosition: next });
       return interaction.update({ components: await panel(guild) });
     }
 

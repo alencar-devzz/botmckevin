@@ -112,7 +112,7 @@ function buildPostsPanel(guild, cfg) {
       text("**Botões do post**"),
       text("-# Escolha um botão para trocar o emoji, a cor e a posição dele."),
       text(
-        `-# Linha de botões: **${cfg.rowPosition === "above" ? "acima" : "abaixo"} da mídia**`
+        `-# Linha de botões: **${cfg.rowPosition === "above" ? "acima" : "abaixo"} da mídia** · use as setas para mover`
       )
     )
     .addActionRowComponents(
@@ -133,12 +133,17 @@ function buildPostsPanel(guild, cfg) {
     )
     .addActionRowComponents(
       new ActionRowBuilder().addComponents(
+        // Seta para cima / seta para baixo: a linha de botões fica acima ou abaixo da mídia (o atual fica desativado)
         new ButtonBuilder()
-          .setCustomId("pcfg_rowpos")
-          .setLabel(
-            cfg.rowPosition === "above" ? "Mover linha para baixo" : "Mover linha para cima"
-          )
-          .setStyle(ButtonStyle.Secondary),
+          .setCustomId("pcfg_rowpos:up")
+          .setEmoji({ name: "up", id: "1576685975084732557" })
+          .setStyle(ButtonStyle.Secondary)
+          .setDisabled(cfg.rowPosition === "above"),
+        new ButtonBuilder()
+          .setCustomId("pcfg_rowpos:down")
+          .setEmoji({ name: "down", id: "1576685981011148913" })
+          .setStyle(ButtonStyle.Secondary)
+          .setDisabled(cfg.rowPosition !== "above"),
         new ButtonBuilder()
           .setCustomId("pcfg_reset_all")
           .setLabel("Restaurar padrão")

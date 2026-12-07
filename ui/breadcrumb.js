@@ -256,6 +256,10 @@ const ICON = {
   member: { name: "member", id: "1576685957745352939" },
   channel: { name: "hashtag", id: "1576686055740932290" },
   note: { name: "note", id: "1576685963382489248" },
+  touch: { name: "interaction", id: "1576686140130459881" },
+  up: { name: "up", id: "1576685975084732557" },
+  down: { name: "down", id: "1576685981011148913" },
+  more: { name: "more", id: "1576686110333992990" },
 };
 
 // Descrição (e ícone) de cada botão de configuração, pelo custom_id. O título vem do próprio rótulo do botão.
@@ -267,7 +271,7 @@ const META = [
   [/^ausentes_logjoin$/, { desc: "Registra quem entra no canal." }],
   [/^ausentes_logleave$/, { desc: "Registra quem sai do canal." }],
   [/^ausentes_admins$/, { desc: "Administradores nunca são bloqueados." }],
-  [/^ausentes_page:roles$/, { desc: "Cargos que nunca são bloqueados.", icon: "member" }],
+  [/^ausentes_page:roles$/, { desc: "Cargos que nunca são bloqueados.", icon: "gear" }],
   [/^ausentes_edit$/, { desc: "Desconecta quem passar do tempo definido.", icon: "clock" }],
   [/^ausentes_page:tools$/, { desc: "Ferramentas do canal de ausentes.", icon: "gear" }],
   [/^ausentes_clear$/, { desc: "Desvincula o canal de voz de ausentes.", icon: "trash" }],
@@ -277,8 +281,8 @@ const META = [
   [/^clcfg_trigger$/, { desc: "Apaga também a mensagem que digitou o cl." }],
   [/^clcfg_notice$/, { desc: "Mostra um aviso no canal depois de limpar." }],
   [/^clcfg_log$/, { desc: "Registra a limpeza no log de mensagens." }],
-  [/^clcfg_page:roles$/, { desc: "Cargos permitidos, bloqueados e sem espera.", icon: "member" }],
-  [/^clcfg_page:channels$/, { desc: "Canais permitidos e bloqueados.", icon: "channel" }],
+  [/^clcfg_page:roles$/, { desc: "Cargos permitidos, bloqueados e sem espera.", icon: "gear" }],
+  [/^clcfg_page:channels$/, { desc: "Canais permitidos e bloqueados.", icon: "gear" }],
   [/^clcfg_edit$/, { desc: "Quantidade de mensagens, busca e tempo de espera.", icon: "pencil" }],
   // Bump reminder
   [/^bumpcfg_toggle:remind$/, { desc: "Avisa quando chegar a hora de dar bump." }],
@@ -286,7 +290,7 @@ const META = [
   [/^bumpcfg_toggle:mentionLastBumper$/, { desc: "Marca quem bumpou por último no lembrete." }],
   [/^bumpcfg_toggle:thanksMention$/, { desc: "Marca a pessoa no agradecimento." }],
   [/^bumpcfg_toggle:deleteOldReminder$/, { desc: "Apaga o lembrete anterior quando alguém dá bump." }],
-  [/^bumpcfg_page:channels$/, { desc: "Canal do lembrete, bot de bump e cargos marcados.", icon: "channel" }],
+  [/^bumpcfg_page:channels$/, { desc: "Canal do lembrete, bot de bump e cargos marcados.", icon: "gear" }],
   [/^bumpcfg_page:reminder$/, { desc: "Texto, imagem e formato do lembrete.", icon: "pencil" }],
   [/^bumpcfg_page:thanks$/, { desc: "Texto, imagem e formato do agradecimento.", icon: "pencil" }],
   [/^bumpcfg_timing$/, { desc: "Tempo entre bumps, repetição e detecção.", icon: "clock" }],
@@ -316,13 +320,28 @@ const metaOf = (customId) => META.find(([re]) => re.test(String(customId ?? ""))
 // Botões de confirmação/saída ficam como botões normais (não são opções de configuração)
 const KEEP_AS_BUTTON = /^(confirmar|cancelar|sim|n[aã]o|salvar|voltar|fechar|continuar|aplicar|enviar)\b/i;
 
+// Ícone pelo nome do botão (mesmos ícones do /mensagem e dos Tickets). A primeira regra que combinar vale.
+const LABEL_ICONS = [
+  [/mover.*(cima|acima)|subir/i, "up"],
+  [/mover.*(baixo|abaixo)|descer/i, "down"],
+  [/restaurar|resetar/i, "reload"],
+  [/remover|apagar|excluir|limpar/i, "trash"],
+  [/pr[eé]-?visualiz|pr[eé]via|testar/i, "search"],
+  [/imagem|imagens|miniatura|banner|m[ií]dia|capa|avatar|foto|galeria/i, "gallery"],
+  [/\bcor\b|cores|apar[eê]ncia|visual|estilo|tema|paleta/i, "brush"],
+  [/bot[oõ]es|intera[cç]/i, "touch"],
+  [/vari[aá]veis|marcadores/i, "more"],
+  [/enviar|publicar/i, "send"],
+  [/editar|texto|mensagem|t[ií]tulo|descri[cç][aã]o|embed/i, "pencil"],
+];
+
 // Qual ícone vai à direita: chave on/off (estado), o do META, ou um pelo tipo do botão
 function accessoryIcon(button, meta) {
   const state = stateOf(button.label);
   if (state) return toggleEmoji(state);
   if (meta?.icon) return { ...ICON[meta.icon] };
   const label = cleanLabel(button.label);
-  if (/^restaurar/i.test(label)) return { ...ICON.reload };
+  for (const [re, icon] of LABEL_ICONS) if (re.test(label)) return { ...ICON[icon] };
   if (button.style === 4) return { ...ICON.trash };
   return { ...ICON.gear };
 }
