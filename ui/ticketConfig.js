@@ -154,31 +154,65 @@ const PARENT = {
   ...Object.fromEntries(Object.keys(STAFF_SUBTABS).map((key) => [key, "painelstaff"])),
 };
 
+// Grupos do seletor principal: cada um abre a primeira aba e mostra um segundo seletor com as outras abas
+const GROUPS = {
+  publico: {
+    label: "Painel público",
+    description: "Aparência, abertura, opções e publicação.",
+    tabs: ["aparencia", "abertura", "opcoes", "publicacao"],
+  },
+  atendimento: {
+    label: "Atendimento",
+    description: "Equipe, cargos, regras e limites.",
+    tabs: ["cargos", "regras"],
+  },
+  automacoes: {
+    label: "Automações",
+    description: "Reivindicação, painel staff e mensagens do sistema.",
+    tabs: ["reivindicacao", "painelstaff", "sucesso"],
+  },
+};
+
+const GROUP_OF = Object.fromEntries(Object.entries(GROUPS).flatMap(([group, g]) => g.tabs.map((tab) => [tab, group])));
+
+const tabInfo = (panel, tab) =>
+  ({
+    aparencia: ["Aparência", "Textos, cor e imagens do painel."],
+    abertura: ["Abertura", "Select menu ou botão."],
+    opcoes: [panel.mode === "button" ? "Conteúdo do ticket" : "Opções do menu", "Motivos de atendimento."],
+    publicacao: ["Publicação", "Canal e mensagens enviadas."],
+    cargos: ["Equipe e cargos", "Quem atende e quem é marcado."],
+    regras: ["Regras e limites", "Limite, motivo e confirmação."],
+    reivindicacao: ["Reivindicação", "Assumir tickets."],
+    painelstaff: ["Painel staff", "Botão do ticket assumido."],
+    sucesso: ["Mensagens do sistema", "Abrir, finalizar e limite."],
+  })[tab];
+
 function sectionOptions(panel, current) {
   const parent = PARENT[current] ?? current;
+  const active = GROUP_OF[parent] ?? parent;
   const list = [
     { value: "geral", label: "Visão geral", description: "Estado, prévia e gerenciamento." },
-    {
-      value: "cargos",
-      label: "Equipe e cargos",
-      description: "Estrutura · quem atende e quem é marcado.",
-    },
-    {
-      value: "opcoes",
-      label: panel.mode === "button" ? "Conteúdo do ticket" : "Opções do menu",
-      description: "Estrutura · motivos de atendimento.",
-    },
-    { value: "interno", label: "Ticket interno", description: "Estrutura · textos, canal e arquivamento." },
-    { value: "reivindicacao", label: "Reivindicação", description: "Automações · assumir tickets." },
-    { value: "regras", label: "Regras e limites", description: "Automações · limite, motivo e confirmação." },
-    { value: "painelstaff", label: "Painel staff", description: "Automações · botão do ticket assumido." },
-    { value: "sucesso", label: "Mensagens do sistema", description: "Automações · abrir, finalizar e limite." },
-    { value: "aparencia", label: "Aparência", description: "Publicação · textos, cor e imagens do painel." },
-    { value: "abertura", label: "Abertura", description: "Publicação · select menu ou botão." },
-    { value: "publicacao", label: "Publicação", description: "Publicação · canal e mensagens enviadas." },
+    { value: "publico", label: GROUPS.publico.label, description: GROUPS.publico.description },
+    { value: "interno", label: "Ticket interno", description: "Textos, canal e arquivamento." },
+    { value: "atendimento", label: GROUPS.atendimento.label, description: GROUPS.atendimento.description },
+    { value: "automacoes", label: GROUPS.automacoes.label, description: GROUPS.automacoes.description },
     { value: "gerenciar", label: "Gerenciar painel", description: "Renomear, duplicar ou excluir." },
   ];
-  return list.map((o) => ({ ...o, default: o.value === parent }));
+  return list.map((o) => ({ ...o, default: o.value === active }));
+}
+
+// Segundo seletor (abas do grupo atual), só nas telas que pertencem a um grupo
+let showTabs = true; // desligado só quando a tela estoura o limite de componentes do Discord
+function tabOptions(panel, current) {
+  if (!showTabs) return null;
+  const parent = PARENT[current] ?? current;
+  const group = GROUPS[GROUP_OF[parent]];
+  if (!group) return null;
+  return group.tabs.map((value) => {
+    const [label, description] = tabInfo(panel, value);
+    return { value, label, description, default: value === parent };
+  });
 }
 
 // trail = caminho depois do nome do painel (ex.: ["Aparência"]). O último fica em negrito.
@@ -197,7 +231,20 @@ function header(panel, current, trail = [], extraLines = []) {
     .setPlaceholder("Escolha o que configurar...")
     .addOptions(sectionOptions(panel, current));
 
-  return box().addSectionComponents(title).addSeparatorComponents(sep()).addActionRowComponents(inRow(select));
+  const head = box().addSectionComponents(title).addSeparatorComponents(sep()).addActionRowComponents(inRow(select));
+
+  const tabs = tabOptions(panel, current);
+  if (tabs) {
+    head.addActionRowComponents(
+      inRow(
+        new StringSelectMenuBuilder()
+          .setCustomId(`tcfg_sect:${panel.id}:tab`)
+          .setPlaceholder("Escolha a aba...")
+          .addOptions(tabs)
+      )
+    );
+  }
+  return head;
 }
 
 
@@ -205,16 +252,16 @@ function header(panel, current, trail = [], extraLines = []) {
 
 const SECTION_ORDER = [
   "geral",
-  "cargos",
-  "opcoes",
-  "interno",
-  "reivindicacao",
-  "regras",
-  "painelstaff",
-  "sucesso",
   "aparencia",
   "abertura",
+  "opcoes",
   "publicacao",
+  "interno",
+  "cargos",
+  "regras",
+  "reivindicacao",
+  "painelstaff",
+  "sucesso",
   "gerenciar",
 ];
 
@@ -1180,15 +1227,39 @@ function fitComponentLimit(blocks) {
   return blocks;
 }
 
-function buildSection(section, panel, guild) {
+function buildSection(requested, panel, guild) {
+  // Escolher um grupo no seletor principal abre a primeira aba dele
+  const section = GROUPS[requested]?.tabs[0] ?? requested;
   const build = SECTIONS[section] ?? SECTIONS.aparencia;
-  // Telas internas (detalhe de opção, remover...) não têm setas; as demais sim
-  if (SECTIONS[section]) {
-    const withArrows = fitComponentLimit(addSectionArrows(build(panel, guild), panel, section));
-    // Se a tela já está no limite do Discord, fica sem as setas em vez de quebrar
-    if (withArrows.reduce((sum, b) => sum + countComponents(b), 0) <= MAX_COMPONENTS) return withArrows;
+  const total = (blocks) => blocks.reduce((sum, b) => sum + countComponents(b), 0);
+
+  // Tenta o ideal (abas + setas) e vai tirando enfeites se a tela passar dos 40 componentes do Discord.
+  // Telas internas (detalhe de opção, remover...) não têm setas.
+  const attempts = SECTIONS[section]
+    ? [
+        { tabs: true, arrows: true },
+        { tabs: true, arrows: false },
+        { tabs: false, arrows: true },
+        { tabs: false, arrows: false },
+      ]
+    : [{ tabs: true, arrows: false }];
+
+  try {
+    for (const { tabs, arrows } of attempts) {
+      showTabs = tabs;
+      const blocks = build(panel, guild);
+      const result = fitComponentLimit(arrows ? addSectionArrows(blocks, panel, section) : blocks);
+      if (total(result) <= MAX_COMPONENTS) return result;
+    }
+  } finally {
+    showTabs = true;
   }
-  return fitComponentLimit(build(panel, guild));
+  showTabs = false;
+  try {
+    return fitComponentLimit(build(panel, guild));
+  } finally {
+    showTabs = true;
+  }
 }
 
 module.exports = {
