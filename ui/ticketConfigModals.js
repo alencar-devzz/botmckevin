@@ -184,32 +184,8 @@ function buildImagesModal({ customId, title, current = [] }) {
 }
 
 // ---------- abertura ----------
-
-function buildModeModal(panel) {
-  return modal(
-    `tcfg_modal_m_mode:${panel.id}`,
-    "Tipo de abertura",
-    selectLabel({
-      id: "mode",
-      label: "Como o ticket será aberto?",
-      description: "No modo botão, só a primeira opção é usada.",
-      options: [
-        {
-          label: "Select menu com opções",
-          description: "O membro escolhe uma categoria na lista.",
-          value: "select",
-          default: panel.mode === "select",
-        },
-        {
-          label: "Botão",
-          description: "Um clique abre o ticket.",
-          value: "button",
-          default: panel.mode === "button",
-        },
-      ],
-    })
-  );
-}
+// Tipo de abertura (select/botão): virou um select embutido direto no painel (ui/ticketConfig.js),
+// sem modal — ver buildSecAbertura.
 
 function buildButtonModal(panel) {
   return modal(
@@ -336,22 +312,8 @@ function buildOptionTitleModal(panel, option) {
   );
 }
 
-function buildArchiveModal(panel) {
-  return modal(
-    `tcfg_modal_i_arch:${panel.id}`,
-    "Arquivamento automático",
-    selectLabel({
-      id: "minutes",
-      label: "Arquivar o tópico após inatividade",
-      description: "Tempo sem mensagens até o Discord arquivar o ticket.",
-      options: Object.entries(ARCHIVE_OPTIONS).map(([value, label]) => ({
-        label,
-        value,
-        default: Number(value) === panel.archiveMinutes,
-      })),
-    })
-  );
-}
+// Arquivamento automático: virou um select embutido direto no painel (ui/ticketConfig.js),
+// sem modal — ver buildSecInterno.
 
 // ---------- cor genérica (ticket, assumido, limite, confirmação de exclusão) ----------
 
@@ -680,27 +642,8 @@ function buildOptionEmojiModal(panel, option, guild) {
   return modal(`tcfg_modal_o_emoji:${panel.id}:${option.key}`, "Emoji da opção", ...labels);
 }
 
-// ---------- remover várias opções ----------
-
-function buildRemoveOptionsModal(panel) {
-  return modal(
-    `tcfg_modal_o_rm:${panel.id}`,
-    "Remover opções",
-    selectLabel({
-      id: "remove",
-      label: "Opções para remover",
-      description: "O painel precisa manter pelo menos uma opção.",
-      min: 1,
-      max: Math.max(1, Math.min(panel.options.length - 1, 25)),
-      placeholder: "Selecione as opções",
-      options: panel.options.slice(0, 25).map((o) => {
-        const item = { label: clip(o.label, 100), value: o.key };
-        if (o.description) item.description = clip(o.description, 100);
-        return item;
-      }),
-    })
-  );
-}
+// Remover várias opções: virou um select múltiplo embutido direto no painel
+// (ui/ticketConfig.js, buildSecOpcoesRemover), sem modal.
 
 // ---------- pergunta ao abrir o ticket (usada pelo painel público) ----------
 
@@ -726,7 +669,6 @@ module.exports = {
   buildAppearanceTextModal,
   buildColorModal,
   buildImagesModal,
-  buildModeModal,
   buildButtonModal,
   buildPlaceholderModal,
   buildInternalTextModal,
@@ -737,11 +679,9 @@ module.exports = {
   buildLimitTextModal,
   buildSuccessTextModal,
   buildSuccessButtonModal,
-  buildArchiveModal,
   buildOptionTitleModal,
   buildLimitModal,
   buildOptionModal,
   buildOptionEmojiModal,
-  buildRemoveOptionsModal,
   buildReasonModal,
 };

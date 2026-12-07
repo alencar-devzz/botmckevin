@@ -36,7 +36,7 @@ module.exports = {
       if (!Array.isArray(panels) || panels.length === 0) {
         return reply(
           message,
-          "Nenhum painel de tickets foi criado ainda. Crie um em Menu > Moderação > Sistema de tickets."
+          "Nenhum painel de tickets foi criado ainda. Crie um em Menu > Moderação > Tickets."
         );
       }
 

@@ -3,7 +3,7 @@ const { buildCategoryPanel } = require("./categoryPanel");
 // Fonte única: alimenta a lista do painel e a busca do menu (utils/menuSearch.js)
 const OPCOES = [
   {
-    label: "Sistema de tickets",
+    label: "Tickets",
     description: "Painel, textos, imagens, cargos e opções dos tickets.",
     value: "tickets",
   },

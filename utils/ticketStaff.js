@@ -1,5 +1,5 @@
 // Painel staff dos tickets: textos, opções e ajustes padrão.
-// TUDO aqui é editável pelo /menu > Moderação > Sistema de tickets > (painel) > Painel staff.
+// TUDO aqui é editável pelo /menu > Moderação > Tickets > (painel) > Painel staff.
 // Valor ausente (null/undefined) = usa o padrão daqui | "" = a pessoa deixou SEM texto de propósito.
 
 const ACTIONS = ["mention", "add", "remove", "call"];

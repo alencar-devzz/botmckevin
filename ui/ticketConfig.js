@@ -86,7 +86,7 @@ function buildTicketHome({ panels, openByPanel = {}, enabled = true }) {
   const totalSent = panels.reduce((sum, p) => sum + p.sent.length, 0);
 
   const header = new ContainerBuilder().addTextDisplayComponents(
-    text("## Sistema de tickets"),
+    text("## Tickets"),
     text("-# Crie vários painéis de atendimento, com abertura por select menu ou botão."),
     text(`-# Sistema: **${enabled ? "ativado" : "desativado"}**${enabled ? "" : " · ninguém consegue abrir tickets agora"}`)
   );
@@ -320,17 +320,30 @@ function buildSecAparencia(panel) {
 // ---------- Abertura ----------
 
 function buildSecAbertura(panel) {
-  const container = new ContainerBuilder().addSectionComponents(
-    item(
-      [
-        "**Tipo de abertura**",
-        `-# Atual: \`${modeLabel(panel)}\``,
-        "-# Select menu deixa o membro escolher uma categoria. Botão abre o ticket com um clique.",
-      ],
-      `tcfg_m_mode:${panel.id}`,
-      "Alterar"
+  const modeSelect = new StringSelectMenuBuilder()
+    .setCustomId(`tcfg_m_mode:${panel.id}`)
+    .setPlaceholder("Como o ticket será aberto?")
+    .addOptions(
+      {
+        label: "Select menu com opções",
+        description: "O membro escolhe uma categoria na lista.",
+        value: "select",
+        default: panel.mode !== "button",
+      },
+      {
+        label: "Botão",
+        description: "Um clique abre o ticket.",
+        value: "button",
+        default: panel.mode === "button",
+      }
+    );
+
+  const container = new ContainerBuilder()
+    .addTextDisplayComponents(
+      text("**Tipo de abertura**"),
+      text(`-# Atual: \`${modeLabel(panel)}\` · Select menu deixa o membro escolher uma categoria. Botão abre o ticket com um clique.`)
     )
-  );
+    .addActionRowComponents(new ActionRowBuilder().addComponents(modeSelect));
 
   container.addSeparatorComponents(sep());
   if (panel.mode === "button") {
@@ -415,7 +428,7 @@ function buildSecOpcoes(panel) {
     .addSectionComponents(
       item(
         ["**Remover opções**", "-# Escolha várias para remover de uma vez."],
-        `tcfg_o_rmopen:${panel.id}`,
+        `tcfg_go:${panel.id}:opcoes_remover`,
         "Remover",
         { style: ButtonStyle.Danger, disabled: panel.options.length <= 1 }
       )
@@ -423,6 +436,32 @@ function buildSecOpcoes(panel) {
   addBackButton(container, `tcfg_manage:${panel.id}`);
 
   return [tabHeader("Opções do menu", panel, "categorias de atendimento", { tokens: true }), container];
+}
+
+function buildSecOpcoesRemover(panel) {
+  const container = new ContainerBuilder().addTextDisplayComponents(
+    text("**Remover opções**"),
+    text("-# Selecione as opções que quer remover. A remoção acontece assim que você escolher. O painel precisa manter pelo menos uma opção.")
+  );
+
+  const select = new StringSelectMenuBuilder()
+    .setCustomId(`tcfg_o_rm:${panel.id}`)
+    .setPlaceholder("Selecione as opções para remover")
+    .setMinValues(1)
+    .setMaxValues(Math.max(1, Math.min(panel.options.length - 1, 25)))
+    .addOptions(
+      panel.options.slice(0, 25).map((o) => {
+        const entry = { label: o.label.slice(0, 100), value: o.key };
+        if (o.description) entry.description = o.description.slice(0, 100);
+        const emoji = optionEmoji(o);
+        if (emoji) entry.emoji = emoji;
+        return entry;
+      })
+    );
+  container.addActionRowComponents(new ActionRowBuilder().addComponents(select));
+  addBackButton(container, `tcfg_go:${panel.id}:opcoes`);
+
+  return [tabHeader("Remover opções", panel, "escolha o que sai do menu"), container];
 }
 
 function buildOptionDetail(panel, opt) {
@@ -510,14 +549,22 @@ function buildSecInterno(panel, guild) {
       )
     )
     .addSeparatorComponents(sep())
-    .addSectionComponents(
-      item(
-        [
-          "**Arquivamento automático**",
-          `-# Tópico arquiva após \`${ARCHIVE_OPTIONS[panel.archiveMinutes]}\` sem mensagens.`,
-        ],
-        `tcfg_i_arch:${panel.id}`,
-        "Alterar"
+    .addTextDisplayComponents(
+      text("**Arquivamento automático**"),
+      text(`-# Tópico arquiva após \`${ARCHIVE_OPTIONS[panel.archiveMinutes]}\` sem mensagens.`)
+    )
+    .addActionRowComponents(
+      new ActionRowBuilder().addComponents(
+        new StringSelectMenuBuilder()
+          .setCustomId(`tcfg_i_arch:${panel.id}`)
+          .setPlaceholder("Arquivar após inatividade")
+          .addOptions(
+            Object.entries(ARCHIVE_OPTIONS).map(([value, label]) => ({
+              label,
+              value,
+              default: Number(value) === panel.archiveMinutes,
+            }))
+          )
       )
     )
     .addSeparatorComponents(sep())
@@ -1071,6 +1118,7 @@ const SECTIONS = {
   aparencia: buildSecAparencia,
   abertura: buildSecAbertura,
   opcoes: buildSecOpcoes,
+  opcoes_remover: buildSecOpcoesRemover,
   interno: buildSecInterno,
   reivindicacao: buildSecReivindicacao,
   sucesso: buildSecSucesso,

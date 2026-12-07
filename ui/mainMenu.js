@@ -32,7 +32,7 @@ const SISTEMAS = [
   },
   {
     label: "Moderação",
-    description: "Sistema de tickets e outras ferramentas de moderação.",
+    description: "Tickets e outras ferramentas de moderação.",
     value: "moderacao",
   },
   {

@@ -49,7 +49,6 @@ const {
   buildAppearanceTextModal,
   buildColorModal,
   buildImagesModal,
-  buildModeModal,
   buildButtonModal,
   buildPlaceholderModal,
   buildInternalTextModal,
@@ -59,12 +58,10 @@ const {
   buildFieldColorModal,
   buildCloseConfirmTextModal,
   buildLimitTextModal,
-  buildArchiveModal,
   buildOptionTitleModal,
   buildLimitModal,
   buildOptionModal,
   buildOptionEmojiModal,
-  buildRemoveOptionsModal,
   buildStaffGroupModal,
 } = require("../ui/ticketConfigModals");
 const {
@@ -203,7 +200,7 @@ async function missingPanel(interaction) {
     : interaction.reply(payload);
 }
 
-// Chamado pelo menu Moderação > Sistema de tickets
+// Chamado pelo menu Moderação > Tickets
 async function openTicketHome(interaction) {
   if (!(await guard(interaction))) return;
   return interaction.update({ components: await homeView(interaction.guild) });
@@ -351,8 +348,6 @@ async function handleTicketConfigButton(interaction) {
     }
 
     // ----- abertura -----
-    case "tcfg_m_mode":
-      return interaction.showModal(buildModeModal(panel));
     case "tcfg_m_btn":
       return interaction.showModal(buildButtonModal(panel));
     case "tcfg_m_ph":
@@ -392,13 +387,6 @@ async function handleTicketConfigButton(interaction) {
         return interaction.reply({ content: "Essa opção não existe mais.", flags: EPHEMERAL });
       }
       return interaction.showModal(buildOptionEmojiModal(panel, option, interaction.guild));
-    }
-
-    case "tcfg_o_rmopen": {
-      if (panel.options.length <= 1) {
-        return interaction.reply({ content: "O painel precisa ter pelo menos uma opção.", flags: EPHEMERAL });
-      }
-      return interaction.showModal(buildRemoveOptionsModal(panel));
     }
 
     case "tcfg_o_del": {
@@ -460,8 +448,6 @@ async function handleTicketConfigButton(interaction) {
           current: await describeSources(panel.internalSources),
         })
       );
-    case "tcfg_i_arch":
-      return interaction.showModal(buildArchiveModal(panel));
     case "tcfg_i_chanreset": {
       const updated = await updatePanel(id, {}, ["ticketChannelId"]);
       return interaction.update({ components: buildSection("interno", updated, guild) });
@@ -649,6 +635,31 @@ async function handleTicketConfigSelect(interaction) {
     case "tcfg_sect":
       return interaction.update({ components: buildSection(interaction.values[0], panel, guild) });
 
+    case "tcfg_m_mode": {
+      const mode = interaction.values[0] === "button" ? "button" : "select";
+      const updated = await updatePanel(id, { mode });
+      refreshInBackground(interaction, updated);
+      return interaction.update({ components: buildSection("abertura", updated, guild) });
+    }
+
+    case "tcfg_i_arch": {
+      const minutes = Number(interaction.values[0]);
+      if (!ARCHIVE_OPTIONS[minutes]) return;
+      const updated = await updatePanel(id, { archiveMinutes: minutes });
+      return interaction.update({ components: buildSection("interno", updated, guild) });
+    }
+
+    case "tcfg_o_rm": {
+      const toRemove = new Set(interaction.values);
+      const remaining = panel.options.filter((o) => !toRemove.has(o.key));
+      if (!remaining.length) {
+        return interaction.reply({ content: "O painel precisa ter pelo menos uma opção.", flags: EPHEMERAL });
+      }
+      const updated = await updatePanel(id, { options: serializeOptions(remaining) });
+      refreshInBackground(interaction, updated);
+      return interaction.update({ components: buildSection("opcoes", updated, guild) });
+    }
+
     case "tcfg_o_pick": {
       const option = panel.options.find((o) => o.key === interaction.values[0]);
       if (!option) return missingPanel(interaction);
@@ -823,13 +834,6 @@ async function handleTicketConfigModal(interaction) {
     }
 
     // ----- abertura -----
-    case "tcfg_modal_m_mode": {
-      const mode = selectValues(interaction, "mode")[0] === "button" ? "button" : "select";
-      const updated = await updatePanel(id, { mode });
-      refreshInBackground(interaction, updated);
-      return interaction.update({ components: buildSection("abertura", updated, guild) });
-    }
-
     case "tcfg_modal_m_btn": {
       const label = clean(field("label"));
       if (!label) return interaction.reply({ content: "Informe o texto do botão.", flags: EPHEMERAL });
@@ -878,13 +882,6 @@ async function handleTicketConfigModal(interaction) {
         content: `Título de **${current.label}** atualizado. Vale para os próximos tickets abertos.`,
         flags: EPHEMERAL,
       });
-    }
-
-    case "tcfg_modal_i_arch": {
-      const minutes = Number(selectValues(interaction, "minutes")[0]);
-      if (!ARCHIVE_OPTIONS[minutes]) return;
-      const updated = await updatePanel(id, { archiveMinutes: minutes });
-      return interaction.update({ components: buildSection("interno", updated, guild) });
     }
 
     // ----- mensagem de sucesso -----
@@ -1067,17 +1064,6 @@ async function handleTicketConfigModal(interaction) {
       const updated = await updatePanel(id, { options: serializeOptions(options) });
       refreshInBackground(interaction, updated);
       return interaction.update({ components: buildOptionDetail(updated, updated.options.find((o) => o.key === extra)) });
-    }
-
-    case "tcfg_modal_o_rm": {
-      const toRemove = new Set(selectValues(interaction, "remove"));
-      const remaining = panel.options.filter((o) => !toRemove.has(o.key));
-      if (!remaining.length) {
-        return interaction.reply({ content: "O painel precisa ter pelo menos uma opção.", flags: EPHEMERAL });
-      }
-      const updated = await updatePanel(id, { options: serializeOptions(remaining) });
-      refreshInBackground(interaction, updated);
-      return interaction.update({ components: buildSection("opcoes", updated, guild) });
     }
 
     default:

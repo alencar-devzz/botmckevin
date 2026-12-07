@@ -2,7 +2,7 @@
 // SUBTÍTULO "Painel › Opção" E BOTÃO VOLTAR FORA DO CONTAINER (tudo do /menu)
 //
 // Duas coisas são feitas aqui, para TODAS as telas do /menu de uma vez:
-//   1. Logo abaixo do título entra o caminho da tela:  Painel › Moderação › **Sistema de tickets**
+//   1. Logo abaixo do título entra o caminho da tela:  Painel › Moderação › **Tickets**
 //   2. O botão "Voltar" sai de dentro do container e fica numa linha própria, embaixo dele
 //      (igual ao botão Buscar do menu principal).
 //
@@ -31,7 +31,7 @@ const ROOTS = [
   { prefix: "sptcfg_", trail: [COMUNIDADE, "Spotify"], home: ["Comando spotify"] },
   { prefix: "invcfg_", trail: [COMUNIDADE, "Convites"] },
   { prefix: "ausentes_", trail: [COMUNIDADE, "Ausentes"], home: ["Canal de ausentes"] },
-  { prefix: "tcfg_", trail: [MODERACAO, "Tickets"], home: ["Sistema de tickets"] },
+  { prefix: "tcfg_", trail: [MODERACAO, "Tickets"], home: ["Tickets"] },
   { prefix: "logs_", trail: [MODERACAO, "Logs"], home: ["Logs e registros"] },
   { prefix: "rmcfg_", trail: [MODERACAO, "Cargos"], home: ["Gerenciamento de cargos"] },
   // só as telas de configuração (a mensagem pública usa bp_verify e não pode receber caminho)
