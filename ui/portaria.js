@@ -16,6 +16,7 @@ const { VARIABLES } = require("../utils/formatMessage");
 const { TOKENS } = require("../utils/portariaTemplate");
 const { FIELDS, thumbLabel, resolveSettings } = require("../utils/portariaSettings");
 const { colorName } = require("../utils/ticketSettings");
+const { partSelect } = require("./portariaEditor");
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3500));
 
@@ -39,14 +40,6 @@ function tabHeader(title, tabName) {
 
 const stateOf = (enabled, ready = true) => (!ready ? "Sem configuração" : enabled ? "Ativo" : "Desativado");
 
-function formatDelay(seconds) {
-  if (!seconds) return "Não apaga";
-  if (seconds < 60) return `${seconds}s`;
-  const min = Math.floor(seconds / 60);
-  const rest = seconds % 60;
-  return rest ? `${min}min ${rest}s` : `${min}min`;
-}
-
 function channelSelect(customId, channelId, guild, placeholder) {
   const select = new ChannelSelectMenuBuilder()
     .setCustomId(customId)
@@ -58,19 +51,35 @@ function channelSelect(customId, channelId, guild, placeholder) {
   return new ActionRowBuilder().addComponents(select);
 }
 
-// Linha com "Ver prévia" (mesmo botão do /mensagem) e "Variáveis" (abre a tela de variáveis e marcadores).
-// O ui/breadcrumb.js deixa esta linha como botões normais (não vira lista com setas).
-function toolsRow(kind) {
-  return new ActionRowBuilder().addComponents(
-    button(`port_prev:${kind}`, "Ver prévia"),
-    button(`port_vars:${kind}`, "Variáveis")
-  );
+// Emojis do próprio bot (os mesmos do /mensagem)
+const EMOJI = {
+  search: { name: "search", id: "1576686122501808438" },
+  more: { name: "more", id: "1576686110333992990" },
+};
+
+const iconButton = (customId, emoji) =>
+  new ButtonBuilder().setCustomId(customId).setEmoji(emoji).setStyle(ButtonStyle.Secondary);
+
+// Prévia no mesmo estilo do /mensagem: texto à esquerda e, à direita, o botão cinza só com a lupa
+function previewSection(kind) {
+  return new SectionBuilder()
+    .addTextDisplayComponents(text("**Prévia da mensagem**\n-# Veja o resultado completo antes de publicar."))
+    .setButtonAccessory(iconButton(`port_prev:${kind}`, EMOJI.search));
+}
+
+// Linha que abre a tela de variáveis e marcadores (botão só com o ícone, do lado direito)
+function variablesSection(kind) {
+  return new SectionBuilder()
+    .addTextDisplayComponents(
+      text("**Variáveis e marcadores**\n-# Veja o que pode usar no título, na mensagem e no rodapé.")
+    )
+    .setButtonAccessory(iconButton(`port_vars:${kind}`, EMOJI.more));
 }
 
 const KIND_TITLES = { welcome: "Boas-vindas", leave: "Saídas", dm: "DM de boas-vindas" };
 
 // Tela das variáveis e marcadores (a embed é atualizada ao clicar no botão; "Voltar" volta para a aba)
-function buildVariablesPanel(kind) {
+function buildVariablesPanel(kind, part) {
   const header = new ContainerBuilder().addTextDisplayComponents(
     text("## Variáveis e marcadores"),
     text(`-# Use no título, na mensagem e no rodapé de **${KIND_TITLES[kind] ?? "Portaria"}**. São trocados automaticamente.`)
@@ -84,7 +93,7 @@ function buildVariablesPanel(kind) {
       ["### Marcadores", "-# Controlam o visual da mensagem.", ...TOKENS.map(([key, desc]) => `\`${key}\` · ${desc}`)].join("\n")
     )
   );
-  addBackButton(list, `port_vback:${kind}`);
+  addBackButton(list, part ? `port_vback:${kind}:${part}` : `port_vback:${kind}`);
 
   return [header, list];
 }
@@ -104,24 +113,6 @@ function appearanceSummary(kind, config) {
     `**Cor:** ${colorName(settings.color)} · **Miniatura:** ${thumbLabel(settings.thumb)}`,
     `**Imagens:** ${settings.images.length} · **Formato:** ${settings.style === "container" ? "Container" : "Texto"}`,
   ].join("\n");
-}
-
-// Linhas de botões de aparência (iguais para boas-vindas, saídas e DM)
-function appearanceRows(kind, config, { withDelay = false } = {}) {
-  const f = FIELDS[kind];
-  const style = config[f.style] === "text" ? "text" : "container";
-  const rows = [
-    new ActionRowBuilder().addComponents(
-      button(`port_msg:${kind}`, "Textos"),
-      button(`port_img:${kind}`, "Imagens"),
-      button(`port_thumb:${kind}`, "Miniatura", { disabled: style !== "container" }),
-      button(`port_color:${kind}`, "Cor")
-    ),
-  ];
-  const second = [button(`port_style:${kind}`, `Formato: ${style === "container" ? "Container" : "Texto"}`)];
-  if (withDelay) second.push(button(`port_delay:${kind}`, `Apagar: ${formatDelay(config[f.delay])}`));
-  rows.push(new ActionRowBuilder().addComponents(...second));
-  return rows;
 }
 
 // ---------- Painel principal ----------
@@ -256,9 +247,11 @@ function buildGreetingPanel(guild, config, kind) {
 
   const options = new ContainerBuilder()
     .addTextDisplayComponents(
-      text(`### Aparência da mensagem\n-# Edite tudo o que aparece. Use a prévia para ver o resultado sem enviar nada.\n${appearanceSummary(kind, config)}`)
+      text(`### Aparência da mensagem\n-# Escolha abaixo o que editar. Use a prévia para ver o resultado sem enviar nada.\n${appearanceSummary(kind, config)}`)
     )
-    .addActionRowComponents(...appearanceRows(kind, config, { withDelay: true }), toolsRow(kind));
+    .addActionRowComponents(partSelect(kind, null))
+    .addSeparatorComponents(new SeparatorBuilder())
+    .addSectionComponents(previewSection(kind));
 
   const events = new ContainerBuilder().addTextDisplayComponents(
     text(
@@ -270,6 +263,7 @@ function buildGreetingPanel(guild, config, kind) {
       ].join("\n")
     )
   );
+  events.addSeparatorComponents(new SeparatorBuilder()).addSectionComponents(variablesSection(kind));
   addBackButton(events, "port_back");
 
   return [tabHeader(info.title, info.title), panel, options, events];
@@ -298,7 +292,9 @@ function buildDmPanel(guild, config) {
     .addTextDisplayComponents(
       text(`**Aparência da mensagem**\n-# Edite tudo o que aparece na DM.\n${appearanceSummary("dm", config)}`)
     )
-    .addActionRowComponents(...appearanceRows("dm", config), toolsRow("dm"))
+    .addActionRowComponents(partSelect("dm", null))
+    .addSeparatorComponents(new SeparatorBuilder())
+    .addSectionComponents(previewSection("dm"))
     .addActionRowComponents(
       new ActionRowBuilder().addComponents(button("port_test:dm", "Enviar teste para mim"))
     );
@@ -314,6 +310,7 @@ function buildDmPanel(guild, config) {
     )
   );
 
+  notes.addSeparatorComponents(new SeparatorBuilder()).addSectionComponents(variablesSection("dm"));
   addBackButton(notes, "port_back");
 
   return [tabHeader("DM de boas-vindas", "DM de boas-vindas"), panel, notes];

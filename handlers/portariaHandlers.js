@@ -11,6 +11,7 @@ const {
   buildFilterPanel,
   buildVariablesPanel,
 } = require("../ui/portaria");
+const { buildEditorPanel, PART_ORDER } = require("../ui/portariaEditor");
 const {
   MAX_IMAGES,
   buildTextModal,
@@ -63,6 +64,20 @@ async function panelFor(guild, tab) {
   return buildPortariaPanel(guild, config);
 }
 
+// Com "part" mostra a parte do editor da mensagem; sem ela, a tela da aba
+async function screenFor(guild, kind, part) {
+  if (part && ALL_KINDS.includes(kind) && PART_ORDER.includes(part)) {
+    return buildEditorPanel(guild, await getGuildConfig(guild.id), kind, part);
+  }
+  return panelFor(guild, kind);
+}
+
+// O modal abre a partir do editor: o id leva a parte para a tela voltar para ela ao salvar
+function withReturn(modal, part) {
+  if (part && PART_ORDER.includes(part)) modal.setCustomId(`${modal.data.custom_id}:${part}`);
+  return modal;
+}
+
 // Abre o painel (chamado pelo select "Comunidade")
 async function openPortaria(interaction) {
   if (!(await guard(interaction))) return;
@@ -80,7 +95,7 @@ function canSend(channel, guild) {
 
 async function handlePortariaButton(interaction) {
   if (!(await guard(interaction))) return;
-  const [action, key] = interaction.customId.split(":");
+  const [action, key, part] = interaction.customId.split(":");
   const { guild } = interaction;
 
   switch (action) {
@@ -90,9 +105,18 @@ async function handlePortariaButton(interaction) {
     // Botão "Variáveis e marcadores": a embed é atualizada com a lista; "Voltar" volta para a aba
     case "port_vars":
       if (!ALL_KINDS.includes(key)) return;
-      return interaction.update({ components: buildVariablesPanel(key) });
+      return interaction.update({ components: buildVariablesPanel(key, part) });
 
     case "port_vback":
+      if (!ALL_KINDS.includes(key)) return;
+      return interaction.update({ components: await screenFor(guild, key, part) });
+
+    // Editor da mensagem: setas entre as partes e botão de voltar para a aba
+    case "port_edgo":
+      if (!ALL_KINDS.includes(key)) return;
+      return interaction.update({ components: await screenFor(guild, key, part) });
+
+    case "port_edback":
       if (!ALL_KINDS.includes(key)) return;
       return interaction.update({ components: await panelFor(guild, key) });
 
@@ -133,7 +157,7 @@ async function handlePortariaButton(interaction) {
       const f = FIELDS[key].style;
       config[f] = config[f] === "container" ? "text" : "container";
       await config.save();
-      return interaction.update({ components: await panelFor(guild, key) });
+      return interaction.update({ components: await screenFor(guild, key, part) });
     }
 
     case "port_clear": {
@@ -147,31 +171,31 @@ async function handlePortariaButton(interaction) {
     case "port_msg": {
       if (!ALL_KINDS.includes(key)) return;
       const config = await getGuildConfig(guild.id);
-      return interaction.showModal(buildTextModal(key, config));
+      return interaction.showModal(withReturn(buildTextModal(key, config), part));
     }
 
     case "port_color": {
       if (!ALL_KINDS.includes(key)) return;
       const config = await getGuildConfig(guild.id);
-      return interaction.showModal(buildColorModal(key, config));
+      return interaction.showModal(withReturn(buildColorModal(key, config), part));
     }
 
     case "port_img": {
       if (!ALL_KINDS.includes(key)) return;
       const config = await getGuildConfig(guild.id);
-      return interaction.showModal(await buildImagesModalFor(key, config));
+      return interaction.showModal(withReturn(await buildImagesModalFor(key, config), part));
     }
 
     case "port_thumb": {
       if (!ALL_KINDS.includes(key)) return;
       const config = await getGuildConfig(guild.id);
-      return interaction.showModal(buildThumbModal(key, config));
+      return interaction.showModal(withReturn(buildThumbModal(key, config), part));
     }
 
     case "port_delay": {
       if (!GREETING_KINDS.includes(key)) return;
       const config = await getGuildConfig(guild.id);
-      return interaction.showModal(buildDelayModal(key, config[FIELDS[key].delay]));
+      return interaction.showModal(withReturn(buildDelayModal(key, config[FIELDS[key].delay]), part));
     }
 
     case "port_age": {
@@ -218,6 +242,12 @@ async function handlePortariaSelect(interaction) {
   const [action, key] = interaction.customId.split(":");
   const { guild } = interaction;
 
+  // Seletor de parte do editor da mensagem
+  if (action === "port_edpart") {
+    if (!ALL_KINDS.includes(key)) return;
+    return interaction.update({ components: await screenFor(guild, key, interaction.values[0]) });
+  }
+
   if (action === "port_menu") {
     const tab = interaction.values[0];
     if (![...GREETING_KINDS, "dm", "bots", "filter"].includes(tab)) return;
@@ -251,7 +281,7 @@ async function handlePortariaSelect(interaction) {
 
 // ---------- modais ----------
 
-async function handleImagesModal(interaction, kind) {
+async function handleImagesModal(interaction, kind, part) {
   const { guild } = interaction;
   const f = FIELDS[kind];
 
@@ -290,7 +320,7 @@ async function handleImagesModal(interaction, kind) {
     console.error("[PORTARIA IMAGENS] Erro ao apagar imagens removidas:", err.message)
   );
 
-  await interaction.editReply({ components: await panelFor(guild, kind) });
+  await interaction.editReply({ components: await screenFor(guild, kind, part) });
 
   const notes = [...rejected];
   if (ignoredLinks) notes.push(`${ignoredLinks} link(s) ignorados (inválidos ou acima do limite).`);
@@ -299,12 +329,12 @@ async function handleImagesModal(interaction, kind) {
 
 async function handlePortariaModal(interaction) {
   if (!(await guard(interaction))) return;
-  const [, action, key] = interaction.customId.split(":");
+  const [, action, key, part] = interaction.customId.split(":");
   const { guild } = interaction;
 
   if (action === "img") {
     if (!ALL_KINDS.includes(key)) return;
-    return handleImagesModal(interaction, key);
+    return handleImagesModal(interaction, key, part);
   }
 
   const config = await getGuildConfig(guild.id);
@@ -320,7 +350,7 @@ async function handlePortariaModal(interaction) {
       config[f[field]] = value || (blank.has(field) ? "" : null);
     }
     await config.save();
-    return interaction.update({ components: await panelFor(guild, key) });
+    return interaction.update({ components: await screenFor(guild, key, part) });
   }
 
   if (action === "color") {
@@ -340,7 +370,7 @@ async function handlePortariaModal(interaction) {
     }
     config[FIELDS[key].color] = color; // null = sem cor
     await config.save();
-    return interaction.update({ components: await panelFor(guild, key) });
+    return interaction.update({ components: await screenFor(guild, key, part) });
   }
 
   if (action === "thumb") {
@@ -355,7 +385,7 @@ async function handlePortariaModal(interaction) {
     const picked = selectValues(interaction, "thumb")[0];
     config[FIELDS[key].thumb] = url || (["avatar", "server", "none"].includes(picked) ? picked : "none");
     await config.save();
-    return interaction.update({ components: await panelFor(guild, key) });
+    return interaction.update({ components: await screenFor(guild, key, part) });
   }
 
   if (action === "delay") {
@@ -369,7 +399,7 @@ async function handlePortariaModal(interaction) {
     }
     config[FIELDS[key].delay] = seconds;
     await config.save();
-    return interaction.update({ components: await panelFor(guild, key) });
+    return interaction.update({ components: await screenFor(guild, key, part) });
   }
 
   if (action === "age") {

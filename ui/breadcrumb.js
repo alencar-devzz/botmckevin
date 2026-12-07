@@ -23,6 +23,8 @@ const SELF = "Self";
 const ROOTS = [
   // noArrows: o Status tem um par Ativar/Desativar por módulo; sem isso o 1º "Ativar" iria parar no título
   { prefix: "apar_", trail: ["Aparência"], home: ["Aparência e prefixo", "Aparência do bot"], noArrows: true },
+  // editor da mensagem da Portaria (estilo /mensagem): ícones à direita e setas, não vira lista automática
+  { prefix: "port_ed", trail: [COMUNIDADE, "Portaria"], noArrows: true },
   { prefix: "port_", trail: [COMUNIDADE, "Portaria"] },
   { prefix: "autoroles_", trail: [COMUNIDADE, "Auto-roles"] },
   { prefix: "pcfg_", trail: [COMUNIDADE, "Posts"], home: ["Posts e Instagram"] },
@@ -213,7 +215,6 @@ function isArrowRow(row) {
       b.style !== 5 &&
       !b.url &&
       typeof b.custom_id === "string" &&
-      !/^port_(prev|vars):/.test(b.custom_id) && // Portaria: "Ver prévia" e "Variáveis" ficam como botões normais
       typeof b.label === "string" &&
       b.label.trim() &&
       !/^\d+\s*\/\s*\d+$/.test(b.label.trim())
