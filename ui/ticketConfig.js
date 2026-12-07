@@ -279,6 +279,14 @@ const PREVIEW_OF = {
   sucesso: ["system", "Prévia das mensagens", "Veja a confirmação, o aviso de finalizar e o de limite."],
 };
 
+// Separadores do rodapé (em volta das setas e da prévia): nunca são removidos para caber no limite
+const FOOTER_SEPS = new WeakSet();
+const footerSep = () => {
+  const separator = sep();
+  FOOTER_SEPS.add(separator);
+  return separator;
+};
+
 // Rodapé no estilo do /mensagem, dentro do último container da tela:
 // setas (seção anterior / próxima) e, logo abaixo, o botão de prévia
 function addSectionFooter(blocks, panel, current, { arrows = true, preview = true } = {}) {
@@ -290,7 +298,7 @@ function addSectionFooter(blocks, panel, current, { arrows = true, preview = tru
   if (arrows) {
     const prev = SECTION_ORDER[at - 1];
     const next = SECTION_ORDER[at + 1];
-    container.addSeparatorComponents(sep());
+    container.addSeparatorComponents(footerSep());
     container.addActionRowComponents(
       inRow(
         iconButton(`tcfg_go:${panel.id}:${prev ?? SECTION_ORDER[at]}:l`, EMOJI.left, { disabled: !prev }),
@@ -302,7 +310,7 @@ function addSectionFooter(blocks, panel, current, { arrows = true, preview = tru
   const info = PREVIEW_OF[parent];
   if (preview && info) {
     const [kind, title, hint] = info;
-    container.addSeparatorComponents(sep());
+    container.addSeparatorComponents(footerSep());
     container.addSectionComponents(row([`**${title}**`, `-# ${hint}`], `tcfg_prev:${panel.id}:${kind}`, { emoji: EMOJI.lupa }));
   }
   return blocks;
@@ -1311,7 +1319,7 @@ function fitComponentLimit(blocks) {
   for (let b = blocks.length - 1; b >= 0 && total > MAX_COMPONENTS; b--) {
     const list = blocks[b].components;
     if (!Array.isArray(list)) continue;
-    const isSep = (c) => c instanceof SeparatorBuilder;
+    const isSep = (c) => c instanceof SeparatorBuilder && !FOOTER_SEPS.has(c);
     for (let i = list.length - 1; i >= 0 && total > MAX_COMPONENTS; i--) {
       if (isSep(list[i])) {
         list.splice(i, 1);
