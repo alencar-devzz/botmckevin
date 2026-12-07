@@ -35,7 +35,7 @@ const OPCOES = [
     description: "Canal de voz AFK: quem entra fica sem microfone e sem áudio. Isentos, tempo e logs.",
     value: "ausentes",
   },
-];
+].sort((a, b) => a.label.localeCompare(b.label, "pt-BR")); // ordem alfabética: sistema novo entra no lugar certo sozinho
 
 function buildComunidadePanel(page = 0) {
   return buildCategoryPanel({

@@ -15,7 +15,7 @@ const OPCOES = [
     description: "Cargo automático para quem usa a tag do servidor no perfil.",
     value: "tag_panel",
   },
-];
+].sort((a, b) => a.label.localeCompare(b.label, "pt-BR")); // ordem alfabética: sistema novo entra no lugar certo sozinho
 
 function buildSelfPanel(page = 0) {
   return buildCategoryPanel({

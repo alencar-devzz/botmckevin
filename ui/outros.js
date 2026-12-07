@@ -28,11 +28,16 @@ const OUTROS_OPCOES = [
     value: "msg",
   },
   {
+    label: "Presença em call",
+    description: "Mantenha o bot em uma call e alterne o status do canal de voz.",
+    value: "presencaCall",
+  },
+  {
     label: "Sorteios",
     description: "Crie, publique e acompanhe sorteios do servidor.",
     value: "sorteios",
   },
-];
+].sort((a, b) => a.label.localeCompare(b.label, "pt-BR")); // ordem alfabética: sistema novo entra no lugar certo sozinho
 
 function buildOutrosPanel() {
   const container = new ContainerBuilder()

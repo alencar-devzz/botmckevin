@@ -87,9 +87,6 @@ async function openModeracaoOption(interaction, value) {
   if (value === "protecao") {
     return openAntiRaidPanel(interaction);
   }
-  if (value === "presencaCall") {
-    return openCallPresencePanel(interaction);
-  }
 }
 
 // Opções da categoria Self (busca e cat:self:open:*). Ainda sem sistemas.
@@ -172,6 +169,9 @@ async function openOutrosOption(interaction, value) {
   }
   if (value === "sorteios") {
     return openSorteioMenu(interaction);
+  }
+  if (value === "presencaCall") {
+    return openCallPresencePanel(interaction);
   }
 }
 

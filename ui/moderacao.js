@@ -32,12 +32,7 @@ const OPCOES = [
     description: "Anti-raid, pânico, histórico de incidentes e acesso ao sistema completo.",
     value: "protecao",
   },
-  {
-    label: "Presença em call",
-    description: "Mantenha o bot em uma call e alterne o status do canal de voz.",
-    value: "presencaCall",
-  },
-];
+].sort((a, b) => a.label.localeCompare(b.label, "pt-BR")); // ordem alfabética: sistema novo entra no lugar certo sozinho
 
 function buildModeracaoPanel(page = 0) {
   return buildCategoryPanel({

@@ -15,7 +15,7 @@ const { textLabel, modal } = require("./modalHelpers");
 const { LIMITS } = require("../utils/callPresence/store");
 const { PLACEHOLDERS } = require("../utils/callPresence/engine");
 
-// Painel do /menu: Moderação > Presença em call
+// Painel do /menu: Outros > Presença em call
 // Dois recursos que funcionam separadamente: o bot conectado na call e a rotação do status do canal.
 
 // Mesmos ícones de ativar/desativar dos outros sistemas do /menu
@@ -160,7 +160,7 @@ function buildCallPresenceHome(guild, cfg, info) {
         .setDisabled(!cfg.statusEnabled || noChannel)
     )
   );
-  addBackButton(rotation, "back_moderacao");
+  addBackButton(rotation, "back_outros");
 
   return [header, main, rotation];
 }
