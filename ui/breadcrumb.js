@@ -264,10 +264,18 @@ function arrowSection(button) {
   };
 }
 
-// Botão geral de ligar/desligar o sistema (label exata "Ativar" / "Desativar"): vai para o canto do título
-const isMasterToggle = (b) => /^(ativar|desativar|ligar|desligar)$/i.test(cleanLabel(b?.label ?? ""));
+// Botão geral de ligar/desligar o sistema: "Ativar" / "Desativar" / "Ligar" / "Desligar" (aceita "comando", "menu"
+// e "sistema" depois). Vai SEMPRE para o canto direito do título da tela.
+const isMasterToggle = (b) => /^(ativar|desativar|ligar|desligar)( comando| menu| sistema)?$/i.test(cleanLabel(b?.label ?? ""));
+
+// Quando o botão geral está numa linha de ajuste (texto + botão ao lado), vários botões da tela podem ter o
+// mesmo rótulo ("Carteira: Ativar"). Só sobe o que tem id de botão geral: xxx_toggle, xxx:toggle, xxx_toggle:enabled, xxx_master...
+const MASTER_ID = /(^|[_:])(toggle|master)(:(enabled|all))?$/;
+
+const isInteractive = (c) => c.type === TYPE.ActionRow || c.type === TYPE.Section;
 
 function pullMasterToggle(containers) {
+  // 1) botão numa linha de botões (ActionRow)
   for (const container of containers) {
     for (const child of container.components ?? []) {
       if (!isArrowRow(child)) continue;
@@ -276,6 +284,20 @@ function pullMasterToggle(containers) {
       child.components = child.components.filter((b) => b !== found);
       container.components = container.components.filter((c) => c !== child || child.components.length > 0);
       return found;
+    }
+  }
+
+  // 2) botão na linha de ajuste "Ajustes rápidos" (Section com o botão ao lado do texto)
+  for (const container of containers) {
+    for (const child of container.components ?? []) {
+      const accessory = child.type === TYPE.Section ? child.accessory : null;
+      if (!accessory || accessory.type !== TYPE.Button) continue;
+      if (!isMasterToggle(accessory) || !MASTER_ID.test(String(accessory.custom_id ?? ""))) continue;
+
+      container.components = container.components.filter((c) => c !== child);
+      // Sobrou só o subtítulo ("Ajustes rápidos") sem nenhuma opção? Tira o container vazio.
+      if (!container.components.some(isInteractive)) container.components = [];
+      return accessory;
     }
   }
   return null;
@@ -324,7 +346,8 @@ function decorateComponents(components) {
   if (back) result.push({ type: TYPE.ActionRow, components: [back] });
 
   if (!root.noArrows) applyArrowRows(result);
-  return result;
+  // applyArrowRows pode ter esvaziado um container (a linha do botão geral era a única opção dele)
+  return result.filter((c) => c.type !== TYPE.Container || (c.components ?? []).length > 0);
 }
 
 module.exports = { crumbLine, searchCrumbLine, decorateComponents, ROOTS, detectRoot };

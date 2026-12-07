@@ -69,18 +69,13 @@ function botLine(view) {
   }
 }
 
+// Cada recurso é um container com o título e o botão on/off no canto direito, sempre no topo.
 // info = { channelId, channelExists, view, runtime: { text, at, error }, issues, preview }
 function buildCallPresenceHome(guild, cfg, info) {
   const botOn = info.view.status !== "disconnected";
   const noChannel = !info.channelId || !info.channelExists;
 
-  // ---------- topo ----------
-  const header = new ContainerBuilder().addTextDisplayComponents(
-    text("### Presença em call"),
-    text("-# Mantenha o bot em uma call e alterne o status do canal de voz. Os dois recursos funcionam separadamente.")
-  );
-
-  // ---------- call principal + os dois recursos ----------
+  // ---------- topo: título e call principal ----------
   const channelLabel = info.channelId
     ? info.channelExists
       ? `<#${info.channelId}>`
@@ -97,6 +92,8 @@ function buildCallPresenceHome(guild, cfg, info) {
 
   const main = new ContainerBuilder()
     .addTextDisplayComponents(
+      text("### Presença em call"),
+      text("-# Mantenha o bot em uma call e alterne o status do canal de voz. Os dois recursos funcionam separadamente."),
       text(`**Call principal** · ${channelLabel}`),
       text(
         noChannel
@@ -104,15 +101,16 @@ function buildCallPresenceHome(guild, cfg, info) {
           : "-# Trocar a call com o bot conectado leva o bot para a nova. O status também passa a ser aplicado nela."
       )
     )
-    .addActionRowComponents(new ActionRowBuilder().addComponents(select))
-    .addSeparatorComponents(new SeparatorBuilder())
-    .addSectionComponents(
-      new SectionBuilder()
-        .addTextDisplayComponents(text(`**Bot na call**\n-# ${botLine(info.view)}`))
-        .setButtonAccessory(toggle("pcall_bot", botOn, noChannel && !botOn))
-    );
+    .addActionRowComponents(new ActionRowBuilder().addComponents(select));
 
-  // Status da call: situação atual, último texto aplicado e falhas
+  // ---------- bot na call (botão no canto do topo) ----------
+  const bot = new ContainerBuilder().addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(text(`### Bot na call\n-# ${botLine(info.view)}`))
+      .setButtonAccessory(toggle("pcall_bot", botOn, noChannel && !botOn))
+  );
+
+  // ---------- status da call (botão no canto do topo) + rotação ----------
   let statusLine = "O status automático do canal está desligado.";
   if (cfg.statusEnabled) {
     statusLine = `Trocando o status a cada ${formatInterval(cfg.intervalSec)}.`;
@@ -120,22 +118,16 @@ function buildCallPresenceHome(guild, cfg, info) {
     else if (info.runtime.text) statusLine += `\nAgora: ${code(info.runtime.text.slice(0, 100))}`;
   }
 
-  main.addSectionComponents(
-    new SectionBuilder()
-      .addTextDisplayComponents(text(`**Status da call**\n-# ${statusLine}`))
-      .setButtonAccessory(toggle("pcall_status", cfg.statusEnabled, noChannel && !cfg.statusEnabled))
-  );
-
-  if (info.issues.length) {
-    main.addSeparatorComponents(new SeparatorBuilder());
-    main.addTextDisplayComponents(text(`-# Permissões que faltam ao bot nessa call: **${info.issues.join(", ")}**.`));
-  }
-
-  // ---------- rotação de status ----------
   const placeholders = PLACEHOLDERS.map((p) => code(`{${p.key}}`)).join(" ");
   const list = cfg.statuses.map((line, i) => `${i + 1}. ${line.slice(0, 90)}`).join("\n");
 
-  const rotation = new ContainerBuilder()
+  const status = new ContainerBuilder()
+    .addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(text(`### Status da call\n-# ${statusLine}`))
+        .setButtonAccessory(toggle("pcall_status", cfg.statusEnabled, noChannel && !cfg.statusEnabled))
+    )
+    .addSeparatorComponents(new SeparatorBuilder())
     .addSectionComponents(
       new SectionBuilder()
         .addTextDisplayComponents(
@@ -146,12 +138,14 @@ function buildCallPresenceHome(guild, cfg, info) {
           new ButtonBuilder().setCustomId("pcall_edit").setLabel("Editar").setStyle(ButtonStyle.Secondary)
         )
     )
-    .addSeparatorComponents(new SeparatorBuilder())
     .addTextDisplayComponents(text(list));
 
-  if (info.preview) rotation.addTextDisplayComponents(text(`-# Prévia do primeiro: ${code(info.preview.slice(0, 100))}`));
+  if (info.preview) status.addTextDisplayComponents(text(`-# Prévia do primeiro: ${code(info.preview.slice(0, 100))}`));
+  if (info.issues.length) {
+    status.addTextDisplayComponents(text(`-# Permissões que faltam ao bot nessa call: **${info.issues.join(", ")}**.`));
+  }
 
-  rotation.addActionRowComponents(
+  status.addActionRowComponents(
     new ActionRowBuilder().addComponents(
       new ButtonBuilder()
         .setCustomId("pcall_now")
@@ -160,9 +154,9 @@ function buildCallPresenceHome(guild, cfg, info) {
         .setDisabled(!cfg.statusEnabled || noChannel)
     )
   );
-  addBackButton(rotation, "back_outros");
+  addBackButton(status, "back_outros");
 
-  return [header, main, rotation];
+  return [main, bot, status];
 }
 
 // ---------- Modal: rotação de status ----------
