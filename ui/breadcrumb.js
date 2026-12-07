@@ -31,7 +31,7 @@ const ROOTS = [
   { prefix: "sptcfg_", trail: [COMUNIDADE, "Spotify"], home: ["Comando spotify"] },
   { prefix: "invcfg_", trail: [COMUNIDADE, "Convites"] },
   { prefix: "ausentes_", trail: [COMUNIDADE, "Ausentes"], home: ["Canal de ausentes"] },
-  { prefix: "tcfg_", trail: [MODERACAO, "Tickets"], home: ["Tickets"] },
+  { prefix: "tcfg_", trail: [MODERACAO, "Tickets"], home: ["Tickets"], noList: true },
   { prefix: "logs_", trail: [MODERACAO, "Logs"], home: ["Logs e registros"] },
   { prefix: "rmcfg_", trail: [MODERACAO, "Cargos"], home: ["Gerenciamento de cargos"] },
   // só as telas de configuração (a mensagem pública usa bp_verify e não pode receber caminho)
@@ -241,26 +241,120 @@ function stateOf(label) {
 
 const toggleEmoji = (state) => ({ ...(state === "on" ? ON_EMOJI : OFF_EMOJI) });
 
+// Ícones que já existem no código (nome + id do emoji personalizado)
+const ICON = {
+  arrow: ARROW_EMOJI,
+  gear: { name: "settings", id: "1576686034345787493" },
+  pencil: { name: "pencil3", id: "1578547840253300797" },
+  brush: { name: "palette", id: "1579377343821254716" },
+  gallery: { name: "galery", id: "1579159979162730759" },
+  trash: { name: "trash", id: "1576686145683718164" },
+  reload: { name: "reload2", id: "1576686116386381984" },
+  send: { name: "send", id: "1576686091761885218" },
+  search: { name: "lupa", id: "1576686122501808438" },
+  clock: { name: "clock", id: "1576686104747442348" },
+  member: { name: "member", id: "1576685957745352939" },
+  channel: { name: "hashtag", id: "1576686055740932290" },
+  note: { name: "note", id: "1576685963382489248" },
+};
+
+// Descrição (e ícone) de cada botão de configuração, pelo custom_id. O título vem do próprio rótulo do botão.
+// Botão que não está aqui continua funcionando: vira uma linha só com o título.
+const META = [
+  // Canal de ausentes
+  [/^ausentes_mic$/, { desc: "Quem entra no canal fica sem falar." }],
+  [/^ausentes_audio$/, { desc: "Quem entra no canal fica sem ouvir." }],
+  [/^ausentes_logjoin$/, { desc: "Registra quem entra no canal." }],
+  [/^ausentes_logleave$/, { desc: "Registra quem sai do canal." }],
+  [/^ausentes_admins$/, { desc: "Administradores nunca são bloqueados." }],
+  [/^ausentes_page:roles$/, { desc: "Cargos que nunca são bloqueados.", icon: "member" }],
+  [/^ausentes_edit$/, { desc: "Desconecta quem passar do tempo definido.", icon: "clock" }],
+  [/^ausentes_page:tools$/, { desc: "Ferramentas do canal de ausentes.", icon: "gear" }],
+  [/^ausentes_clear$/, { desc: "Desvincula o canal de voz de ausentes.", icon: "trash" }],
+  // Comando cl
+  [/^clcfg_old$/, { desc: "Apaga também mensagens com mais de 14 dias." }],
+  [/^clcfg_pinned$/, { desc: "Mensagens fixadas não são apagadas." }],
+  [/^clcfg_trigger$/, { desc: "Apaga também a mensagem que digitou o cl." }],
+  [/^clcfg_notice$/, { desc: "Mostra um aviso no canal depois de limpar." }],
+  [/^clcfg_log$/, { desc: "Registra a limpeza no log de mensagens." }],
+  [/^clcfg_page:roles$/, { desc: "Cargos permitidos, bloqueados e sem espera.", icon: "member" }],
+  [/^clcfg_page:channels$/, { desc: "Canais permitidos e bloqueados.", icon: "channel" }],
+  [/^clcfg_edit$/, { desc: "Quantidade de mensagens, busca e tempo de espera.", icon: "pencil" }],
+  // Bump reminder
+  [/^bumpcfg_toggle:remind$/, { desc: "Avisa quando chegar a hora de dar bump." }],
+  [/^bumpcfg_toggle:thank$/, { desc: "Agradece quem deu o bump." }],
+  [/^bumpcfg_toggle:mentionLastBumper$/, { desc: "Marca quem bumpou por último no lembrete." }],
+  [/^bumpcfg_toggle:thanksMention$/, { desc: "Marca a pessoa no agradecimento." }],
+  [/^bumpcfg_toggle:deleteOldReminder$/, { desc: "Apaga o lembrete anterior quando alguém dá bump." }],
+  [/^bumpcfg_page:channels$/, { desc: "Canal do lembrete, bot de bump e cargos marcados.", icon: "channel" }],
+  [/^bumpcfg_page:reminder$/, { desc: "Texto, imagem e formato do lembrete.", icon: "pencil" }],
+  [/^bumpcfg_page:thanks$/, { desc: "Texto, imagem e formato do agradecimento.", icon: "pencil" }],
+  [/^bumpcfg_timing$/, { desc: "Tempo entre bumps, repetição e detecção.", icon: "clock" }],
+  [/^bumpcfg_preview$/, { desc: "Veja como a mensagem vai ficar.", icon: "search" }],
+  [/^bumpcfg_send$/, { desc: "Envia o lembrete agora, sem esperar.", icon: "send" }],
+  // Gerenciamento de cargos
+  [/^rmcfg_reset_rules$/, { desc: "Volta as regras de quem gerencia quem ao padrão.", icon: "reload" }],
+  [/^rmcfg_edit:texts$/, { desc: "Título, descrições e rodapé do painel.", icon: "pencil" }],
+  [/^rmcfg_edit:btn1$/, { desc: "Nomes e emojis dos botões, parte 1.", icon: "pencil" }],
+  [/^rmcfg_edit:btn2$/, { desc: "Nomes e emojis dos botões, parte 2.", icon: "pencil" }],
+  [/^rmcfg_edit:other$/, { desc: "Cor do painel e miniatura.", icon: "brush" }],
+  [/^rmcfg_perpage$/, { desc: "Quantos cargos aparecem em cada página.", icon: "gear" }],
+  [/^rmcfg_reset_ui$/, { desc: "Volta o visual do painel ao padrão.", icon: "reload" }],
+  // Evento de Moedas
+  [/^em:comando$/, { desc: "Palavra que as pessoas digitam para participar.", icon: "pencil" }],
+  [/^em:emoji$/, { desc: "Emoji que o bot usa para reagir.", icon: "pencil" }],
+  [/^em:recompensa$/, { desc: "Mínimo e máximo de moedas por evento.", icon: "gear" }],
+  [/^em:intervalo$/, { desc: "Tempo entre um evento e outro.", icon: "clock" }],
+  [/^em:janela$/, { desc: "Tempo para participar de cada evento.", icon: "clock" }],
+  [/^em:limpeza$/, { desc: "O que o bot apaga depois do evento.", icon: "trash" }],
+  [/^em:ed:embed:home$/, { desc: "Texto, imagem e cor da mensagem do evento.", icon: "pencil" }],
+  [/^em:ed:win:home$/, { desc: "Texto, imagem e cor da mensagem do ganhador.", icon: "pencil" }],
+];
+
+const metaOf = (customId) => META.find(([re]) => re.test(String(customId ?? "")))?.[1] ?? null;
+
+// Botões de confirmação/saída ficam como botões normais (não são opções de configuração)
+const KEEP_AS_BUTTON = /^(confirmar|cancelar|sim|n[aã]o|salvar|voltar|fechar|continuar|aplicar|enviar)\b/i;
+
+// Qual ícone vai à direita: chave on/off (estado), o do META, ou um pelo tipo do botão
+function accessoryIcon(button, meta) {
+  const state = stateOf(button.label);
+  if (state) return toggleEmoji(state);
+  if (meta?.icon) return { ...ICON[meta.icon] };
+  const label = cleanLabel(button.label);
+  if (/^restaurar/i.test(label)) return { ...ICON.reload };
+  if (button.style === 4) return { ...ICON.trash };
+  return { ...ICON.gear };
+}
+
 function makeAccessory(button, emoji) {
-  const accessory = { type: TYPE.Button, style: 2, custom_id: button.custom_id, emoji };
+  // Mantém a cor de destaque (azul, verde, vermelho) dos botões de ação; o resto fica neutro
+  const style = [1, 3, 4].includes(button.style) ? button.style : 2;
+  const accessory = { type: TYPE.Button, style, custom_id: button.custom_id, emoji };
   if (button.disabled) accessory.disabled = true;
   return accessory;
 }
 
-// "Lembrete: Sim" -> título "Lembrete" e valor "Sim" na linha de baixo
+// "Lembrete: Sim" -> título "Lembrete" + chave on/off · "Cargos por página: 5" -> título + "Agora: 5"
+// A descrição vem do META; o botão fica sozinho no canto direito.
 function arrowSection(button) {
   const clean = cleanLabel(button.label);
   const cut = clean.indexOf(":");
   const hasValue = cut > 0 && cut < clean.length - 1;
   const title = hasValue ? clean.slice(0, cut).trim() : clean;
   const value = hasValue ? clean.slice(cut + 1).trim() : "";
-  const content = `${emojiMarkup(button.emoji)}**${title}**${value ? `\n-# ${value}` : ""}`;
 
+  const meta = metaOf(button.custom_id);
   const state = stateOf(button.label);
+  const lines = [`${emojiMarkup(button.emoji)}**${title}**`];
+  if (value && !state) lines.push(`-# Agora: **${value}**${meta?.desc ? ` · ${meta.desc}` : ""}`);
+  else if (meta?.desc) lines.push(`-# ${meta.desc}`);
+  else if (/^restaurar/i.test(title)) lines.push("-# Volta as opções para o padrão.");
+
   return {
     type: TYPE.Section,
-    components: [{ type: TYPE.TextDisplay, content }],
-    accessory: makeAccessory(button, state ? toggleEmoji(state) : { ...ARROW_EMOJI }),
+    components: [{ type: TYPE.TextDisplay, content: lines.join("\n") }],
+    accessory: makeAccessory(button, accessoryIcon(button, meta)),
   };
 }
 
@@ -303,7 +397,7 @@ function pullMasterToggle(containers) {
   return null;
 }
 
-function applyArrowRows(items) {
+function applyArrowRows(items, root = {}) {
   const containers = items.filter((c) => c.type === TYPE.Container);
   if (!containers.length) return;
   let total = items.reduce((sum, item) => sum + countComponents(item), 0);
@@ -318,10 +412,31 @@ function applyArrowRows(items) {
       head.components[0] = {
         type: TYPE.Section,
         components: [first],
-        accessory: makeAccessory(master, toggleEmoji(state)),
+        accessory: { ...makeAccessory({ ...master, style: 2 }, toggleEmoji(state)) },
       };
       total += 2;
     }
+  }
+
+  // noList: telas que já têm o visual de lista desenhado à mão (Tickets) não passam pela conversão automática
+  if (process.env.MENU_BOTOES_LISTA === "off" || root.noList) return; // "off" volta às linhas de botões de antes
+
+  // Cada grupo (container) de botões de configuração vira uma lista: título e descrição à esquerda, botão à direita.
+  // O limite de 40 componentes vale: o grupo converte inteiro ou fica como estava (nada de metade em lista e metade em botões).
+  for (const container of containers) {
+    const list = container.components ?? [];
+    const rows = list.filter((c) => isArrowRow(c) && !c.components.some((b) => KEEP_AS_BUTTON.test(cleanLabel(b.label))));
+    if (!rows.length) continue;
+
+    // O espaçamento entre linhas de botões (separador sem linha) não faz mais falta entre as seções
+    const spacers = list.filter((c) => c.type === TYPE.Separator && c.divider === false);
+    const delta = rows.reduce((sum, row) => sum + 2 * row.components.length - 1, 0) - spacers.length;
+    if (total + delta > MAX_COMPONENTS) continue;
+
+    container.components = list
+      .filter((c) => !spacers.includes(c))
+      .flatMap((c) => (rows.includes(c) ? c.components.map(arrowSection) : [c]));
+    total += delta;
   }
 }
 
@@ -345,7 +460,7 @@ function decorateComponents(components) {
   const result = copy.filter((c) => c.type !== TYPE.Container || (c.components ?? []).length > 0);
   if (back) result.push({ type: TYPE.ActionRow, components: [back] });
 
-  if (!root.noArrows) applyArrowRows(result);
+  if (!root.noArrows) applyArrowRows(result, root);
   // applyArrowRows pode ter esvaziado um container (a linha do botão geral era a única opção dele)
   return result.filter((c) => c.type !== TYPE.Container || (c.components ?? []).length > 0);
 }

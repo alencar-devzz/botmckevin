@@ -19,7 +19,7 @@ async function save(guildId, fields) {
     );
     return true;
   } catch (err) {
-    console.error("[BOTCALL] Erro ao salvar no MongoDB:", err.message);
+    console.error("[CALL] Erro ao salvar no MongoDB:", err.message);
     return false;
   }
 }

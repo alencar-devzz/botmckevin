@@ -88,9 +88,9 @@ async function tryJoin(interaction, channelId) {
         await keeper.stopCall(guild.id, "channel_deleted", { clearChannel: true }).catch(() => {});
       }
     } else if (!(err instanceof keeper.CallError)) {
-      console.error("[BOTCALL] Erro ao conectar:", err);
+      console.error("[CALL] Erro ao conectar:", err);
     } else if (err.code === "connect_failed") {
-      console.error("[BOTCALL] Não consegui conectar:", err.message);
+      console.error("[CALL] Não consegui conectar:", err.message);
     }
     await warn(interaction, errorText(err, channelId));
     return false;

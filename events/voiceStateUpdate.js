@@ -8,7 +8,7 @@ module.exports = {
       try {
         onBotVoiceStateUpdate(oldState, newState);
       } catch (err) {
-        console.error("[BOTCALL] Erro no evento de voz do bot:", err);
+        console.error("[CALL] Erro no evento de voz do bot:", err);
       }
     }
   },

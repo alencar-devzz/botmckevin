@@ -24,7 +24,7 @@ module.exports = {
     try {
       await startCallKeeper(client);
     } catch (err) {
-      console.error("[BOTCALL] Erro ao iniciar o sistema de call:", err.message);
+      console.error("[CALL] Erro ao iniciar o sistema de call:", err.message);
     }
 
     // Presença em call: retoma a rotação de status do canal nos servidores que estavam com ela ligada

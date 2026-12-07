@@ -17,7 +17,7 @@ function warnOnce(reason) {
   if (warned) return;
   warned = true;
   console.warn(
-    `[BOTCALL] Não consegui ler o registro de auditoria (${reason}). ` +
+    `[CALL] Não consegui ler o registro de auditoria (${reason}). ` +
       "Dê a permissão 'Ver registro de auditoria' ao bot para detectar desconexões manuais."
   );
 }

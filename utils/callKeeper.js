@@ -149,7 +149,7 @@ function dropConnection(s, { expected = true } = {}) {
   try {
     connection.destroy();
   } catch (err) {
-    console.warn("[BOTCALL] Erro ao destruir a conexão de voz:", err.message);
+    console.warn("[CALL] Erro ao destruir a conexão de voz:", err.message);
   }
   return true;
 }
@@ -163,7 +163,7 @@ function forceLeave(s, guild) {
     expectLeave(s);
     joinVoiceChannel({ channelId, guildId: guild.id, adapterCreator: guild.voiceAdapterCreator }).destroy();
   } catch (err) {
-    console.warn("[BOTCALL] Não consegui tirar o bot da call:", err.message);
+    console.warn("[CALL] Não consegui tirar o bot da call:", err.message);
   }
 }
 
@@ -177,7 +177,7 @@ async function waitForVoiceState(guild, channelId) {
 }
 
 function attachListeners(s, connection) {
-  connection.on("error", (err) => console.error("[BOTCALL] Erro na conexão de voz:", err.message));
+  connection.on("error", (err) => console.error("[CALL] Erro na conexão de voz:", err.message));
 
   connection.on("stateChange", (_old, next) => {
     if (s.connection !== connection) return;
@@ -192,7 +192,7 @@ function attachListeners(s, connection) {
   // Se a conexão cair: a lib tem alguns segundos para se recuperar sozinha; se não recuperar, é perda de conexão
   connection.on(VoiceConnectionStatus.Disconnected, (_old, next) => {
     onVoiceDisconnected(s, connection, next).catch((err) =>
-      console.error("[BOTCALL] Erro ao tratar a queda da conexão:", err.message)
+      console.error("[CALL] Erro ao tratar a queda da conexão:", err.message)
     );
   });
 }
@@ -247,7 +247,7 @@ async function establish(s, channel) {
   s.phase = "connected";
   s.mismatches = 0;
   s.notReadySince = null;
-  console.log(`[BOTCALL] Conectado na call ${channel.name}.`);
+  console.log(`[CALL] Conectado na call ${channel.name}.`);
 
   audit.snapshot(guild).catch(() => {});
 }
@@ -255,7 +255,7 @@ async function establish(s, channel) {
 // ---------- perda de conexão ----------
 
 function triggerLoss(s, options) {
-  handleLoss(s, options).catch((err) => console.error("[BOTCALL] Erro ao tratar a perda da call:", err.message));
+  handleLoss(s, options).catch((err) => console.error("[CALL] Erro ao tratar a perda da call:", err.message));
 }
 
 // O bot saiu da call sem que o próprio código tenha pedido.
@@ -275,13 +275,13 @@ async function handleLoss(s, { source, ignoreExpected = false, skipAudit = false
       if (!s.active) return; // mudou durante a espera
       if (isHealthy(s)) return; // já voltou sozinho
       if (manual) {
-        console.log("[BOTCALL] Bot desconectado manualmente por um membro: não vai reconectar.");
+        console.log("[CALL] Bot desconectado manualmente por um membro: não vai reconectar.");
         await stopCall(s.guildId, "member");
         return;
       }
     }
 
-    console.warn("[BOTCALL] Conexão com a call perdida (falha): reconectando...");
+    console.warn("[CALL] Conexão com a call perdida (falha): reconectando...");
     scheduleReconnect(s, TIMINGS.reconnectFast);
   } finally {
     s.deciding = false;
@@ -294,7 +294,7 @@ function scheduleReconnect(s, delay) {
   if (!s.active || s.retryTimer) return;
   s.retryTimer = setTimeout(() => {
     s.retryTimer = null;
-    attemptReconnect(s).catch((err) => console.error("[BOTCALL] Erro ao reconectar:", err.message));
+    attemptReconnect(s).catch((err) => console.error("[CALL] Erro ao reconectar:", err.message));
   }, delay);
 }
 
@@ -319,7 +319,7 @@ function attemptReconnect(s) {
       });
 
       if (!channel || !channel.isVoiceBased()) {
-        console.warn("[BOTCALL] A call salva não existe mais. Parando a reconexão.");
+        console.warn("[CALL] A call salva não existe mais. Parando a reconexão.");
         await stopNow(s, "channel_deleted", { clearChannel: true });
         return;
       }
@@ -328,13 +328,13 @@ function attemptReconnect(s) {
 
       await establish(s, channel);
       s.attempts = 0;
-      console.log("[BOTCALL] Reconexão concluída.");
+      console.log("[CALL] Reconexão concluída.");
     } catch (err) {
       if (!s.active) return;
       s.attempts++;
       const delay = Math.min(TIMINGS.retryBase * 2 ** (s.attempts - 1), TIMINGS.retryMax);
       console.warn(
-        `[BOTCALL] Falha ao reconectar (tentativa ${s.attempts}): ${err.message}. ` +
+        `[CALL] Falha ao reconectar (tentativa ${s.attempts}): ${err.message}. ` +
           `Nova tentativa em ${Math.round(delay / 1000)}s.`
       );
       scheduleReconnect(s, delay);
@@ -492,7 +492,7 @@ function runWatchdog() {
     try {
       checkSession(s);
     } catch (err) {
-      console.error("[BOTCALL] Erro na verificação periódica:", err.message);
+      console.error("[CALL] Erro na verificação periódica:", err.message);
     }
   }
 }
@@ -509,7 +509,7 @@ async function startCallKeeper(discordClient) {
   try {
     saved = await store.loadAll();
   } catch (err) {
-    console.error("[BOTCALL] Erro ao carregar as calls salvas:", err.message);
+    console.error("[CALL] Erro ao carregar as calls salvas:", err.message);
   }
 
   for (const doc of saved) {
@@ -521,7 +521,7 @@ async function startCallKeeper(discordClient) {
     if (s.active) {
       s.phase = "reconnecting";
       scheduleReconnect(s, TIMINGS.restoreDelay);
-      console.log(`[BOTCALL] Restaurando a call salva (${s.channelId}) após o reinício.`);
+      console.log(`[CALL] Restaurando a call salva (${s.channelId}) após o reinício.`);
     }
   }
 
@@ -529,7 +529,7 @@ async function startCallKeeper(discordClient) {
   client.on("channelDelete", (channel) => {
     const s = sessions.get(channel.guildId);
     if (s && s.channelId === channel.id) {
-      console.warn("[BOTCALL] A call selecionada foi apagada.");
+      console.warn("[CALL] A call selecionada foi apagada.");
       stopCall(s.guildId, "channel_deleted", { clearChannel: true }).catch(() => {});
     }
   });
@@ -543,7 +543,7 @@ async function startCallKeeper(discordClient) {
   setInterval(runWatchdog, TIMINGS.watchdogInterval).unref?.();
 
   const active = [...sessions.values()].filter((s) => s.active).length;
-  console.log(`[BOTCALL] Sistema de call iniciado. Calls para restaurar: ${active}.`);
+  console.log(`[CALL] Sistema de call iniciado. Calls para restaurar: ${active}.`);
 }
 
 module.exports = {
