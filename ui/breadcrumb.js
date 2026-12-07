@@ -213,6 +213,7 @@ function isArrowRow(row) {
       b.style !== 5 &&
       !b.url &&
       typeof b.custom_id === "string" &&
+      !/^port_(prev|vars):/.test(b.custom_id) && // Portaria: "Ver prévia" e "Variáveis" ficam como botões normais
       typeof b.label === "string" &&
       b.label.trim() &&
       !/^\d+\s*\/\s*\d+$/.test(b.label.trim())
