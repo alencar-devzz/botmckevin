@@ -304,6 +304,14 @@ const META = [
   [/^rmcfg_edit:other$/, { desc: "Cor do painel e miniatura.", icon: "brush" }],
   [/^rmcfg_perpage$/, { desc: "Quantos cargos aparecem em cada página.", icon: "gear" }],
   [/^rmcfg_reset_ui$/, { desc: "Volta o visual do painel ao padrão.", icon: "reload" }],
+  // Portaria (boas-vindas, saídas e DM)
+  [/^port_msg:/, { desc: "Título, mensagem e rodapé.", icon: "pencil" }],
+  [/^port_img:/, { desc: "Imagens que aparecem na mensagem.", icon: "gallery" }],
+  [/^port_thumb:/, { desc: "Miniatura ao lado do texto (formato Container).", icon: "gallery" }],
+  [/^port_color:/, { desc: "Cor da barra lateral da mensagem.", icon: "brush" }],
+  [/^port_style:/, { desc: "Container (com mídia) ou texto comum.", icon: "gear" }],
+  [/^port_delay:/, { desc: "Apaga a mensagem depois de um tempo.", icon: "trash" }],
+  [/^port_age$/, { desc: "Idade mínima da conta para poder entrar.", icon: "clock" }],
   // Evento de Moedas
   [/^em:comando$/, { desc: "Palavra que as pessoas digitam para participar.", icon: "pencil" }],
   [/^em:emoji$/, { desc: "Emoji que o bot usa para reagir.", icon: "pencil" }],
@@ -383,7 +391,7 @@ const isMasterToggle = (b) => /^(ativar|desativar|ligar|desligar)( comando| menu
 
 // Quando o botão geral está numa linha de ajuste (texto + botão ao lado), vários botões da tela podem ter o
 // mesmo rótulo ("Carteira: Ativar"). Só sobe o que tem id de botão geral: xxx_toggle, xxx:toggle, xxx_toggle:enabled, xxx_master...
-const MASTER_ID = /(^|[_:])(toggle|master)(:(enabled|all))?$/;
+const MASTER_ID = /(^|[_:])(toggle|master)(:(enabled|all|dm|welcome|leave|filter))?$/;
 
 const isInteractive = (c) => c.type === TYPE.ActionRow || c.type === TYPE.Section;
 
@@ -407,9 +415,11 @@ function pullMasterToggle(containers) {
       if (!accessory || accessory.type !== TYPE.Button) continue;
       if (!isMasterToggle(accessory) || !MASTER_ID.test(String(accessory.custom_id ?? ""))) continue;
 
-      container.components = container.components.filter((c) => c !== child);
+      // Linha com vários textos (título + descrição + estado): o título já está no topo da tela, os outros textos ficam
+      const keep = child.components.length > 1 ? child.components.slice(1) : [];
+      container.components = container.components.flatMap((c) => (c === child ? keep : [c]));
       // Sobrou só o subtítulo ("Ajustes rápidos") sem nenhuma opção? Tira o container vazio.
-      if (!container.components.some(isInteractive)) container.components = [];
+      if (!keep.length && !container.components.some(isInteractive)) container.components = [];
       return accessory;
     }
   }

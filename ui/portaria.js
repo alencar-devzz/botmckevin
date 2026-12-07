@@ -58,17 +58,18 @@ function channelSelect(customId, channelId, guild, placeholder) {
   return new ActionRowBuilder().addComponents(select);
 }
 
+// Variáveis e marcadores num texto só (cada texto a menos sobra para as linhas de configuração)
+function variablesText() {
+  return [
+    "### Variáveis e marcadores",
+    "-# Use no título, na mensagem e no rodapé. São trocados automaticamente.",
+    ...VARIABLES.map(([key, desc]) => `\`${key}\` · ${desc}`),
+    ...TOKENS.map(([key, desc]) => `\`${key}\` · ${desc}`),
+  ].join("\n");
+}
+
 function variablesContainer() {
-  return new ContainerBuilder().addTextDisplayComponents(
-    text("### Variáveis e marcadores"),
-    text(
-      [
-        "-# Use no título, na mensagem e no rodapé. São trocados automaticamente.",
-        ...VARIABLES.map(([key, desc]) => `\`${key}\` · ${desc}`),
-      ].join("\n")
-    ),
-    text(TOKENS.map(([key, desc]) => `\`${key}\` · ${desc}`).join("\n"))
-  );
+  return new ContainerBuilder().addTextDisplayComponents(text(variablesText()));
 }
 
 // Resumo do que está configurado (o que o dono escreveu ou o padrão)
@@ -95,9 +96,9 @@ function appearanceRows(kind, config, { withDelay = false } = {}) {
   const rows = [
     new ActionRowBuilder().addComponents(
       button(`port_msg:${kind}`, "Textos"),
-      button(`port_color:${kind}`, "Cor"),
       button(`port_img:${kind}`, "Imagens"),
-      button(`port_thumb:${kind}`, "Miniatura", { disabled: style !== "container" })
+      button(`port_thumb:${kind}`, "Miniatura", { disabled: style !== "container" }),
+      button(`port_color:${kind}`, "Cor")
     ),
   ];
   const second = [button(`port_style:${kind}`, `Formato: ${style === "container" ? "Container" : "Texto"}`)];
@@ -243,18 +244,19 @@ function buildGreetingPanel(guild, config, kind) {
     .addActionRowComponents(...appearanceRows(kind, config, { withDelay: true }));
 
   const events = new ContainerBuilder().addTextDisplayComponents(
-    text("### Como funciona"),
     text(
       [
+        "### Como funciona",
         ...info.events.map((line) => `• ${line}`),
         "• Sem cor por padrão: escolha uma em \"Cor\" se quiser.",
         "• Formato Container permite miniatura, imagens e separadores. Formato Texto é uma mensagem comum.",
       ].join("\n")
-    )
+    ),
+    text(variablesText())
   );
   addBackButton(events, "port_back");
 
-  return [tabHeader(info.title, info.title), panel, options, variablesContainer(), events];
+  return [tabHeader(info.title, info.title), panel, options, events];
 }
 
 // ---------- DM de boas-vindas ----------
