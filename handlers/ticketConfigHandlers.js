@@ -454,15 +454,15 @@ async function handleTicketConfigButton(interaction) {
     }
     case "tcfg_i_authorline": {
       const updated = await updatePanel(id, { showAuthorLine: !panel.showAuthorLine });
-      return interaction.update({ components: buildSection("interno", updated, guild) });
+      return interaction.update({ components: buildSection("interno_exibicao", updated, guild) });
     }
     case "tcfg_i_optline": {
       const updated = await updatePanel(id, { showOptionLine: !panel.showOptionLine });
-      return interaction.update({ components: buildSection("interno", updated, guild) });
+      return interaction.update({ components: buildSection("interno_exibicao", updated, guild) });
     }
     case "tcfg_i_footer": {
       const updated = await updatePanel(id, { showTicketFooter: !panel.showTicketFooter });
-      return interaction.update({ components: buildSection("interno", updated, guild) });
+      return interaction.update({ components: buildSection("interno_exibicao", updated, guild) });
     }
 
     // ----- mensagens do sistema (abrir / finalizar / limite) -----
@@ -518,9 +518,11 @@ async function handleTicketConfigButton(interaction) {
       return interaction.update({ components: buildSection("regras", updated, guild) });
     }
     case "tcfg_g_enabled": {
+      // O liga/desliga fica no cabeçalho de todas as telas do painel: volta para a tela de onde veio
       const updated = await updatePanel(id, { enabled: !panel.enabled });
       refreshInBackground(interaction, updated);
-      return interaction.update({ components: buildSection("regras", updated, guild) });
+      if (!extra || extra === "geral") return interaction.update({ components: await managerView(guild, updated) });
+      return interaction.update({ components: buildSection(extra, updated, guild) });
     }
 
     // ----- publicação -----
@@ -633,6 +635,7 @@ async function handleTicketConfigSelect(interaction) {
 
   switch (action) {
     case "tcfg_sect":
+      if (interaction.values[0] === "geral") return interaction.update({ components: await managerView(guild, panel) });
       return interaction.update({ components: buildSection(interaction.values[0], panel, guild) });
 
     case "tcfg_m_mode": {
