@@ -317,6 +317,7 @@ async function handleTicketConfigButton(interaction) {
       return interaction.update({ components: await managerView(guild, panel) });
 
     case "tcfg_go":
+      if (extra === "geral") return interaction.update({ components: await managerView(guild, panel) });
       return interaction.update({ components: buildSection(extra, panel, guild) });
 
     case "tcfg_prev": {

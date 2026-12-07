@@ -46,7 +46,11 @@ const {
 // ---------------------------------------------------------------------------
 
 const EMOJI = {
-  edit: { name: "pencil", id: "1576686085503717388" },
+  edit: { name: "pencil3", id: "1578547840253300797" },
+  gallery: { name: "galery", id: "1579159979162730759" },
+  brush: { name: "brush", id: "1576685999700967456" },
+  left: { name: "left2", id: "1576686022643814480" },
+  right: { name: "right2", id: "1576686028587012217" },
   gear: { name: "settings", id: "1576686034345787493" },
   send: { name: "send", id: "1576686091761885218" },
   back: { name: "return", id: "1576686097830781123" },
@@ -136,7 +140,7 @@ const inRow = (...components) => new ActionRowBuilder().addComponents(...compone
 
 // Linha de navegação fora dos containers: voltar + atualizar
 function navRow(backId, refreshId = null) {
-  const buttons = [labelButton(backId, "Voltar", { emoji: EMOJI.back })];
+  const buttons = [labelButton(backId, "Voltar")];
   if (refreshId) buttons.push(iconButton(refreshId, EMOJI.reload));
   return inRow(...buttons);
 }
@@ -194,6 +198,42 @@ function header(panel, current, trail = [], extraLines = []) {
     .addOptions(sectionOptions(panel, current));
 
   return box().addSectionComponents(title).addSeparatorComponents(sep()).addActionRowComponents(inRow(select));
+}
+
+
+// ---------- setas para alternar entre as seções (igual ao /mensagem) ----------
+
+const SECTION_ORDER = [
+  "geral",
+  "cargos",
+  "opcoes",
+  "interno",
+  "reivindicacao",
+  "regras",
+  "painelstaff",
+  "sucesso",
+  "aparencia",
+  "abertura",
+  "publicacao",
+  "gerenciar",
+];
+
+// Coloca as setas (anterior / próxima seção) dentro do último container da tela, abaixo de um separador
+function addSectionArrows(blocks, panel, current) {
+  const at = SECTION_ORDER.indexOf(PARENT[current] ?? current);
+  const container = blocks.length >= 2 ? blocks[blocks.length - 2] : null;
+  if (at < 0 || !(container instanceof ContainerBuilder)) return blocks;
+
+  const prev = SECTION_ORDER[at - 1];
+  const next = SECTION_ORDER[at + 1];
+  container.addSeparatorComponents(sep());
+  container.addActionRowComponents(
+    inRow(
+      iconButton(`tcfg_go:${panel.id}:${prev ?? SECTION_ORDER[at]}:l`, EMOJI.left, { disabled: !prev }),
+      iconButton(`tcfg_go:${panel.id}:${next ?? SECTION_ORDER[at]}:r`, EMOJI.right, { disabled: !next })
+    )
+  );
+  return blocks;
 }
 
 const tokensLine = () => `Textos livres (** **, # etc.). Marcadores: ${TOKEN_HELP}`;
@@ -321,7 +361,11 @@ function buildPanelManager({ panel, open = 0 }) {
     })
   );
 
-  return [header(panel, "geral", ["Visão geral"], ["Estado e gerenciamento"]), state, details, actions, navRow("tcfg_home", `tcfg_manage:${panel.id}`)];
+  return addSectionArrows(
+    [header(panel, "geral", ["Visão geral"], ["Estado e gerenciamento"]), state, details, actions, navRow("tcfg_home", `tcfg_manage:${panel.id}`)],
+    panel,
+    "geral"
+  );
 }
 
 // ---------- Aparência ----------
@@ -340,14 +384,14 @@ function buildSecAparencia(panel) {
       `tcfg_a_text:${panel.id}`,
       { emoji: EMOJI.edit }
     ),
-    row(["**Cor**", `-# Barra lateral · ${colorName(panel.color)}`], `tcfg_a_color:${panel.id}`, { emoji: EMOJI.edit }),
+    row(["**Cor**", `-# Barra lateral · ${colorName(panel.color)}`], `tcfg_a_color:${panel.id}`, { emoji: EMOJI.brush }),
     row(
       [
         "**Imagens**",
         `-# Até ${MAX_IMAGES}, por arquivo ou link · ${panel.panelSources.length ? `${panel.panelSources.length} definida(s)` : "nenhuma"}`,
       ],
       `tcfg_a_images:${panel.id}`,
-      { emoji: EMOJI.edit }
+      { emoji: EMOJI.gallery }
     ),
     switchRow(
       ["**Informações automáticas**", "-# Mostra como funciona e a lista de categorias no painel."],
@@ -583,10 +627,10 @@ function buildSecInterno(panel, guild) {
         `-# Até ${MAX_IMAGES}, por arquivo ou link · ${panel.internalSources.length ? `${panel.internalSources.length} definida(s)` : "nenhuma"}`,
       ],
       `tcfg_i_images:${panel.id}`,
-      { emoji: EMOJI.edit }
+      { emoji: EMOJI.gallery }
     ),
     row(["**Cor**", `-# Barra lateral · ${colorName(panel.internalColor)} · não muda ao assumir`], `tcfg_color:${panel.id}:internalColor`, {
-      emoji: EMOJI.edit,
+      emoji: EMOJI.brush,
     }),
     row(
       [
@@ -692,7 +736,7 @@ function buildSecReivindicacao(panel) {
       { emoji: EMOJI.edit }
     ),
     row(["**Cor ao assumir**", `-# Barra lateral da mensagem de assumido · ${colorName(panel.claimedColor)}`], `tcfg_color:${panel.id}:claimedColor`, {
-      emoji: EMOJI.edit,
+      emoji: EMOJI.brush,
     })
   );
 
@@ -724,7 +768,7 @@ function buildSecSucesso(panel) {
       { emoji: EMOJI.edit }
     ),
     row(["**Cor da confirmação**", `-# Barra lateral · ${colorName(panel.successColor)}`], `tcfg_color:${panel.id}:successColor`, {
-      emoji: EMOJI.edit,
+      emoji: EMOJI.brush,
     }),
     row(
       [
@@ -757,7 +801,7 @@ function buildSecSucesso(panel) {
       { emoji: EMOJI.edit }
     ),
     row(["**Cor da confirmação**", `-# Barra lateral · ${colorName(panel.closeConfirmColor)}`], `tcfg_color:${panel.id}:closeConfirmColor`, {
-      emoji: EMOJI.edit,
+      emoji: EMOJI.brush,
     })
   );
 
@@ -775,7 +819,7 @@ function buildSecSucesso(panel) {
       { emoji: EMOJI.edit }
     ),
     row(["**Cor do aviso**", `-# Barra lateral · ${colorName(panel.limitColor)}`], `tcfg_color:${panel.id}:limitColor`, {
-      emoji: EMOJI.edit,
+      emoji: EMOJI.brush,
     })
   );
 
@@ -968,7 +1012,7 @@ function staffGroupItem(panel, groupId) {
 
 function staffColorItem(panel, field) {
   const [title, hint] = STAFF_COLOR_LABELS[field];
-  return row([`**${title}**`, `-# ${hint} · ${colorName(panel[field])}`], `tcfg_color:${panel.id}:${field}`, { emoji: EMOJI.edit });
+  return row([`**${title}**`, `-# ${hint} · ${colorName(panel[field])}`], `tcfg_color:${panel.id}:${field}`, { emoji: EMOJI.brush });
 }
 
 function staffCategoryItems(panel) {
@@ -1138,6 +1182,12 @@ function fitComponentLimit(blocks) {
 
 function buildSection(section, panel, guild) {
   const build = SECTIONS[section] ?? SECTIONS.aparencia;
+  // Telas internas (detalhe de opção, remover...) não têm setas; as demais sim
+  if (SECTIONS[section]) {
+    const withArrows = fitComponentLimit(addSectionArrows(build(panel, guild), panel, section));
+    // Se a tela já está no limite do Discord, fica sem as setas em vez de quebrar
+    if (withArrows.reduce((sum, b) => sum + countComponents(b), 0) <= MAX_COMPONENTS) return withArrows;
+  }
   return fitComponentLimit(build(panel, guild));
 }
 
