@@ -189,7 +189,7 @@ function buildPortariaPanel(guild, config) {
     .addActionRowComponents(new ActionRowBuilder().addComponents(select));
   addBackButton(selectContainer, "back_comunidade");
 
-  return [header, new SeparatorBuilder(), summary, selectContainer];
+  return [header, summary, selectContainer];
 }
 
 // ---------- Boas-vindas / Saídas ----------

@@ -28,7 +28,7 @@ async function handleAutoRolesButton(interaction) {
     const config = await getGuildConfig(interaction.guild.id);
     config.autoRolesEnabled = config.autoRolesEnabled === false;
     await config.save();
-    return interaction.update({ components: buildAutoRolesPanel(config) });
+    return interaction.update({ components: buildAutoRolesPanel(config), allowedMentions: { parse: [] } });
   }
 }
 

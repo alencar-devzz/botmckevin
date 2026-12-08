@@ -137,7 +137,7 @@ async function openComunidadeOption(interaction, value) {
   }
   if (value === "autoroles") {
     const config = await getGuildConfig(interaction.guild.id);
-    return interaction.update({ components: buildAutoRolesPanel(config) });
+    return interaction.update({ components: buildAutoRolesPanel(config), allowedMentions: { parse: [] } });
   }
   if (value === "posts") {
     return openPostsPanel(interaction);
@@ -350,7 +350,7 @@ async function handleSelect(interaction) {
       const config = await getGuildConfig(interaction.guild.id);
       config.autoRoles = values; // até 5 ids de cargo
       await config.save();
-      return interaction.update({ components: buildAutoRolesPanel(config) });
+      return interaction.update({ components: buildAutoRolesPanel(config), allowedMentions: { parse: [] } });
     }
 
     default:

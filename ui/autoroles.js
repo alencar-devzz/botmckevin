@@ -26,9 +26,9 @@ function buildAutoRolesPanel(config) {
     new TextDisplayBuilder().setContent("**Cargos automáticos**"),
     new TextDisplayBuilder().setContent("-# Selecione até 5 cargos automáticos."),
     new TextDisplayBuilder().setContent(
-      `-# Atuais: \`${
-        config.autoRoles.length ? config.autoRoles.map((r) => `<@&${r}>`).join(", ") : "Nenhum"
-      }\``
+      `-# Atuais: ${
+        config.autoRoles.length ? config.autoRoles.map((r) => `<@&${r}>`).join(", ") : "`Nenhum`"
+      }`
     )
   );
   const roleSelect = new RoleSelectMenuBuilder()
