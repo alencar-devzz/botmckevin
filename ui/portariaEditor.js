@@ -22,8 +22,8 @@ const text = (content) => new TextDisplayBuilder().setContent(String(content).sl
 const divider = () => new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small);
 
 const E = {
-  pencil: { name: "pencil3", id: "1578547840253300797" },
-  gallery: { name: "galery", id: "1579159979162730759" },
+  pencil: { name: "pencil4", id: "1579704719960580226" },
+  gallery: { name: "galery2", id: "1579704882741514280" },
   brush: { name: "brush", id: "1576685999700967456" },
   search: { name: "search", id: "1576686122501808438" },
   left: { name: "left2", id: "1576686022643814480" },

@@ -24,8 +24,8 @@ const {
 
 // Mesmos ícones dos painéis de Tickets
 const EMOJI = {
-  edit: { name: "pencil3", id: "1578547840253300797" },
-  gallery: { name: "galery", id: "1579159979162730759" },
+  edit: { name: "pencil4", id: "1579704719960580226" },
+  gallery: { name: "galery2", id: "1579704882741514280" },
   trash: { name: "trash", id: "1576686145683718164" },
 };
 

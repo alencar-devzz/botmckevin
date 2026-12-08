@@ -21,8 +21,8 @@ const num = (n) => Number(n).toLocaleString("pt-BR");
 // Emojis do próprio bot usados nos atalhos e nos botões de ícone do editor
 const E = {
   more: { name: "more", id: "1576686110333992990" },
-  pencil: { name: "pencil3", id: "1578547840253300797" },
-  gallery: { name: "galery", id: "1579159979162730759" },
+  pencil: { name: "pencil4", id: "1579704719960580226" },
+  gallery: { name: "galery2", id: "1579704882741514280" },
   brush: { name: "brush", id: "1576685999700967456" },
   touch: { name: "interaction", id: "1576686140130459881" },
   search: { name: "search", id: "1576686122501808438" },

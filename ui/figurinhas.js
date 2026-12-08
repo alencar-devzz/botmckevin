@@ -34,7 +34,7 @@ const ICON = {
   home: { name: "home", id: "1576686016629051475" },
   file: { name: "file2", id: "1578546341531885568" },
   more: { name: "more", id: "1576686110333992990" },
-  pencil: { name: "pencil3", id: "1578547840253300797" },
+  pencil: { name: "pencil4", id: "1579704719960580226" },
   trash: { name: "trash", id: "1576686145683718164" },
   import: { name: "send", id: "1576686091761885218" },
 };

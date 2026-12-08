@@ -21,7 +21,7 @@ const { COLORS, colorLabel } = require("../utils/msgBuilder/store");
 // Embeds sem cor de destaque; linhas de ação únicas usam Section (texto + botão "accessory" à direita).
 
 const EMOJI = {
-  pencil: "<:pencil:1576686085503717388>",
+  pencil: "<:pencil4:1579704719960580226>",
   send: "<:send:1576686091761885218>",
   back: "<:return:1576686097830781123>",
   home: "<:home:1576686016629051475>",
@@ -36,7 +36,7 @@ const EMOJI = {
   on: "<:onn:1576686128617234672>",
   off: "<:offf:1576686134321221703>",
   interaction: "<:interaction:1576686140130459881>",
-  pencil2: "<:pencil2:1576686067791298772>",
+  pencil2: "<:pencil4:1579704719960580226>",
   trash: "<:trash:1576686145683718164>",
 };
 

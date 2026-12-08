@@ -247,9 +247,9 @@ const toggleEmoji = (state) => ({ ...(state === "on" ? ON_EMOJI : OFF_EMOJI) });
 const ICON = {
   arrow: ARROW_EMOJI,
   gear: { name: "settings", id: "1576686034345787493" },
-  pencil: { name: "pencil3", id: "1578547840253300797" },
+  pencil: { name: "pencil4", id: "1579704719960580226" },
   brush: { name: "palette", id: "1579377343821254716" },
-  gallery: { name: "galery", id: "1579159979162730759" },
+  gallery: { name: "galery2", id: "1579704882741514280" },
   trash: { name: "trash", id: "1576686145683718164" },
   reload: { name: "reload2", id: "1576686116386381984" },
   send: { name: "send", id: "1576686091761885218" },
