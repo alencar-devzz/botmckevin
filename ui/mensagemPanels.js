@@ -87,8 +87,8 @@ function buildMessageHome(guild) {
       ),
       text(
         [
-          "### Como usar",
-          "-# 1. Abra o editor  ·  2. Monte os blocos  ·  3. Confira na prévia  ·  4. Escolha o canal e publique",
+          "### Como funciona",
+          "-# Abra o editor, monte os blocos, confira a prévia e publique.",
         ].join("\n")
       )
     );

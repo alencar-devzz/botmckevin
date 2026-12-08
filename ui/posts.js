@@ -186,16 +186,13 @@ function buildPostsPanel(guild, cfg) {
     );
 
   const info = new ContainerBuilder().addTextDisplayComponents(
-    text("### Como funciona"),
     text(
       [
-        "• Quando alguém envia uma foto ou vídeo no canal, o bot apaga a mensagem e posta de novo via webhook, com o nome e a foto da pessoa.",
-        "• O texto enviado junto da mídia aparece abaixo da menção.",
-        "• Os botões permitem curtir, comentar, ver comentários/curtidas e excluir (só o autor).",
-        "• Quem comentou pode remover o próprio comentário pelo menu da aba de comentários.",
+        "### Como funciona",
+        "-# O bot reposta fotos e vídeos via webhook com o nome e a foto de quem enviou, com botões de curtir, comentar e excluir.",
+        "-# Precisa de Gerenciar Webhooks, Gerenciar Mensagens e Anexar Arquivos no canal.",
       ].join("\n")
-    ),
-    text("-# O bot precisa das permissões Gerenciar Webhooks, Gerenciar Mensagens e Anexar Arquivos no canal.")
+    )
   );
   addBackButton(info, "back_comunidade");
 

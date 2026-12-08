@@ -201,8 +201,7 @@ const KINDS = {
     channelHint: "Escolha o canal onde a mensagem de boas-vindas será enviada.",
     placeholder: "Selecione o canal de boas-vindas",
     events: [
-      "Enviada quando um membro entra no servidor.",
-      "Só membros entram aqui, bots não recebem a mensagem.",
+      "Enviada quando um membro entra (bots não recebem).",
     ],
   },
   leave: {
@@ -211,8 +210,7 @@ const KINDS = {
     channelHint: "Escolha o canal onde a mensagem de saída será enviada.",
     placeholder: "Selecione o canal de saídas",
     events: [
-      "Enviada quando um membro sai, é expulso ou banido.",
-      "Bots não geram mensagem de saída.",
+      "Enviada quando um membro sai, é expulso ou banido (bots não geram).",
     ],
   },
 };
@@ -257,9 +255,8 @@ function buildGreetingPanel(guild, config, kind) {
     text(
       [
         "### Como funciona",
-        ...info.events.map((line) => `• ${line}`),
-        "• Sem cor por padrão: escolha uma em \"Cor\" se quiser.",
-        "• Formato Container permite miniatura, imagens e separadores. Formato Texto é uma mensagem comum.",
+        ...info.events.map((line) => `-# ${line}`),
+        "-# Container aceita imagens e separadores; Texto é uma mensagem comum.",
       ].join("\n")
     )
   );
@@ -368,13 +365,11 @@ function buildFilterPanel(guild, config) {
     );
 
   const notes = new ContainerBuilder().addTextDisplayComponents(
-    text("### Como funciona"),
     text(
       [
-        "• O membro recebe uma DM explicando o motivo e depois é expulso.",
-        "• Ele pode entrar de novo quando a conta atingir a idade mínima.",
-        "• Ajuda contra contas descartáveis e raids.",
-        "• O bot precisa da permissão Expulsar Membros e de um cargo acima dos membros.",
+        "### Como funciona",
+        "-# O membro recebe uma DM e é expulso; pode voltar quando a conta atingir a idade mínima.",
+        "-# O bot precisa de Expulsar Membros e de um cargo acima dos membros.",
       ].join("\n")
     )
   );
