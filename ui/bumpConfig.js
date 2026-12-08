@@ -12,7 +12,7 @@ const {
   TextInputStyle,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
-const { editorHeader, addEditorFooter, backRow } = require("./msgEditorKit");
+const { editorHeader, addEditorFooter, addFormatSelect, backRow } = require("./msgEditorKit");
 const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
 const { textLabel, modal } = require("./modalHelpers");
 const { formatInterval } = require("../utils/bump/render");
@@ -24,6 +24,12 @@ const text = (content) => new TextDisplayBuilder().setContent(String(content).sl
 const btn = (id, label, style = ButtonStyle.Secondary, disabled = false) =>
   new ButtonBuilder().setCustomId(id).setLabel(label).setStyle(style).setDisabled(disabled);
 const MODE_LABEL = { text: "Texto", embed: "Embed", container: "Container (V2)" };
+// Opções do select de formato (os mesmos três formatos de antes)
+const FORMAT_OPTIONS = [
+  { value: "container", label: MODE_LABEL.container, desc: "Components V2, com cor lateral, imagens e separadores" },
+  { value: "embed", label: MODE_LABEL.embed, desc: "Embed clássico do Discord, com título, cor e imagens" },
+  { value: "text", label: MODE_LABEL.text, desc: "Mensagem comum, só texto" },
+];
 const yesNo = (value) => (value ? "Sim" : "Não");
 const onOff = (value) => (value ? "ativado" : "desativado");
 
@@ -262,23 +268,28 @@ function buildBumpMessagePage(cfg, kind, part = "text") {
 
   if (current === "look") {
     const color = isContainer ? msg.containerColor : msg.embedColor;
-    body
-      .addTextDisplayComponents(
-        text(
-          [
-            "### Aparência",
-            `**Formato:** \`${MODE_LABEL[msg.mode]}\`  ·  **Cor lateral:** ${color ? `\`${color}\`` : "`nenhuma`"}`,
-            isEmbed ? `**Horário na embed:** ${yesNo(msg.embedTimestamp)}` : "-# Horário só existe no formato Embed.",
-          ].join("\n")
-        )
+    // Formato por select menu (igual ao /mensagem); abaixo ficam cor, imagens e horário
+    addFormatSelect(body, {
+      customId: `bumpcfg_format:${kind}`,
+      current: msg.mode,
+      options: FORMAT_OPTIONS,
+      hint: "Como a mensagem aparece no canal.",
+    });
+    body.addSeparatorComponents(new SeparatorBuilder());
+    body.addTextDisplayComponents(
+      text(
+        [
+          "### Aparência",
+          `**Cor lateral:** ${color ? `\`${color}\`` : "`nenhuma`"}`,
+          isEmbed ? `**Horário na embed:** ${yesNo(msg.embedTimestamp)}` : "-# Horário só existe no formato Embed.",
+        ].join("\n")
       )
-      .addActionRowComponents(
-        new ActionRowBuilder().addComponents(
-          btn(`bumpcfg_mode:${kind}`, `Formato: ${MODE_LABEL[msg.mode]}`, ButtonStyle.Primary),
-          btn(`bumpcfg_ts:${kind}`, `Horário na embed: ${yesNo(msg.embedTimestamp)}`, ButtonStyle.Secondary, !isEmbed),
-          btn(`bumpcfg_embed:${kind}`, isContainer ? "Cor e imagens" : "Editar embed", ButtonStyle.Secondary, !isEmbed && !isContainer)
-        )
-      );
+    );
+    const buttons = [
+      btn(`bumpcfg_ts:${kind}`, `Horário na embed: ${yesNo(msg.embedTimestamp)}`, ButtonStyle.Secondary, !isEmbed),
+      btn(`bumpcfg_embed:${kind}`, isContainer ? "Cor e imagens" : "Editar embed", ButtonStyle.Secondary, !isEmbed && !isContainer),
+    ];
+    body.addActionRowComponents(new ActionRowBuilder().addComponents(...buttons));
   }
 
   addEditorFooter(body, {

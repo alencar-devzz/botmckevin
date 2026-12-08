@@ -239,8 +239,17 @@ async function handlePortariaButton(interaction) {
 
 async function handlePortariaSelect(interaction) {
   if (!(await guard(interaction))) return;
-  const [action, key] = interaction.customId.split(":");
+  const [action, key, part] = interaction.customId.split(":");
   const { guild } = interaction;
+
+  // Select de formato da mensagem (Container ou Texto): port_fmt:<tipo>:<parte>
+  if (action === "port_fmt") {
+    if (!ALL_KINDS.includes(key) || !["container", "text"].includes(interaction.values[0])) return;
+    const config = await getGuildConfig(guild.id);
+    config[FIELDS[key].style] = interaction.values[0];
+    await config.save();
+    return interaction.update({ components: await screenFor(guild, key, part) });
+  }
 
   // Seletor de parte do editor da mensagem
   if (action === "port_edpart") {

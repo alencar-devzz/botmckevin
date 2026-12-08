@@ -206,6 +206,14 @@ async function handleBumpSelect(interaction) {
     return interaction.update({ components: buildBumpMessagePage(await getBumpConfig(guild.id), kind, part) });
   }
 
+  // select de formato da mensagem: bumpcfg_format:<tipo>
+  if (customId.startsWith("bumpcfg_format:")) {
+    const kind = customId.split(":")[1];
+    if (!KINDS.includes(kind) || !["container", "embed", "text"].includes(values[0])) return;
+    await updateBumpConfig(guild.id, { [`${kind}.mode`]: values[0] });
+    return interaction.update({ components: buildBumpMessagePage(await getBumpConfig(guild.id), kind, getBumpPart(guild.id, kind)) });
+  }
+
   if (customId === "bumpcfg_channel") {
     const cfg = await updateBumpConfig(guild.id, { channelId: values[0] ?? "" });
     return interaction.update({ components: buildBumpChannels(guild, cfg) });

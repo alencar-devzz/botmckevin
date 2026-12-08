@@ -13,7 +13,7 @@ const {
   TextInputStyle,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
-const { editorHeader, addEditorFooter, backRow } = require("./msgEditorKit");
+const { editorHeader, addEditorFooter, addFormatSelect, backRow } = require("./msgEditorKit");
 const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
 const { textLabel, uploadLabel, modal } = require("./modalHelpers");
 const { MODE_LABEL, MODE_SHORT, VARIABLES, TOKENS, DEFAULTS } = require("../utils/nuke/defaults");
@@ -108,6 +108,13 @@ function buildNukeHome(guild, cfg) {
 
 // Partes do editor da mensagem (mesmo padrão do /mensagem): seletor principal no topo, setas entre as partes
 // e a prévia logo abaixo delas. A parte aberta fica em memória (por servidor).
+// Opções do select de formato (mesmos três formatos de antes: Container, Embed e Texto)
+const FORMAT_OPTIONS = [
+  { value: "container", label: MODE_SHORT.container, desc: "Components V2, com cor lateral, miniatura e separadores" },
+  { value: "embed", label: MODE_SHORT.embed, desc: "Embed clássico do Discord, com cor, texto e imagem" },
+  { value: "text", label: MODE_SHORT.text, desc: "Mensagem comum, só texto" },
+];
+
 const MSG_PARTS = [
   { key: "text", label: "Texto", desc: "Conteúdo, variáveis e marcadores" },
   { key: "media", label: "Mídia", desc: "Miniatura e imagem grande" },
@@ -175,16 +182,26 @@ function buildNukeMessagePanel(guild, cfg, part = "text") {
   }
 
   if (current === "look") {
-    const lines = [`**Formato:** ${MODE_LABEL[cfg.mode]}`];
+    const lines = [];
     if (cfg.mode !== "text") {
       lines.push(`**Cor:** ${cfg.color && parseColor(cfg.color) !== null ? code(cfg.color) : cfg.mode === "embed" ? "`padrão (azul)`" : "`nenhuma`"}`);
     }
     if (cfg.mode === "embed") lines.push(`**Horário no rodapé:** ${yesNo(cfg.embedTimestamp)}`);
     lines.push("-# O formato Container usa Components V2, com cor lateral, miniatura e separadores.");
-    const buttons = [btn("nukecfg_mode", `Formato: ${MODE_SHORT[cfg.mode]}`, ButtonStyle.Primary)];
+
+    // Formato por select menu (igual ao /mensagem); cor e horário continuam como opções ao lado de um ícone
+    addFormatSelect(body, {
+      customId: "nukecfg_format",
+      current: cfg.mode,
+      options: FORMAT_OPTIONS,
+      hint: "Como a mensagem aparece no canal.",
+    });
+    body.addSeparatorComponents(new SeparatorBuilder());
+    body.addTextDisplayComponents(text("### Aparência"), text(lines.join("\n")));
+    const buttons = [];
     if (cfg.mode !== "text") buttons.push(btn("nukecfg_color", "Cor"));
     if (cfg.mode === "embed") buttons.push(btn("nukecfg_stamp", `Horário: ${yesNo(cfg.embedTimestamp)}`));
-    body.addTextDisplayComponents(text("### Aparência"), text(lines.join("\n"))).addActionRowComponents(new ActionRowBuilder().addComponents(...buttons));
+    if (buttons.length) body.addActionRowComponents(new ActionRowBuilder().addComponents(...buttons));
   }
 
   addEditorFooter(body, {

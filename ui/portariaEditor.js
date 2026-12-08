@@ -10,6 +10,7 @@ const {
   ActionRowBuilder,
 } = require("discord.js");
 const { buildBackButton } = require("./backButton");
+const { addFormatSelect } = require("./msgEditorKit");
 const { FIELDS, GREETING_KINDS, thumbLabel, resolveSettings } = require("../utils/portariaSettings");
 const { colorName, MAX_IMAGES } = require("../utils/ticketSettings");
 
@@ -25,6 +26,7 @@ const E = {
   pencil: { name: "pencil4", id: "1579704719960580226" },
   gallery: { name: "galery2", id: "1579704882741514280" },
   brush: { name: "brush", id: "1576685999700967456" },
+  palette: { name: "palette", id: "1579377343821254716" },
   search: { name: "search", id: "1576686122501808438" },
   left: { name: "left2", id: "1576686022643814480" },
   right: { name: "right2", id: "1576686028587012217" },
@@ -35,6 +37,12 @@ const E = {
 
 const iconBtn = (customId, emoji) =>
   new ButtonBuilder().setCustomId(customId).setEmoji(emoji).setStyle(ButtonStyle.Secondary);
+
+// Opções do select de formato (Container ou Texto), no mesmo estilo do "Formato do bloco" do /mensagem
+const FORMAT_OPTIONS = [
+  { value: "container", label: "Container", desc: "Caixa com miniatura, imagens e separadores" },
+  { value: "text", label: "Texto", desc: "Mensagem comum, só texto" },
+];
 
 const KIND_TITLES = { welcome: "Boas-vindas", leave: "Saídas", dm: "DM de boas-vindas" };
 const PART_ORDER = ["text", "media", "look"];
@@ -160,19 +168,20 @@ function buildEditorPanel(guild, config, kind, part) {
   }
 
   if (current === "look") {
-    const look = new ContainerBuilder()
-      .addSectionComponents(
-        section(
-          `**Formato**  \`${isContainer ? "Container" : "Texto"}\`\n-# Container permite miniatura, imagens e separadores. Texto é uma mensagem comum.`,
-          iconBtn(`port_style:${kind}:look`, E.gear)
-        )
+    const look = new ContainerBuilder();
+    addFormatSelect(look, {
+      customId: `port_fmt:${kind}:look`,
+      current: settings.style,
+      options: FORMAT_OPTIONS,
+      hint: "Container permite miniatura, imagens e separadores. Texto é uma mensagem comum.",
+    });
+    look.addSeparatorComponents(divider());
+    look.addSectionComponents(
+      section(
+        `**Cor**  \`${colorName(settings.color)}\`\n-# Cor da barra lateral da mensagem (formato Container).`,
+        iconBtn(`port_color:${kind}:look`, E.palette)
       )
-      .addSectionComponents(
-        section(
-          `**Cor**  \`${colorName(settings.color)}\`\n-# Cor da barra lateral da mensagem (formato Container).`,
-          iconBtn(`port_color:${kind}:look`, E.brush)
-        )
-      );
+    );
     if (GREETING_KINDS.includes(kind)) {
       look.addSectionComponents(
         section(

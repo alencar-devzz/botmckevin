@@ -148,6 +148,13 @@ async function handleNukeConfigSelect(interaction) {
     return interaction.update({ components: buildNukeMessagePanel(guild, await getNukeConfig(guild.id), part) });
   }
 
+  // Select de formato da mensagem (Container, Embed ou Texto)
+  if (customId === "nukecfg_format") {
+    if (!["container", "embed", "text"].includes(values[0])) return;
+    await updateNukeConfig(guild.id, { mode: values[0] });
+    return interaction.update({ components: await messagePanel(guild) });
+  }
+
   // Listas (podem ficar vazias)
   const fields = {
     nukecfg_roles: ["roles", buildNukeRoles],

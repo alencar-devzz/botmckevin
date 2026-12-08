@@ -15,7 +15,7 @@ const { getBlock } = require("../utils/eventoMoedas/store");
 const { LAYOUTS, COLORS, colorLabel, isStored } = require("../utils/msgBuilder/store");
 const { textLength } = require("../utils/msgBuilder/render");
 const { addBackButton } = require("./backButton");
-const { editorHeader: kitHeader, addEditorFooter, backRow } = require("./msgEditorKit");
+const { editorHeader: kitHeader, addEditorFooter, addFormatSelect, backRow } = require("./msgEditorKit");
 const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
 const { formatDuration } = require("../utils/eventoMoedas/time");
 
@@ -300,6 +300,15 @@ const quote = (value, max = 600) =>
     .map((line) => `> ${line}`)
     .join("\n");
 
+// Select de formato único (igual ao /mensagem): junta o tipo (Componentes V2 ou Embed) com o formato da caixa
+const FORMAT_OPTIONS = [
+  { value: "box", label: "Caixa", desc: "Componentes V2, com barra de cor" },
+  { value: "plain", label: "Solto", desc: "Componentes V2, sem caixa" },
+  { value: "image", label: "Só imagem", desc: "Componentes V2, apenas a imagem" },
+  { value: "embed", label: "Embed", desc: "Embed clássico do Discord, com barra de cor, texto e imagem" },
+];
+const formatValue = (b) => (b.mode === "embed" ? "embed" : b.layout);
+
 const PARTS = {
   home: ["Resumo", "Situação da mensagem"],
   text: ["Texto", "Conteúdo, separadores e variáveis"],
@@ -358,12 +367,14 @@ function editorHome(config, target) {
     )
   );
 
-  const acoes = box().addActionRowComponents(
-    row(
-      btn(`em:ed:${target}:mode`, b.mode === "embed" ? "Mudar para Componentes V2" : "Mudar para Embed"),
-      btn(`em:ed:${target}:reset`, "Restaurar padrão", ButtonStyle.Danger)
-    )
-  );
+  const acoes = box();
+  addFormatSelect(acoes, {
+    customId: `em:ed:${target}:layout_home`,
+    current: formatValue(b),
+    options: FORMAT_OPTIONS,
+    hint: "Como a mensagem aparece no canal.",
+  });
+  acoes.addActionRowComponents(row(btn(`em:ed:${target}:reset`, "Restaurar padrão", ButtonStyle.Danger)));
 
   return editorFinish([editorHeader(T, target, "home"), resumo, acoes], target, "home", "em:home");
 }
@@ -449,33 +460,19 @@ function editorLook(config, target) {
 
   const isEmbed = b.mode === "embed";
 
-  const tipo = box()
-    .addTextDisplayComponents(
-      text(
-        `### Tipo da mensagem  \`${isEmbed ? "Embed" : "Componentes V2"}\`\n-# ${
-          isEmbed
-            ? "Embed clássica do Discord: título, texto, imagem e miniatura. Formato e espaçamento só existem nos Componentes V2."
-            : "Caixa moderna (Componentes V2): separadores, formatos e espaçamento. Troque para Embed se preferir a embed clássica."
-        }`
-      )
+  const formato = box().addTextDisplayComponents(
+    text(
+      isEmbed
+        ? "-# Embed clássico: título, texto, imagem e miniatura. Espaçamento e formato da caixa só existem nos Componentes V2."
+        : "-# Componentes V2: separadores, formatos e espaçamento. Escolha Embed se preferir a embed clássica."
     )
-    .addActionRowComponents(
-      row(
-        btn(`em:ed:${target}:mode_v2`, "Componentes V2", isEmbed ? ButtonStyle.Secondary : ButtonStyle.Primary, !isEmbed),
-        btn(`em:ed:${target}:mode_embed`, "Embed", isEmbed ? ButtonStyle.Primary : ButtonStyle.Secondary, isEmbed)
-      )
-    );
-
-  const formato = box()
-    .addTextDisplayComponents(text("### Formato\n-# Como a mensagem aparece no canal."))
-    .addActionRowComponents(
-      row(
-        new StringSelectMenuBuilder()
-          .setCustomId(`em:ed:${target}:layout_pick`)
-          .setPlaceholder("Formato da mensagem")
-          .addOptions(Object.entries(LAYOUTS).map(([value, i]) => ({ label: i.label, description: i.desc, value, default: b.layout === value })))
-      )
-    );
+  );
+  addFormatSelect(formato, {
+    customId: `em:ed:${target}:layout_pick`,
+    current: formatValue(b),
+    options: FORMAT_OPTIONS,
+    hint: "Como a mensagem aparece no canal.",
+  });
 
   const first = T.defaultColor
     ? { label: `Padrão (${colorLabel(T.defaultColor).toLowerCase()})`, value: "default", default: !b.color }
@@ -503,8 +500,8 @@ function editorLook(config, target) {
       row(b.wide ? btn(`em:ed:${target}:wide`, "Desligar espaçamento", ButtonStyle.Danger) : btn(`em:ed:${target}:wide`, "Ligar espaçamento", ButtonStyle.Success))
     );
 
-  if (isEmbed) return editorFinish([editorHeader(T, target, "look"), tipo, cor], target, "look", `em:ed:${target}:back`);
-  return editorFinish([editorHeader(T, target, "look"), tipo, formato, cor, espaco], target, "look", `em:ed:${target}:back`);
+  if (isEmbed) return editorFinish([editorHeader(T, target, "look"), formato, cor], target, "look", `em:ed:${target}:back`);
+  return editorFinish([editorHeader(T, target, "look"), formato, cor, espaco], target, "look", `em:ed:${target}:back`);
 }
 
 function editorReset(target) {

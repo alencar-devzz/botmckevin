@@ -1,4 +1,4 @@
-const { SectionBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
+const { SectionBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require("discord.js");
 const { ui } = require("./antiraid");
 
 // Peças compartilhadas dos editores de mensagem do /menu. É o mesmo visual do editor do /mensagem
@@ -42,7 +42,24 @@ function addEditorFooter(container, { left, right, preview, info, title = "Prév
   return container;
 }
 
+// Seletor de formato da mensagem (igual ao "Formato do bloco" do /mensagem): título com o formato atual,
+// uma frase curta e o select menu logo abaixo. Entra dentro do container da parte Aparência.
+//   options: [{ value, label, desc }]  ·  current: value selecionado
+function addFormatSelect(container, { customId, options, current, hint = "Como a mensagem aparece no canal." }) {
+  const picked = options.find((o) => o.value === current);
+  container.addTextDisplayComponents(text(`**Formato**  ·  \`${picked?.label ?? "Escolha"}\`\n-# ${hint}`));
+  container.addActionRowComponents(
+    row(
+      new StringSelectMenuBuilder()
+        .setCustomId(customId)
+        .setPlaceholder("Formato da mensagem")
+        .addOptions(options.map((o) => ({ label: o.label, description: String(o.desc ?? "").slice(0, 100), value: o.value, default: o.value === current })))
+    )
+  );
+  return container;
+}
+
 // Linha de voltar, solta embaixo dos containers (igual ao /mensagem)
 const backRow = (id, label = "Voltar") => row(btn(id, label));
 
-module.exports = { EMOJI, iconBtn, editorHeader, addEditorFooter, backRow };
+module.exports = { EMOJI, iconBtn, editorHeader, addEditorFooter, addFormatSelect, backRow };

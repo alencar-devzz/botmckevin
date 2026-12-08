@@ -35,6 +35,8 @@ const ROOTS = [
   { prefix: "ausentes_", trail: [COMUNIDADE, "Ausentes"], home: ["Canal de ausentes"] },
   { prefix: "tcfg_", trail: [MODERACAO, "Tickets"], home: ["Tickets"], noList: true },
   { prefix: "logs_", trail: [MODERACAO, "Logs"], home: ["Logs e registros"] },
+  // editor da aparência do painel de cargos (estilo /mensagem): ícones à direita e setas, não vira lista automática
+  { prefix: "rmcfg_ed", trail: [MODERACAO, "Cargos"], home: ["Gerenciamento de cargos"], noArrows: true },
   { prefix: "rmcfg_", trail: [MODERACAO, "Cargos"], home: ["Gerenciamento de cargos"] },
   // só as telas de configuração (a mensagem pública usa bp_verify e não pode receber caminho)
   { prefix: "bp_panel", trail: [SELF, "Cargos por perfil"], home: ["Cargos por perfil"], noArrows: true },

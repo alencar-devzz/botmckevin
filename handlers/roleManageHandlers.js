@@ -19,8 +19,12 @@ const { logPanelRoleChange } = require("../utils/logs/panelRoles");
 const { buildRolePanel, buildSearchModal, buildNotice } = require("../ui/grolesPanel");
 const {
   buildRoleManageHome,
+  buildRoleManageEditor,
+  ED_KEYS,
   buildRuleEditor,
   buildTextsModal,
+  buildColorModal,
+  buildThumbModal,
   buildOtherModal,
   MODAL_FIELDS,
   MAX_RULES,
@@ -272,6 +276,22 @@ async function openRoleManagePanel(interaction) {
   return interaction.update({ components: await homePanel(interaction.guild) });
 }
 
+// Editor da aparência do painel (estilo /mensagem): sempre lido do banco na hora
+const editorPanel = async (guild, part) => buildRoleManageEditor(await getRoleManageConfig(guild.id), part);
+
+// Prévia: o painel como aparece para quem usa, com todos os botões e selects desativados
+function freezeComponents(list) {
+  const walk = (node) => {
+    if (!node || typeof node !== "object") return node;
+    const copy = { ...node };
+    if ([2, 3, 5, 6, 7, 8].includes(copy.type)) copy.disabled = true;
+    if (Array.isArray(copy.components)) copy.components = copy.components.map(walk);
+    if (copy.accessory) copy.accessory = walk(copy.accessory);
+    return copy;
+  };
+  return list.map((c) => walk(typeof c?.toJSON === "function" ? c.toJSON() : c));
+}
+
 const findRule = (cfg, id) => cfg.rules.find((rule) => rule.managerId === id);
 const saveRules = (guildId, rules) => updateRoleManageConfig(guildId, { rules });
 
@@ -280,6 +300,12 @@ async function handleRoleManageConfigSelect(interaction) {
   if (!cfg) return;
   const { guild } = interaction;
   const [action, managerId] = interaction.customId.split(":");
+
+  // Seletor de parte do editor da aparência do painel
+  if (action === "rmcfg_edpart") {
+    const part = ED_KEYS.includes(interaction.values[0]) ? interaction.values[0] : "texts";
+    return interaction.update({ components: buildRoleManageEditor(cfg, part) });
+  }
 
   // Escolheu uma regra existente para editar
   if (action === "rmcfg_pick") {
@@ -320,9 +346,26 @@ async function handleRoleManageConfigButton(interaction) {
   const cfg = await guardConfig(interaction);
   if (!cfg) return;
   const { guild } = interaction;
-  const [action, key] = interaction.customId.split(":");
+  const [action, key, part] = interaction.customId.split(":");
 
   switch (action) {
+    // Editor da aparência: entrada pelo painel principal e setas entre as partes
+    case "rmcfg_edgo":
+      return interaction.update({ components: buildRoleManageEditor(cfg, key) });
+
+    // Prévia só para quem clicou: nada é enviado para o canal
+    case "rmcfg_edprev": {
+      await interaction.deferReply({ flags: V2 | EPHEMERAL }); // montar o painel pode levar alguns segundos
+      const state = { a: interaction.user.id, m: "u", v: "l", t: interaction.user.id, r: null, f: "a", p: 0, x: null };
+      try {
+        const components = await renderRolePanel({ guild, executor: interaction.member, state });
+        return interaction.editReply({ components: freezeComponents(components), allowedMentions: noMentions });
+      } catch (err) {
+        console.error("[GROLES] Erro ao montar a prévia:", err);
+        return interaction.editReply({ components: buildNotice("Não consegui montar a prévia agora. Tente de novo em instantes.") });
+      }
+    }
+
     case "rmcfg_home":
       return interaction.update({ components: await homePanel(guild) });
 
@@ -346,6 +389,8 @@ async function handleRoleManageConfigButton(interaction) {
     case "rmcfg_perpage": {
       const next = cfg.perPage >= 5 ? 3 : cfg.perPage + 1;
       await updateRoleManageConfig(guild.id, { perPage: next });
+      // key = parte do editor (quando o clique veio dele); sem ela, volta ao painel principal
+      if (key) return interaction.update({ components: await editorPanel(guild, key) });
       return interaction.update({ components: await homePanel(guild) });
     }
 
@@ -368,7 +413,9 @@ async function handleRoleManageConfigButton(interaction) {
 
     case "rmcfg_edit": {
       if (key === "other") return interaction.showModal(buildOtherModal(cfg));
-      if (MODAL_FIELDS[key]) return interaction.showModal(buildTextsModal(key, cfg));
+      if (key === "color") return interaction.showModal(buildColorModal(cfg, part));
+      if (key === "thumb") return interaction.showModal(buildThumbModal(cfg, part));
+      if (MODAL_FIELDS[key]) return interaction.showModal(buildTextsModal(key, cfg, part));
       return;
     }
   }
@@ -394,41 +441,46 @@ async function handleRoleManageConfigModal(interaction) {
   const cfg = await guardConfig(interaction);
   if (!cfg) return;
   const { guild } = interaction;
-  const [, kind] = interaction.customId.split(":");
+  const [, kind, part] = interaction.customId.split(":");
+  // null = o campo não veio neste modal (não mexe no valor salvo)
   const read = (id) => {
     try {
       return clean(interaction.fields.getTextInputValue(id));
     } catch {
-      return "";
+      return null;
     }
+  };
+  const textPatch = (id, patch) => {
+    const value = read(id);
+    if (value === null) return;
+    patch[`texts.${id}`] = value && value !== DEFAULT_TEXTS[id] ? value : null;
   };
 
   const patch = {};
   if (MODAL_FIELDS[kind]) {
     // Texto igual ao padrão (ou vazio) volta a ser "padrão", assim mudanças futuras do padrão valem para o servidor
-    for (const [id] of MODAL_FIELDS[kind].fields) {
-      const value = read(id);
-      patch[`texts.${id}`] = value && value !== DEFAULT_TEXTS[id] ? value : null;
+    for (const [id] of MODAL_FIELDS[kind].fields) textPatch(id, patch);
+  } else if (["other", "color", "thumb"].includes(kind)) {
+    if (kind !== "thumb") {
+      const color = parseColor(read("color") ?? "");
+      if (!color.ok) return deny(interaction, "Cor inválida. Use o formato #RRGGBB (ex.: #5865F2) ou deixe vazio.");
+      patch.color = color.value;
     }
-  } else if (kind === "other") {
-    const color = parseColor(read("color"));
-    if (!color.ok) return deny(interaction, "Cor inválida. Use o formato #RRGGBB (ex.: #5865F2) ou deixe vazio.");
-    const thumb = parseThumbnail(read("thumbnail"));
-    if (!thumb.ok) {
-      return deny(interaction, "Miniatura inválida. Use um link http(s), \"nenhuma\", \"servidor\" ou deixe vazio.");
+    if (kind !== "color") {
+      const thumb = parseThumbnail(read("thumbnail") ?? "");
+      if (!thumb.ok) {
+        return deny(interaction, "Miniatura inválida. Use um link http(s), \"nenhuma\", \"servidor\" ou deixe vazio.");
+      }
+      patch.thumbnail = thumb.value;
     }
-    patch.color = color.value;
-    patch.thumbnail = thumb.value;
-    for (const id of ["footer", "emptyList", "detail"]) {
-      const value = read(id);
-      patch[`texts.${id}`] = value && value !== DEFAULT_TEXTS[id] ? value : null;
-    }
+    if (kind === "other") for (const id of ["footer", "emptyList", "detail"]) textPatch(id, patch);
   } else {
     return;
   }
 
   await updateRoleManageConfig(guild.id, patch);
-  const components = await homePanel(guild);
+  // part = parte do editor de onde o modal abriu; sem ela, o painel principal
+  const components = ED_KEYS.includes(part) ? await editorPanel(guild, part) : await homePanel(guild);
   if (interaction.isFromMessage()) return interaction.update({ components });
   return interaction.reply({ components, flags: V2 | EPHEMERAL });
 }

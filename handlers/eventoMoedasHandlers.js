@@ -273,10 +273,13 @@ async function handleEventoMoedasSelect(interaction) {
     if (field === "part_pick") {
       return ["home", "text", "media", "look"].includes(value) ? screen(value) : undefined;
     }
-    if (field === "layout_pick") {
-      if (!(value in msgStore.LAYOUTS)) return;
-      await store.updateConfig(guildId, { [path("layout")]: value });
-      return screen("look");
+    // Select de formato único: "embed" troca o tipo; caixa/solto/só imagem usam Componentes V2 com aquele formato.
+    // layout_pick fica na tela Aparência e layout_home na tela Resumo (cada um volta para a própria tela).
+    if (field === "layout_pick" || field === "layout_home") {
+      if (value === "embed") await store.updateConfig(guildId, { [path("mode")]: "embed" });
+      else if (value in msgStore.LAYOUTS) await store.updateConfig(guildId, { [path("mode")]: "v2", [path("layout")]: value });
+      else return;
+      return screen(field === "layout_home" ? "home" : "look");
     }
     if (field === "color_pick") {
       let color;
