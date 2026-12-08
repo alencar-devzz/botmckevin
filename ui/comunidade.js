@@ -3,7 +3,7 @@ const { buildCategoryPanel } = require("./categoryPanel");
 // Fonte única: alimenta a lista do painel e a busca do menu (utils/menuSearch.js)
 const OPCOES = [
   { label: "Portaria", description: "Boas-vindas, saídas, DM de entrada e filtro de contas.", value: "portaria" },
-  { label: "Auto-roles", description: "Configure os cargos automáticos.", value: "autoroles" },
+  { label: "Autoroles", description: "Configure os cargos automáticos.", value: "autoroles" },
   { label: "Posts e Instagram", description: "Fotos e vídeos com curtidas e comentários.", value: "posts" },
   {
     label: "Gerenciador de calls",

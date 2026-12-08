@@ -14,13 +14,13 @@ async function guard(interaction) {
   if (allowed) return true;
 
   await interaction.reply({
-    content: "Você não tem permissão para configurar os auto-roles.",
+    content: "Você não tem permissão para configurar os autoroles.",
     flags: EPHEMERAL,
   });
   return false;
 }
 
-// Botão Ativar/Desativar do painel de Auto-roles (/menu > Comunidade e interação)
+// Botão Ativar/Desativar do painel de Autoroles (/menu > Comunidade e interação)
 async function handleAutoRolesButton(interaction) {
   if (!(await guard(interaction))) return;
 

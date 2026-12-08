@@ -14,7 +14,7 @@ const { buildSearchButton, SISTEMAS } = require("./mainMenu");
 // no mesmo estilo das demais categorias (categoryPanel.js).
 
 const EMOJI = {
-  home: { name: "home", id: "1576686016629051475" },
+  back: { name: "return", id: "1576686097830781123" },
   open: { name: "settings2", id: "1579714999436185761" },
 };
 
@@ -42,7 +42,7 @@ function buildSistemasPanel() {
   }
 
   const nav = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId("back_main").setEmoji(EMOJI.home).setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId("back_main").setEmoji(EMOJI.back).setStyle(ButtonStyle.Secondary),
     buildSearchButton()
   );
 

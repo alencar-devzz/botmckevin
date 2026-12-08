@@ -26,7 +26,7 @@ const ROOTS = [
   // editor da mensagem da Portaria (estilo /mensagem): ícones à direita e setas, não vira lista automática
   { prefix: "port_ed", trail: [COMUNIDADE, "Portaria"], noArrows: true },
   { prefix: "port_", trail: [COMUNIDADE, "Portaria"] },
-  { prefix: "autoroles_", trail: [COMUNIDADE, "Auto-roles"] },
+  { prefix: "autoroles_", trail: [COMUNIDADE, "Autoroles"] },
   { prefix: "pcfg_", trail: [COMUNIDADE, "Posts"], home: ["Posts e Instagram"] },
   { prefix: "chcfg_", trail: [COMUNIDADE, "Calls"], home: ["Gerenciador de calls"] },
   { prefix: "clcfg_", trail: [COMUNIDADE, "cl"], home: ["Comando cl"] },

@@ -27,6 +27,7 @@ const EMOJI = {
   edit: { name: "pencil4", id: "1579704719960580226" },
   gallery: { name: "galery2", id: "1579704882741514280" },
   trash: { name: "trash", id: "1576686145683718164" },
+  back: { name: "return", id: "1576686097830781123" },
 };
 
 const DEFAULT_AVATAR = "https://cdn.discordapp.com/embed/avatars/0.png";
@@ -119,9 +120,11 @@ function buildAparenciaPanel({ prefix, name, statusText, avatarURL, hasAvatar, h
       "apar_open:status"
     )
   );
-  addBackButton(status, "back_main");
 
-  return [header, avatar, prefixo, nome, status];
+  // Botão só com a seta (fora do container) que volta direto para o menu principal (Funções / Outros)
+  const nav = new ActionRowBuilder().addComponents(iconButton("back_main", EMOJI.back));
+
+  return [header, avatar, prefixo, nome, status, nav];
 }
 
 // ---------- Avatar e Banner ----------

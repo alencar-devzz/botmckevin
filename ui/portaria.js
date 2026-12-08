@@ -337,7 +337,7 @@ function buildBotRolesPanel(guild, config) {
     .addActionRowComponents(new ActionRowBuilder().addComponents(select))
     .addSeparatorComponents(new SeparatorBuilder())
     .addTextDisplayComponents(
-      text("-# Os cargos de membros continuam em Auto-roles. O cargo do bot precisa estar acima dos escolhidos.")
+      text("-# Os cargos de membros continuam em Autoroles. O cargo do bot precisa estar acima dos escolhidos.")
     );
   addBackButton(container, "port_back");
 

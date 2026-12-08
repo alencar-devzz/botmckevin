@@ -13,7 +13,7 @@ function buildAutoRolesPanel(config) {
   const enabled = config.autoRolesEnabled !== false;
 
   const header = new ContainerBuilder().addTextDisplayComponents(
-    new TextDisplayBuilder().setContent("### Auto-roles"),
+    new TextDisplayBuilder().setContent("### Autoroles"),
     new TextDisplayBuilder().setContent(
       "-# Configure os cargos que irão ser setados automaticamente quando alguém entrar."
     ),
