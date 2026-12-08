@@ -8,10 +8,12 @@ const {
   RoleSelectMenuBuilder,
   UserSelectMenuBuilder,
   ChannelSelectMenuBuilder,
+  StringSelectMenuBuilder,
   ChannelType,
   TextInputStyle,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
+const { editorHeader, addEditorFooter, backRow } = require("./msgEditorKit");
 const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
 const { textLabel, uploadLabel, modal } = require("./modalHelpers");
 const { MODE_LABEL, MODE_SHORT, VARIABLES, TOKENS, DEFAULTS } = require("../utils/nuke/defaults");
@@ -104,53 +106,95 @@ function buildNukeHome(guild, cfg) {
 
 // ---------- Mensagem ----------
 
-function buildNukeMessagePanel(guild, cfg) {
-  const header = new ContainerBuilder().addTextDisplayComponents(
-    text("### Mensagem do nnuke"),
-    text("-# Enviada no canal novo, logo depois de recriar. Use as variáveis e os marcadores abaixo.")
+// Partes do editor da mensagem (mesmo padrão do /mensagem): seletor principal no topo, setas entre as partes
+// e a prévia logo abaixo delas. A parte aberta fica em memória (por servidor).
+const MSG_PARTS = [
+  { key: "text", label: "Texto", desc: "Conteúdo, variáveis e marcadores" },
+  { key: "media", label: "Mídia", desc: "Miniatura e imagem grande" },
+  { key: "look", label: "Aparência", desc: "Formato, cor e horário" },
+];
+const openParts = new Map();
+const getNukePart = (guildId) => openParts.get(guildId) ?? "text";
+function setNukePart(guildId, part) {
+  const key = MSG_PARTS.some((p) => p.key === part) ? part : "text";
+  openParts.set(guildId, key);
+  return key;
+}
+
+function buildNukeMessagePanel(guild, cfg, part = "text") {
+  const current = MSG_PARTS.some((p) => p.key === part) ? part : "text";
+  const at = MSG_PARTS.findIndex((p) => p.key === current);
+
+  const header = editorHeader(
+    "Mensagem do nnuke",
+    new StringSelectMenuBuilder()
+      .setCustomId("nukecfg_part")
+      .setPlaceholder("Escolha a parte da mensagem para editar")
+      .addOptions(MSG_PARTS.map((p) => ({ label: p.label, description: p.desc, value: p.key, default: p.key === current }))),
+    { intro: "-# Enviada no canal novo, logo depois de recriar. Use as variáveis e os marcadores." }
   );
 
-  const lines = [`**Formato:** ${MODE_LABEL[cfg.mode]}`];
-  if (cfg.mode === "container") {
-    lines.push(`**Texto:** ${cfg.containerText.trim() ? code(clip(cfg.containerText, 140)) : "`(vazio: usa o padrão)`"}`);
-  } else if (cfg.mode === "text") {
-    lines.push(`**Texto:** ${cfg.text.trim() ? code(clip(cfg.text, 140)) : "`(vazio: usa o padrão)`"}`);
-  } else {
-    lines.push(
-      `**Título:** ${cfg.embedTitle.trim() ? code(clip(cfg.embedTitle, 80)) : "`(vazio)`"}`,
-      `**Descrição:** ${cfg.embedDescription.trim() ? code(clip(cfg.embedDescription, 120)) : "`(vazia)`"}`,
-      `**Rodapé:** ${cfg.embedFooter.trim() ? code(clip(cfg.embedFooter, 80)) : "`(vazio)`"} · **Horário no rodapé:** ${yesNo(cfg.embedTimestamp)}`
+  const body = new ContainerBuilder();
+
+  if (current === "text") {
+    const lines = [`**Formato:** ${MODE_LABEL[cfg.mode]}`];
+    if (cfg.mode === "container") {
+      lines.push(`**Texto:** ${cfg.containerText.trim() ? code(clip(cfg.containerText, 140)) : "`(vazio: usa o padrão)`"}`);
+    } else if (cfg.mode === "text") {
+      lines.push(`**Texto:** ${cfg.text.trim() ? code(clip(cfg.text, 140)) : "`(vazio: usa o padrão)`"}`);
+    } else {
+      lines.push(
+        `**Título:** ${cfg.embedTitle.trim() ? code(clip(cfg.embedTitle, 80)) : "`(vazio)`"}`,
+        `**Descrição:** ${cfg.embedDescription.trim() ? code(clip(cfg.embedDescription, 120)) : "`(vazia)`"}`,
+        `**Rodapé:** ${cfg.embedFooter.trim() ? code(clip(cfg.embedFooter, 80)) : "`(vazio)`"}`
+      );
+    }
+    body
+      .addTextDisplayComponents(text("### Texto atual"), text(lines.join("\n")))
+      .addActionRowComponents(
+        new ActionRowBuilder().addComponents(
+          btn("nukecfg_text", "Editar texto", ButtonStyle.Primary),
+          btn("nukecfg_vars", "Variáveis e marcadores"),
+          btn("nukecfg_resetmsg", "Restaurar mensagem", ButtonStyle.Danger)
+        )
+      );
+  }
+
+  if (current === "media") {
+    body.addTextDisplayComponents(
+      text(
+        [
+          "### Miniatura e imagem",
+          cfg.mode === "text"
+            ? "-# O formato Texto não usa imagens. Troque o formato na parte Aparência."
+            : `**Miniatura:** ${thumbLabel(cfg.thumbnail)}${isUrl(cfg.thumbnail) ? ` ${code(clip(cfg.thumbnail, 60))}` : ""}\n**Imagem grande:** ${isUrl(cfg.image) ? code(clip(cfg.image, 60)) : "`nenhuma`"}`,
+        ].join("\n")
+      )
     );
-  }
-  if (cfg.mode !== "text") {
-    lines.push(
-      `**Cor:** ${cfg.color && parseColor(cfg.color) !== null ? code(cfg.color) : cfg.mode === "embed" ? "`padrão (azul)`" : "`nenhuma`"}`,
-      `**Miniatura:** ${thumbLabel(cfg.thumbnail)}${isUrl(cfg.thumbnail) ? ` ${code(clip(cfg.thumbnail, 60))}` : ""}`,
-      `**Imagem grande:** ${isUrl(cfg.image) ? code(clip(cfg.image, 60)) : "`nenhuma`"}`
-    );
+    if (cfg.mode !== "text") body.addActionRowComponents(new ActionRowBuilder().addComponents(btn("nukecfg_media", "Miniatura e imagem", ButtonStyle.Primary)));
   }
 
-  const status = new ContainerBuilder().addTextDisplayComponents(text("**Situação atual**"), text(lines.join("\n")));
-
-  const row1 = [
-    btn("nukecfg_mode", `Formato: ${MODE_SHORT[cfg.mode]}`),
-    btn("nukecfg_text", "Editar texto", ButtonStyle.Primary),
-  ];
-  if (cfg.mode !== "text") {
-    row1.push(btn("nukecfg_color", "Cor"), btn("nukecfg_media", "Miniatura e imagem"));
+  if (current === "look") {
+    const lines = [`**Formato:** ${MODE_LABEL[cfg.mode]}`];
+    if (cfg.mode !== "text") {
+      lines.push(`**Cor:** ${cfg.color && parseColor(cfg.color) !== null ? code(cfg.color) : cfg.mode === "embed" ? "`padrão (azul)`" : "`nenhuma`"}`);
+    }
+    if (cfg.mode === "embed") lines.push(`**Horário no rodapé:** ${yesNo(cfg.embedTimestamp)}`);
+    lines.push("-# O formato Container usa Components V2, com cor lateral, miniatura e separadores.");
+    const buttons = [btn("nukecfg_mode", `Formato: ${MODE_SHORT[cfg.mode]}`, ButtonStyle.Primary)];
+    if (cfg.mode !== "text") buttons.push(btn("nukecfg_color", "Cor"));
+    if (cfg.mode === "embed") buttons.push(btn("nukecfg_stamp", `Horário: ${yesNo(cfg.embedTimestamp)}`));
+    body.addTextDisplayComponents(text("### Aparência"), text(lines.join("\n"))).addActionRowComponents(new ActionRowBuilder().addComponents(...buttons));
   }
 
-  const row2 = [btn("nukecfg_preview", "Pré-visualizar", ButtonStyle.Success), btn("nukecfg_vars", "Variáveis e marcadores")];
-  if (cfg.mode === "embed") row2.push(btn("nukecfg_stamp", `Horário: ${yesNo(cfg.embedTimestamp)}`));
-  row2.push(btn("nukecfg_resetmsg", "Restaurar mensagem", ButtonStyle.Danger));
+  addEditorFooter(body, {
+    left: { id: `nukecfg_go:${(MSG_PARTS[at - 1] ?? MSG_PARTS[at]).key}`, disabled: at <= 0 },
+    right: { id: `nukecfg_go:${(MSG_PARTS[at + 1] ?? MSG_PARTS[at]).key}`, disabled: at >= MSG_PARTS.length - 1 },
+    preview: { id: "nukecfg_preview" },
+    info: `Parte ${at + 1} de ${MSG_PARTS.length}  ·  ${MSG_PARTS[at].label}`,
+  });
 
-  const controls = new ContainerBuilder()
-    .addTextDisplayComponents(text("**Personalizar**"), text("-# O formato Container usa Components V2, com cor lateral, miniatura e separadores."))
-    .addActionRowComponents(new ActionRowBuilder().addComponents(...row1))
-    .addActionRowComponents(new ActionRowBuilder().addComponents(...row2));
-  addBackButton(controls, "nukecfg_home");
-
-  return [header, status, controls];
+  return [header, body, backRow("nukecfg_home")];
 }
 
 // ---------- Variáveis e marcadores (resposta só para quem pediu) ----------
@@ -376,6 +420,8 @@ module.exports = {
   NEXT_ACCESS,
   buildNukeHome,
   buildNukeMessagePanel,
+  getNukePart,
+  setNukePart,
   buildNukeVariables,
   buildNukeRoles,
   buildNukeChannels,

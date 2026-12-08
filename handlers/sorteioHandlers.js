@@ -555,6 +555,20 @@ async function handleSorteioSelect(interaction) {
     case "edb":
       return show(interaction, ui.editorView(doc, Number(values[0]) || 0));
 
+    // seletor principal do editor da mensagem: abre a parte escolhida do bloco
+    case "eds": {
+      const open = { text: ui.conteudoView, media: ui.midiaView, look: ui.aparenciaView, btns: ui.interacoesView }[values[0]];
+      if (!open) return;
+      return show(interaction, open(doc, blockNo));
+    }
+
+    // seletor principal da mensagem do ganhador
+    case "wns":
+      if (values[0] === "text") return show(interaction, ui.winnerTextoView(doc));
+      if (values[0] === "look") return show(interaction, ui.winnerAparenciaView(doc));
+      if (values[0] === "send") return show(interaction, ui.winnerEnvioView(guild, doc));
+      return;
+
     case "apf":
       if (!(values[0] in D.LAYOUTS)) return;
       return show(interaction, ui.aparenciaView(await save(interaction, id, { layout: values[0] }), blockNo));

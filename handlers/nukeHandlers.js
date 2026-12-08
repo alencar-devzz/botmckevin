@@ -8,6 +8,8 @@ const {
   NEXT_ACCESS,
   buildNukeHome,
   buildNukeMessagePanel,
+  getNukePart,
+  setNukePart,
   buildNukeVariables,
   buildNukeRoles,
   buildNukeChannels,
@@ -41,7 +43,7 @@ const deny = (interaction, content) => {
 };
 
 const homePanel = async (guild) => buildNukeHome(guild, await getNukeConfig(guild.id));
-const messagePanel = async (guild) => buildNukeMessagePanel(guild, await getNukeConfig(guild.id));
+const messagePanel = async (guild) => buildNukeMessagePanel(guild, await getNukeConfig(guild.id), getNukePart(guild.id));
 
 async function openNukePanel(interaction) {
   if (!(await guard(interaction))) return;
@@ -77,10 +79,14 @@ async function handleNukeConfigButton(interaction) {
       return interaction.update({ components: await homePanel(guild) });
 
     case "nukecfg_page": {
-      if (arg === "msg") return interaction.update({ components: buildNukeMessagePanel(guild, cfg) });
+      if (arg === "msg") return interaction.update({ components: buildNukeMessagePanel(guild, cfg, setNukePart(guild.id, "text")) });
       if (arg === "roles") return interaction.update({ components: buildNukeRoles(guild, cfg) });
       return interaction.update({ components: buildNukeChannels(guild, cfg) });
     }
+
+    // setas do editor da mensagem: nukecfg_go:<parte>
+    case "nukecfg_go":
+      return interaction.update({ components: buildNukeMessagePanel(guild, cfg, setNukePart(guild.id, arg)) });
 
     case "nukecfg_edit":
       return interaction.showModal(buildValuesModal(cfg));
@@ -135,6 +141,12 @@ async function handleNukeConfigButton(interaction) {
 async function handleNukeConfigSelect(interaction) {
   if (!(await guard(interaction))) return;
   const { guild, customId, values } = interaction;
+
+  // Seletor principal do editor da mensagem
+  if (customId === "nukecfg_part") {
+    const part = setNukePart(guild.id, values[0]);
+    return interaction.update({ components: buildNukeMessagePanel(guild, await getNukeConfig(guild.id), part) });
+  }
 
   // Listas (podem ficar vazias)
   const fields = {

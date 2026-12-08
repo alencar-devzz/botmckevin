@@ -177,6 +177,8 @@ async function handleEditorButton(interaction, rest) {
     case "media":
     case "look":
       return screen(act, config);
+    case "back": // Voltar do editor: volta ao resumo
+      return screen("home", config);
 
     // texto
     case "txt":

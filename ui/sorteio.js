@@ -15,6 +15,7 @@ const {
 const D = require("../utils/sorteio/defaults");
 const { describeRules, formatSpan, unix } = require("../utils/sorteio/render");
 const { COLORS, colorLabel } = require("../utils/msgBuilder/store");
+const { editorHeader: kitHeader, addEditorFooter } = require("./msgEditorKit");
 
 // Painéis do /sorteio. Components V2, sem modais: textos e imagens entram pelo chat (utils/sorteio/input.js).
 // IDs dos componentes: "sr:<ação>:<sorteio>[:<bloco>...]"
@@ -83,6 +84,67 @@ function pick(id, placeholder, options, { max = 1, min = 1, disabled = false } =
 }
 
 const backRow = (id, label = "Voltar") => row(btn(id, label, ButtonStyle.Secondary, false, EMOJI.back));
+
+// ---------- navegação dos editores de mensagem (mesmo padrão do /mensagem) ----------
+// Seletor principal no topo, setas entre as partes e a prévia logo abaixo delas.
+
+const BLOCK_PARTS = [
+  { key: "text", act: "ct", label: "Texto", desc: "Conteúdo e variáveis do bloco" },
+  { key: "media", act: "md", label: "Imagens", desc: "Imagem principal e miniatura" },
+  { key: "look", act: "ap", label: "Aparência", desc: "Formato, cor e espaçamento" },
+  { key: "btns", act: "it", label: "Botões", desc: "Botão de entrada e de participantes" },
+];
+
+const WIN_PARTS = [
+  { key: "text", act: "wnt", label: "Textos", desc: "Vencedores, novo sorteio e sem vencedores" },
+  { key: "look", act: "wna", label: "Aparência e imagens", desc: "Cor, formato, imagem e miniatura" },
+  { key: "send", act: "wne", label: "Envio e botão", desc: "Canal, menções, resposta e botão do link" },
+];
+
+const partSelect = (customId, parts, current) =>
+  new StringSelectMenuBuilder()
+    .setCustomId(customId)
+    .setPlaceholder("Escolha a parte para editar")
+    .addOptions(parts.map((p) => ({ label: p.label, description: p.desc, value: p.key, default: p.key === current })));
+
+// Tela de uma parte do bloco: cabeçalho com o seletor, o conteúdo, o rodapé (setas + prévia) no último container
+// e, solta embaixo, a linha de navegação entre blocos.
+function blockPartView(doc, i, current, containers) {
+  const id = String(doc._id);
+  const at = BLOCK_PARTS.findIndex((p) => p.key === current);
+  const part = BLOCK_PARTS[at];
+  const head = kitHeader(`${part.label} do bloco ${i + 1}`, partSelect(`sr:eds:${id}:${i}`, BLOCK_PARTS, current));
+  addEditorFooter(containers[containers.length - 1], {
+    left: { id: `sr:${(BLOCK_PARTS[at - 1] ?? part).act}:${id}:${i}`, disabled: at <= 0 },
+    right: { id: `sr:${(BLOCK_PARTS[at + 1] ?? part).act}:${id}:${i}`, disabled: at >= BLOCK_PARTS.length - 1 },
+    preview: { id: `sr:prev:${id}` },
+    info: `Bloco ${i + 1} de ${doc.blocks.length}  ·  ${part.label}`,
+  });
+  return [
+    head,
+    ...containers,
+    row(
+      btn(`sr:ed:${id}:${i}`, "Blocos"),
+      btn(`sr:${part.act}:${id}:${i - 1}`, "Bloco anterior", ButtonStyle.Secondary, i === 0),
+      btn(`sr:${part.act}:${id}:${i + 1}`, "Próximo bloco", ButtonStyle.Secondary, i >= doc.blocks.length - 1)
+    ),
+  ];
+}
+
+// Tela de uma parte da mensagem do ganhador (mesmo padrão)
+function winnerPartView(doc, current, title, intro, containers) {
+  const id = String(doc._id);
+  const at = WIN_PARTS.findIndex((p) => p.key === current);
+  const part = WIN_PARTS[at];
+  const head = kitHeader(title, partSelect(`sr:wns:${id}`, WIN_PARTS, current), { intro });
+  addEditorFooter(containers[containers.length - 1], {
+    left: { id: `sr:${(WIN_PARTS[at - 1] ?? part).act}:${id}`, disabled: at <= 0 },
+    right: { id: `sr:${(WIN_PARTS[at + 1] ?? part).act}:${id}`, disabled: at >= WIN_PARTS.length - 1 },
+    preview: { id: `sr:wnp:${id}:n` },
+    info: `Parte ${at + 1} de ${WIN_PARTS.length}  ·  ${part.label}`,
+  });
+  return [head, ...containers, backRow(`sr:wn:${id}`)];
+}
 
 // ---------- avisos ----------
 
@@ -254,33 +316,31 @@ function winnerHubView(guild, doc) {
   const id = String(doc._id);
   const w = doc.win ?? {};
   const where = w.channelId ? `<#${w.channelId}>` : doc.channelId ? `<#${doc.channelId}> (o do sorteio)` : "o do sorteio";
-  const head = box().addTextDisplayComponents(
-    text("## Mensagem do ganhador"),
-    text(
-      [
-        "-# O bot envia isto no canal quando o sorteio termina.",
-        `**Canal**  ${where}`,
-        `**Formato**  ${winLayoutLabel(w)}  ·  **Cor**  ${winColorLabel(w)}`,
-        `**Imagem**  ${w.image ? "sim" : "não"}  ·  **Miniatura**  ${w.thumb ? "sim" : "não"}`,
-        `**Menciona os vencedores**  ${w.mention === false ? "não" : "sim"}  ·  **Responde ao sorteio**  ${w.reply ? "sim" : "não"}  ·  **Botão**  ${w.button?.visible === false ? "escondido" : "visível"}`,
-      ].join("\n")
-    )
-  );
+  const head = kitHeader("Mensagem do ganhador", partSelect(`sr:wns:${id}`, WIN_PARTS, null), {
+    intro: [
+      "-# O bot envia isto no canal quando o sorteio termina.",
+      `**Canal**  ${where}`,
+      `**Formato**  ${winLayoutLabel(w)}  ·  **Cor**  ${winColorLabel(w)}`,
+      `**Imagem**  ${w.image ? "sim" : "não"}  ·  **Miniatura**  ${w.thumb ? "sim" : "não"}`,
+      `**Menciona os vencedores**  ${w.mention === false ? "não" : "sim"}  ·  **Responde ao sorteio**  ${w.reply ? "sim" : "não"}  ·  **Botão**  ${w.button?.visible === false ? "escondido" : "visível"}`,
+    ].join("\n"),
+  });
 
   const edit = box()
-    .addTextDisplayComponents(text("### O que editar"))
+    .addTextDisplayComponents(text("### O que editar\n-# Escolha pelo seletor ou toque no ícone da linha que quer abrir."))
     .addSectionComponents(
-      section(btn(`sr:wnt:${id}`, "Editar", ButtonStyle.Secondary, false, EMOJI.pencil), "**Textos**\n-# Vencedores, novo sorteio e sem vencedores."),
-      section(btn(`sr:wna:${id}`, "Editar", ButtonStyle.Secondary, false, EMOJI.pencil2), "**Aparência e imagens**\n-# Cor, formato, imagem e miniatura."),
-      section(btn(`sr:wne:${id}`, "Editar", ButtonStyle.Secondary, false, EMOJI.interaction), "**Envio e botão**\n-# Canal, menções, resposta e botão do link.")
-    );
+      section(iconBtn(`sr:wnt:${id}`, EMOJI.pencil), "**Textos**\n-# Vencedores, novo sorteio e sem vencedores."),
+      section(iconBtn(`sr:wna:${id}`, EMOJI.pencil2), "**Aparência e imagens**\n-# Cor, formato, imagem e miniatura."),
+      section(iconBtn(`sr:wne:${id}`, EMOJI.interaction), "**Envio e botão**\n-# Canal, menções, resposta e botão do link.")
+    )
+    .addSeparatorComponents(line())
+    .addSectionComponents(section(iconBtn(`sr:wnp:${id}:n`, EMOJI.lupa), "**Revisar a mensagem**\n-# Veja o resultado completo antes de publicar."));
 
   return [
     head,
     edit,
     row(
       btn(`sr:home:${id}`, "Voltar ao sorteio", ButtonStyle.Secondary, false, EMOJI.back),
-      btn(`sr:wnp:${id}:n`, "Prévia", ButtonStyle.Secondary, false, EMOJI.lupa),
       btn(`sr:wnx:${id}`, "Restaurar padrão", ButtonStyle.Secondary, false, EMOJI.reload)
     ),
   ];
@@ -289,28 +349,16 @@ function winnerHubView(guild, doc) {
 function winnerTextoView(doc) {
   const id = String(doc._id);
   const w = doc.win ?? {};
-  const head = box().addTextDisplayComponents(
-    text("## Textos do ganhador"),
-    text("-# Markdown vale. [separador] e [separador_largo] sozinhos numa linha viram divisórias.")
-  );
   const main = box().addSectionComponents(
     section(btn(`sr:wnte:${id}:t`, "Editar", ButtonStyle.Secondary, false, EMOJI.pencil), `**Resultado do sorteio**\n-# ${w.text ? preview1(w.text) : "Modelo padrão"}`),
     section(btn(`sr:wnte:${id}:r`, "Editar", ButtonStyle.Secondary, false, EMOJI.pencil), `**Novo sorteio de vencedores**\n-# ${w.textReroll ? preview1(w.textReroll) : "Modelo padrão"}`),
     section(btn(`sr:wnte:${id}:e`, "Editar", ButtonStyle.Secondary, false, EMOJI.pencil), `**Sem vencedores**\n-# ${w.textEmpty ? preview1(w.textEmpty) : "Modelo padrão"}`),
     section(btn(`sr:wntr:${id}`, "Restaurar", ButtonStyle.Secondary, !(w.text || w.textReroll || w.textEmpty), EMOJI.reload), "**Modelos padrão**\n-# Volta os três textos ao original.")
   );
+  // Prévias dos outros dois textos (a do resultado fica no rodapé, abaixo das setas)
+  main.addActionRowComponents(row(btn(`sr:wnp:${id}:r`, "Prévia: novo sorteio"), btn(`sr:wnp:${id}:e`, "Prévia: sem vencedores")));
   const vars = box().addTextDisplayComponents(text(`### Variáveis\n${D.WIN_VARIABLES.map(([k, d]) => `\`${k}\`  ${d}`).join("\n")}`));
-  return [
-    head,
-    main,
-    vars,
-    row(
-      btn(`sr:wn:${id}`, "Voltar", ButtonStyle.Secondary, false, EMOJI.back),
-      btn(`sr:wnp:${id}:n`, "Prévia", ButtonStyle.Secondary, false, EMOJI.lupa),
-      btn(`sr:wnp:${id}:r`, "Prévia: novo sorteio", ButtonStyle.Secondary, false, EMOJI.lupa),
-      btn(`sr:wnp:${id}:e`, "Prévia: sem vencedores", ButtonStyle.Secondary, false, EMOJI.lupa)
-    ),
-  ];
+  return winnerPartView(doc, "text", "Textos do ganhador", "-# Markdown vale. [separador] e [separador_largo] sozinhos numa linha viram divisórias.", [main, vars]);
 }
 
 function winnerAparenciaView(doc) {
@@ -321,10 +369,7 @@ function winnerAparenciaView(doc) {
     { label: "Sem cor", value: "none", default: w.color === "none" },
   ];
   for (const [key, c] of Object.entries(COLORS)) colors.push({ label: c.label, value: key, default: w.color === key });
-  const head = box().addTextDisplayComponents(
-    text("## Aparência do ganhador"),
-    text(`**Formato**  ${winLayoutLabel(w)}  ·  **Cor**  ${winColorLabel(w)}\n**Imagem**  ${w.image ? "sim" : "não"}  ·  **Miniatura**  ${w.thumb ? "sim" : "não"}`)
-  );
+  const intro = `**Formato**  ${winLayoutLabel(w)}  ·  **Cor**  ${winColorLabel(w)}\n**Imagem**  ${w.image ? "sim" : "não"}  ·  **Miniatura**  ${w.thumb ? "sim" : "não"}`;
   const main = box();
   main.addActionRowComponents(
     pick(
@@ -341,11 +386,7 @@ function winnerAparenciaView(doc) {
     section(btn(`sr:wnat:${id}`, "Enviar", ButtonStyle.Primary, false, EMOJI.more), "**Miniatura**\n-# Fica ao lado do texto."),
     section(btn(`sr:wnax:${id}:t`, "Remover", ButtonStyle.Secondary, !w.thumb, EMOJI.trash), "**Tirar miniatura**\n-# Remove a miniatura.")
   );
-  return [
-    head,
-    main,
-    row(btn(`sr:wn:${id}`, "Voltar", ButtonStyle.Secondary, false, EMOJI.back), btn(`sr:wnp:${id}:n`, "Prévia", ButtonStyle.Secondary, false, EMOJI.lupa)),
-  ];
+  return winnerPartView(doc, "look", "Aparência do ganhador", intro, [main]);
 }
 
 function winnerEnvioView(guild, doc) {
@@ -353,10 +394,7 @@ function winnerEnvioView(guild, doc) {
   const w = doc.win ?? {};
   const mention = w.mention !== false;
   const visible = w.button?.visible !== false;
-  const head = box().addTextDisplayComponents(
-    text("## Envio do ganhador"),
-    text(`**Canal**  ${w.channelId ? `<#${w.channelId}>` : doc.channelId ? `<#${doc.channelId}> (o do sorteio)` : "o do sorteio"}\n-# Se o canal escolhido não estiver disponível, o anúncio vai para o canal do sorteio.`)
-  );
+  const intro = `**Canal**  ${w.channelId ? `<#${w.channelId}>` : doc.channelId ? `<#${doc.channelId}> (o do sorteio)` : "o do sorteio"}\n-# Se o canal escolhido não estiver disponível, o anúncio vai para o canal do sorteio.`;
 
   const channel = new ChannelSelectMenuBuilder()
     .setCustomId(`sr:wnch:${id}`)
@@ -383,11 +421,7 @@ function winnerEnvioView(guild, doc) {
     ),
     section(btn(`sr:wneb:${id}`, "Editar", ButtonStyle.Secondary, false, EMOJI.pencil), "**Texto do botão**\n-# Texto e emoji do botão do link.")
   );
-  return [
-    head,
-    main,
-    row(btn(`sr:wn:${id}`, "Voltar", ButtonStyle.Secondary, false, EMOJI.back), btn(`sr:wnp:${id}:n`, "Prévia", ButtonStyle.Secondary, false, EMOJI.lupa)),
-  ];
+  return winnerPartView(doc, "send", "Envio do ganhador", intro, [main]);
 }
 
 // ---------- prêmio, vencedores e prazo ----------
@@ -570,12 +604,9 @@ function editorView(doc, b) {
   const i = blockIndex(doc, b);
   const block = doc.blocks[i];
 
-  const head = box().addTextDisplayComponents(
-    text(`## ${EMOJI.hashtag} Editor da mensagem`),
-    text(
-      `-# Bloco ${i + 1} de ${doc.blocks.length} · formato ${D.LAYOUTS[doc.layout]?.label.toLowerCase()} · cor ${colorLabel(block.color)} · imagem ${block.image ? "sim" : "não"}`
-    )
-  );
+  const head = kitHeader("Editor da mensagem", partSelect(`sr:eds:${id}:${i}`, BLOCK_PARTS, null), {
+    intro: `-# Bloco ${i + 1} de ${doc.blocks.length} · formato ${D.LAYOUTS[doc.layout]?.label.toLowerCase()} · cor ${colorLabel(block.color)} · imagem ${block.image ? "sim" : "não"}\n-# Escolha pelo seletor ou toque no ícone da linha que quer abrir.`,
+  });
 
   const blocks = box()
     .addTextDisplayComponents(text(`### Blocos\n-# Até ${D.LIMITS.blocks}. Cada bloco é uma caixa com texto, imagem e cor própria.`))
@@ -603,35 +634,29 @@ function editorView(doc, b) {
     section(iconBtn(`sr:ap:${id}:${i}`, EMOJI.pencil2), "**Aparência**\n-# Formato, cor e espaçamento."),
     section(iconBtn(`sr:it:${id}:${i}`, EMOJI.interaction), "**Botões**\n-# Botão de entrada e de participantes.")
   );
+  parts.addSeparatorComponents(line());
+  parts.addSectionComponents(section(iconBtn(`sr:prev:${id}`, EMOJI.lupa), "**Revisar a mensagem**\n-# Veja como todos os blocos, imagens e botões vão ficar."));
 
-  return [
-    head,
-    blocks,
-    parts,
-    row(btn(`sr:home:${id}`, "Voltar ao sorteio", ButtonStyle.Secondary, false, EMOJI.back), btn(`sr:prev:${id}`, "Prévia", ButtonStyle.Secondary, false, EMOJI.lupa)),
-  ];
+  return [head, blocks, parts, row(btn(`sr:home:${id}`, "Voltar ao sorteio", ButtonStyle.Secondary, false, EMOJI.back))];
 }
 
 function conteudoView(doc, b) {
   const id = String(doc._id);
   const i = blockIndex(doc, b);
   const current = String(doc.blocks[i].text || "").replace(/```/g, "'''");
-  return [
-    box()
-      .addTextDisplayComponents(
-        text(`### ${EMOJI.pencil} Texto do bloco ${i + 1}`),
-        text("Aceita Markdown do Discord. As variáveis abaixo são trocadas na hora de publicar:"),
-        text(D.VARIABLES.map(([v, d]) => `\`${v}\`  ${d}`).join("\n")),
-        text("-# `[separador]` desenha uma linha fina e `[separador_largo]` deixa um espaço maior."),
-        text(`**Texto atual**\n\`\`\`\n${clip(current || "(vazio)", 900)}\n\`\`\``)
-      )
-      .addSectionComponents(
-        section(btn(`sr:cte:${id}:${i}`, "Editar", ButtonStyle.Primary, false, EMOJI.pencil), "**Escrever texto**\n-# Envie o novo texto no chat."),
-        section(btn(`sr:ctr:${id}:${i}`, "Restaurar", ButtonStyle.Secondary, false, EMOJI.reload), "**Modelo padrão**\n-# Volta ao texto original do bloco.")
-      )
-      .addActionRowComponents(row(btn(`sr:prev:${id}`, "Prévia", ButtonStyle.Secondary, false, EMOJI.lupa))),
-    backRow(`sr:ed:${id}:${i}`, "Voltar ao editor"),
-  ];
+  const main = box()
+    .addTextDisplayComponents(
+      text(`### ${EMOJI.pencil} Texto do bloco ${i + 1}`),
+      text("Aceita Markdown do Discord. As variáveis abaixo são trocadas na hora de publicar:"),
+      text(D.VARIABLES.map(([v, d]) => `\`${v}\`  ${d}`).join("\n")),
+      text("-# `[separador]` desenha uma linha fina e `[separador_largo]` deixa um espaço maior."),
+      text(`**Texto atual**\n\`\`\`\n${clip(current || "(vazio)", 900)}\n\`\`\``)
+    )
+    .addSectionComponents(
+      section(btn(`sr:cte:${id}:${i}`, "Editar", ButtonStyle.Primary, false, EMOJI.pencil), "**Escrever texto**\n-# Envie o novo texto no chat."),
+      section(btn(`sr:ctr:${id}:${i}`, "Restaurar", ButtonStyle.Secondary, false, EMOJI.reload), "**Modelo padrão**\n-# Volta ao texto original do bloco.")
+    );
+  return blockPartView(doc, i, "text", [main]);
 }
 
 function midiaView(doc, b) {
@@ -650,7 +675,7 @@ function midiaView(doc, b) {
     section(btn(`sr:mdt:${id}:${i}`, "Enviar", ButtonStyle.Primary, false, EMOJI.more), "**Miniatura**\n-# Fica ao lado do texto."),
     section(btn(`sr:mdx:${id}:${i}:t`, "Remover", ButtonStyle.Secondary, !block.thumb, EMOJI.trash), "**Tirar miniatura**\n-# Remove a miniatura.")
   );
-  return [main, backRow(`sr:ed:${id}:${i}`, "Voltar ao editor")];
+  return blockPartView(doc, i, "media", [main]);
 }
 
 function aparenciaView(doc, b) {
@@ -684,7 +709,7 @@ function aparenciaView(doc, b) {
       "**Espaço grande antes da imagem**\n-# Deixa um respiro maior acima da imagem."
     )
   );
-  return [main, backRow(`sr:ed:${id}:${i}`, "Voltar ao editor")];
+  return blockPartView(doc, i, "look", [main]);
 }
 
 function interacoesView(doc, b) {
@@ -698,7 +723,7 @@ function interacoesView(doc, b) {
     section(iconBtn(`sr:bt:${id}:${i}:main`, EMOJI.pencil, ButtonStyle.Primary), "**Botão de entrada**\n-# Texto, emoji, cor e posição."),
     section(iconBtn(`sr:bt:${id}:${i}:part`, EMOJI.pencil), "**Botão de participantes**\n-# Mostra a lista de quem entrou.")
   );
-  return [main, backRow(`sr:ed:${id}:${i}`, "Voltar ao editor")];
+  return blockPartView(doc, i, "btns", [main]);
 }
 
 function botaoView(doc, b, which) {

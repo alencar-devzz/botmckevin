@@ -15,6 +15,7 @@ const { getBlock } = require("../utils/eventoMoedas/store");
 const { LAYOUTS, COLORS, colorLabel, isStored } = require("../utils/msgBuilder/store");
 const { textLength } = require("../utils/msgBuilder/render");
 const { addBackButton } = require("./backButton");
+const { editorHeader: kitHeader, addEditorFooter, backRow } = require("./msgEditorKit");
 const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
 const { formatDuration } = require("../utils/eventoMoedas/time");
 
@@ -309,26 +310,30 @@ const PARTS = {
 const varLine = (T) => T.variables.map(([v, d]) => `\`${v}\`  ${d}`);
 const colorText = (T, b) => (!b.color && T.defaultColor ? `padrão (${colorLabel(T.defaultColor).toLowerCase()})` : colorLabel(b.color));
 
-// Cabeçalho do editor: título, frase curta e seletor da parte (como no n!msg)
+// Cabeçalho do editor (igual ao /mensagem): título, frase curta e o seletor principal da parte
 function editorHeader(T, target, current) {
-  const header = box().addTextDisplayComponents(text(`### ${T.title}`), text(`-# ${T.intro}`));
-  header.addSeparatorComponents(divider());
-  header.addActionRowComponents(
-    row(
-      new StringSelectMenuBuilder()
-        .setCustomId(`em:ed:${target}:part_pick`)
-        .setPlaceholder("Escolha o que editar")
-        .addOptions(Object.entries(PARTS).map(([value, [label, description]]) => ({ label, description, value, default: value === current })))
-    )
+  return kitHeader(
+    T.title,
+    new StringSelectMenuBuilder()
+      .setCustomId(`em:ed:${target}:part_pick`)
+      .setPlaceholder("Escolha o que editar")
+      .addOptions(Object.entries(PARTS).map(([value, [label, description]]) => ({ label, description, value, default: value === current }))),
+    { intro: `-# ${T.intro}` }
   );
-  return header;
 }
 
-// Última caixa de cada tela: prévia e Voltar
-function editorFooter(target, back) {
-  const footer = box().addActionRowComponents(row(btn(`em:ed:${target}:prev`, "Ver prévia")));
-  addBackButton(footer, back);
-  return footer;
+// Fim de cada tela (igual ao /mensagem): setas e prévia dentro do último container e Voltar solto embaixo.
+// As setas usam os mesmos botões de navegação que já existiam (em:ed:<alvo>:<parte>).
+const PART_ORDER = Object.keys(PARTS);
+function editorFinish(containers, target, current, back) {
+  const at = PART_ORDER.indexOf(current);
+  addEditorFooter(containers[containers.length - 1], {
+    left: { id: `em:ed:${target}:${PART_ORDER[at - 1] ?? current}`, disabled: at <= 0 },
+    right: { id: `em:ed:${target}:${PART_ORDER[at + 1] ?? current}`, disabled: at >= PART_ORDER.length - 1 },
+    preview: { id: `em:ed:${target}:prev` },
+    info: `${PARTS[current][0]}  ·  Parte ${at + 1} de ${PART_ORDER.length}`,
+  });
+  return [...containers, backRow(back)];
 }
 
 function editorHome(config, target) {
@@ -355,14 +360,12 @@ function editorHome(config, target) {
 
   const acoes = box().addActionRowComponents(
     row(
-      btn(`em:ed:${target}:prev`, "Ver prévia", ButtonStyle.Primary),
       btn(`em:ed:${target}:mode`, b.mode === "embed" ? "Mudar para Componentes V2" : "Mudar para Embed"),
       btn(`em:ed:${target}:reset`, "Restaurar padrão", ButtonStyle.Danger)
     )
   );
-  addBackButton(acoes, "em:home");
 
-  return [editorHeader(T, target, "home"), resumo, acoes];
+  return editorFinish([editorHeader(T, target, "home"), resumo, acoes], target, "home", "em:home");
 }
 
 function editorText(config, target) {
@@ -408,7 +411,7 @@ function editorText(config, target) {
     )
   );
 
-  return [editorHeader(T, target, "text"), atual, marcadores, editorFooter(target, `em:ed:${target}:home`)];
+  return editorFinish([editorHeader(T, target, "text"), atual, marcadores], target, "text", `em:ed:${target}:back`);
 }
 
 function editorMedia(config, target) {
@@ -437,7 +440,7 @@ function editorMedia(config, target) {
       row(btn(`em:ed:${target}:thumb`, b.thumb ? "Trocar miniatura" : "Definir miniatura", ButtonStyle.Primary), btn(`em:ed:${target}:thumbx`, "Remover miniatura", ButtonStyle.Danger, !b.thumb))
     );
 
-  return [editorHeader(T, target, "media"), principal, miniatura, editorFooter(target, `em:ed:${target}:home`)];
+  return editorFinish([editorHeader(T, target, "media"), principal, miniatura], target, "media", `em:ed:${target}:back`);
 }
 
 function editorLook(config, target) {
@@ -500,8 +503,8 @@ function editorLook(config, target) {
       row(b.wide ? btn(`em:ed:${target}:wide`, "Desligar espaçamento", ButtonStyle.Danger) : btn(`em:ed:${target}:wide`, "Ligar espaçamento", ButtonStyle.Success))
     );
 
-  if (isEmbed) return [editorHeader(T, target, "look"), tipo, cor, editorFooter(target, `em:ed:${target}:home`)];
-  return [editorHeader(T, target, "look"), tipo, formato, cor, espaco, editorFooter(target, `em:ed:${target}:home`)];
+  if (isEmbed) return editorFinish([editorHeader(T, target, "look"), tipo, cor], target, "look", `em:ed:${target}:back`);
+  return editorFinish([editorHeader(T, target, "look"), tipo, formato, cor, espaco], target, "look", `em:ed:${target}:back`);
 }
 
 function editorReset(target) {

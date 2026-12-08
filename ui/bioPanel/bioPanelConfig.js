@@ -12,6 +12,7 @@ const {
   ActionRowBuilder,
 } = require("discord.js");
 const { ui } = require("../antiraid");
+const { addEditorFooter, backRow } = require("../msgEditorKit");
 const { LAYOUTS, COLORS, BUTTON_STYLES, PLACES, colorLabel, parseHex, isStored } = require("../../utils/msgBuilder/store");
 const { textLength } = require("../../utils/msgBuilder/render");
 const { textLabel, selectLabel, uploadLabel, modal } = require("../modalHelpers");
@@ -210,14 +211,6 @@ function buildBioPanelEdit(rawPanel, { report = null, note = null } = {}) {
     )
     .addSeparatorComponents(divider())
     .addActionRowComponents(row(nav));
-
-  // ----- linha de navegação embaixo -----
-  const footer = row(
-    new ButtonBuilder().setCustomId(id("prev")).setEmoji(ARROW.prev).setStyle(ButtonStyle.Secondary).setDisabled(at === 0),
-    new ButtonBuilder().setCustomId(id("next")).setEmoji(ARROW.next).setStyle(ButtonStyle.Secondary).setDisabled(at === SECTIONS.length - 1),
-    btn(id("preview"), "Ver prévia"),
-    btn("bp_home", "Voltar")
-  );
 
   const title = (extra = "") => `### ${step.label}\n-# Etapa ${at + 1} de ${SECTIONS.length}  ·  ${step.desc}${extra}`;
   const cards = [head];
@@ -605,7 +598,15 @@ function buildBioPanelEdit(rawPanel, { report = null, note = null } = {}) {
     );
   }
 
-  cards.push(footer);
+  // Rodapé no padrão do /mensagem: setas e prévia dentro do último container, Voltar solto embaixo
+  addEditorFooter(cards[cards.length - 1], {
+    left: { id: id("prev"), disabled: at === 0 },
+    right: { id: id("next"), disabled: at === SECTIONS.length - 1 },
+    preview: { id: id("preview") },
+    // A etapa Respostas já usa quase todos os 40 componentes do Discord: sem a linha de resumo
+    info: view === "resp" ? null : `Etapa ${at + 1} de ${SECTIONS.length}  ·  ${step.label}`,
+  });
+  cards.push(backRow("bp_home"));
   return cards;
 }
 

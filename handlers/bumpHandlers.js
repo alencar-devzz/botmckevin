@@ -15,6 +15,8 @@ const {
   buildBumpResetConfirm,
   buildBumpChannels,
   buildBumpMessagePage,
+  getBumpPart,
+  setBumpPart,
   buildTimingModal,
   buildTextModal,
   buildEmbedModal,
@@ -103,7 +105,7 @@ const SEND_ERRORS = {
 async function handleBumpButton(interaction) {
   if (!(await guard(interaction))) return;
   const { guild } = interaction;
-  const [action, arg] = interaction.customId.split(":");
+  const [action, arg, arg2] = interaction.customId.split(":");
 
   switch (action) {
     case "bumpcfg_home":
@@ -119,8 +121,15 @@ async function handleBumpButton(interaction) {
     case "bumpcfg_page": {
       const cfg = await getBumpConfig(guild.id);
       if (arg === "channels") return interaction.update({ components: buildBumpChannels(guild, cfg) });
-      if (KINDS.includes(arg)) return interaction.update({ components: buildBumpMessagePage(cfg, arg) });
+      if (KINDS.includes(arg)) return interaction.update({ components: buildBumpMessagePage(cfg, arg, setBumpPart(guild.id, arg, "text")) });
       return;
+    }
+
+    // setas do editor de mensagem: bumpcfg_go:<tipo>:<parte>
+    case "bumpcfg_go": {
+      if (!KINDS.includes(arg)) return;
+      const part = setBumpPart(guild.id, arg, arg2);
+      return interaction.update({ components: buildBumpMessagePage(await getBumpConfig(guild.id), arg, part) });
     }
 
     case "bumpcfg_timing":
@@ -153,7 +162,7 @@ async function handleBumpButton(interaction) {
   // Ações das telas de mensagem: o argumento é o tipo (reminder / thanks)
   if (!KINDS.includes(arg)) return;
   const cfg = await getBumpConfig(guild.id);
-  const page = async () => buildBumpMessagePage(await getBumpConfig(guild.id), arg);
+  const page = async () => buildBumpMessagePage(await getBumpConfig(guild.id), arg, getBumpPart(guild.id, arg));
 
   switch (action) {
     case "bumpcfg_mode":
@@ -188,6 +197,14 @@ async function handleBumpButton(interaction) {
 async function handleBumpSelect(interaction) {
   if (!(await guard(interaction))) return;
   const { guild, customId, values } = interaction;
+
+  // seletor principal do editor de mensagem: bumpcfg_part:<tipo>
+  if (customId.startsWith("bumpcfg_part:")) {
+    const kind = customId.split(":")[1];
+    if (!KINDS.includes(kind)) return;
+    const part = setBumpPart(guild.id, kind, values[0]);
+    return interaction.update({ components: buildBumpMessagePage(await getBumpConfig(guild.id), kind, part) });
+  }
 
   if (customId === "bumpcfg_channel") {
     const cfg = await updateBumpConfig(guild.id, { channelId: values[0] ?? "" });
@@ -312,7 +329,7 @@ async function handleBumpModal(interaction) {
     return;
   }
 
-  return showPanel(interaction, buildBumpMessagePage(await getBumpConfig(guild.id), kind));
+  return showPanel(interaction, buildBumpMessagePage(await getBumpConfig(guild.id), kind, getBumpPart(guild.id, kind)));
 }
 
 module.exports = { openBumpPanel, handleBumpButton, handleBumpSelect, handleBumpModal };
