@@ -11,11 +11,13 @@ const { buildSearchButton } = require("./mainMenu");
 
 // Telas das categorias do /menu (Comunidade, Moderação): lista paginada de sistemas.
 // Cada sistema tem um botão de engrenagem que abre a configuração dele.
-// Embaixo do container: voltar direto para o menu principal (Funções / Outros; botão só com a seta), anterior, página, próxima e Buscar.
+// Embaixo do container, duas linhas: [Home] [← categorias] [Buscar] e [anterior] [página] [próxima].
+// Home leva ao menu principal (onde fica o botão Funções); a seta leva à aba de categorias (Sistemas).
 const PAGE_SIZE = 4;
 
 const EMOJI = {
-  back: { name: "return", id: "1576686097830781123" },
+  home: { name: "home", id: "1576686016629051475" },
+  categories: { name: "left2", id: "1576686022643814480" },
   prev: { name: "left2", id: "1576686022643814480" },
   next: { name: "right2", id: "1576686028587012217" },
   open: { name: "settings2", id: "1579714999436185761" },
@@ -54,7 +56,12 @@ function buildCategoryPanel({ group, title, description, options, page = 0 }) {
   }
 
   const nav = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId("back_main").setEmoji(EMOJI.back).setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId("back_main").setEmoji(EMOJI.home).setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId("back_sistemas").setEmoji(EMOJI.categories).setStyle(ButtonStyle.Secondary),
+    buildSearchButton()
+  );
+
+  const pager = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`cat:${group}:prev:${current - 1}`)
       .setEmoji(EMOJI.prev)
@@ -69,11 +76,10 @@ function buildCategoryPanel({ group, title, description, options, page = 0 }) {
       .setCustomId(`cat:${group}:next:${current + 1}`)
       .setEmoji(EMOJI.next)
       .setStyle(ButtonStyle.Secondary)
-      .setDisabled(current >= pages - 1),
-    buildSearchButton()
+      .setDisabled(current >= pages - 1)
   );
 
-  return [container, nav];
+  return [container, nav, pager];
 }
 
 module.exports = { buildCategoryPanel, PAGE_SIZE, pageCount };

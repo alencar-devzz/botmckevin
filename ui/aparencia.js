@@ -28,6 +28,8 @@ const EMOJI = {
   gallery: { name: "galery2", id: "1579704882741514280" },
   trash: { name: "trash", id: "1576686145683718164" },
   back: { name: "return", id: "1576686097830781123" },
+  home: { name: "home", id: "1576686016629051475" },
+  categories: { name: "left2", id: "1576686022643814480" },
 };
 
 const DEFAULT_AVATAR = "https://cdn.discordapp.com/embed/avatars/0.png";
@@ -121,8 +123,11 @@ function buildAparenciaPanel({ prefix, name, statusText, avatarURL, hasAvatar, h
     )
   );
 
-  // Botão só com a seta (fora do container) que volta direto para o menu principal (Funções / Outros)
-  const nav = new ActionRowBuilder().addComponents(iconButton("back_main", EMOJI.back));
+  // Fora do container: Home (menu principal, com o botão Funções) e ⬅️ (aba de categorias)
+  const nav = new ActionRowBuilder().addComponents(
+    iconButton("back_main", EMOJI.home),
+    iconButton("back_sistemas", EMOJI.categories)
+  );
 
   return [header, avatar, prefixo, nome, status, nav];
 }
