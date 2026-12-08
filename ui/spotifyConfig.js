@@ -12,6 +12,7 @@ const {
   ChannelType,
   TextInputStyle,
 } = require("discord.js");
+const { stateBtn } = require("./stateBtn");
 const { addBackButton } = require("./backButton");
 const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
 const { textLabel, modal } = require("./modalHelpers");
@@ -154,7 +155,7 @@ function buildSpotifyUse(guild, cfg) {
     .addActionRowComponents(
       row(
         btn("sptcfg_access:use", `Quem usa: ${cfg.access === "roles" ? "Só cargos" : "Todos"}`),
-        btn("sptcfg_others:use", `n!spotify @pessoa: ${yesNo(cfg.allowOthers)}`),
+        stateBtn(btn("sptcfg_others:use", "n!spotify @pessoa"), cfg.allowOthers),
         btn("sptcfg_edit:cooldown", "Espera por pessoa")
       )
     );
@@ -200,8 +201,8 @@ function buildSpotifyLook(cfg) {
     .addActionRowComponents(
       row(
         btn("sptcfg_bar", `Barra: ${BAR_SHORT[cfg.barColor]}`),
-        btn("sptcfg_pill", `Pílula: ${yesNo(cfg.showPill)}`),
-        btn("sptcfg_nowplaying", `Faixa Ouvindo agora: ${yesNo(cfg.showNowPlaying)}`)
+        stateBtn(btn("sptcfg_pill", "Pílula"), cfg.showPill),
+        stateBtn(btn("sptcfg_nowplaying", "Faixa Ouvindo agora"), cfg.showNowPlaying)
       )
     )
     .addSeparatorComponents(new SeparatorBuilder())
@@ -282,8 +283,8 @@ function buildSpotifyShape(cfg) {
     .addActionRowComponents(
       row(
         btn("sptcfg_edit:shape", "Editar formato"),
-        btn("sptcfg_times", `Tempos: ${yesNo(cfg.showTimes)}`),
-        btn("sptcfg_knob", `Bolinha: ${yesNo(cfg.showKnob)}`)
+        stateBtn(btn("sptcfg_times", "Tempos"), cfg.showTimes),
+        stateBtn(btn("sptcfg_knob", "Bolinha"), cfg.showKnob)
       )
     )
     .addActionRowComponents(
@@ -398,7 +399,7 @@ function buildSpotifyTexts(cfg) {
     )
     .addActionRowComponents(
       row(
-        btn("sptcfg_avatar", `Foto: ${yesNo(cfg.showAvatar)}`),
+        stateBtn(btn("sptcfg_avatar", "Foto"), cfg.showAvatar),
         btn("sptcfg_name", `Nome: ${NAME_LABEL[cfg.footerName]}`)
       )
     )
@@ -436,8 +437,8 @@ function buildSpotifyButtons(cfg) {
     .addTextDisplayComponents(text("**Botões do card**"), text("-# Clique para ligar ou desligar cada botão."))
     .addActionRowComponents(
       row(
-        btn("sptcfg_infobtn", `Informações e letra: ${yesNo(cfg.showInfoButton)}`),
-        btn("sptcfg_refreshbtn", `Atualizar: ${yesNo(cfg.showRefreshButton)}`),
+        stateBtn(btn("sptcfg_infobtn", "Informações e letra"), cfg.showInfoButton),
+        stateBtn(btn("sptcfg_refreshbtn", "Atualizar"), cfg.showRefreshButton),
         btn("sptcfg_edit:labels", "Textos dos botões")
       )
     )

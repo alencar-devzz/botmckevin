@@ -10,6 +10,7 @@ const {
   ChannelType,
   ActionRowBuilder,
 } = require("discord.js");
+const { stateBtn } = require("./stateBtn");
 const { addBackButton } = require("./backButton");
 const { LOG_CATEGORIES, LOG_KEYS } = require("../utils/logs/categories");
 
@@ -129,7 +130,7 @@ function buildLogCategoryPanel(guild, key, cfg) {
           style: cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success,
         }),
         // A categoria Bots só registra bots, então não tem "Ignorar bots"
-        ...(info.noIgnoreBots ? [] : [button(`logs_bots:${key}`, `Ignorar bots: ${cfg.ignoreBots ? "Sim" : "Não"}`)]),
+        ...(info.noIgnoreBots ? [] : [stateBtn(button(`logs_bots:${key}`, "Ignorar bots"), cfg.ignoreBots)]),
         button(`logs_test:${key}`, "Enviar teste", { disabled: !cfg.channelId }),
         button(`logs_clear:${key}`, "Remover canal", {
           style: ButtonStyle.Danger,

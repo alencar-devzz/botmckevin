@@ -32,6 +32,8 @@ const ROOTS = [
   { prefix: "clcfg_", trail: [COMUNIDADE, "cl"], home: ["Comando cl"] },
   { prefix: "sptcfg_", trail: [COMUNIDADE, "Spotify"], home: ["Comando spotify"] },
   { prefix: "invcfg_", trail: [COMUNIDADE, "Convites"] },
+  // tela inicial: tem os próprios grupos de botões com emoji on3/off3 (o select do canal é o 1º id da tela), não vira lista
+  { prefix: "ausentes_channel", trail: [COMUNIDADE, "Ausentes"], home: ["Canal de ausentes"], noList: true },
   { prefix: "ausentes_", trail: [COMUNIDADE, "Ausentes"], home: ["Canal de ausentes"] },
   { prefix: "tcfg_", trail: [MODERACAO, "Tickets"], home: ["Tickets"], noList: true },
   { prefix: "logs_", trail: [MODERACAO, "Logs"], home: ["Logs e registros"] },
@@ -245,6 +247,33 @@ function stateOf(label) {
 
 const toggleEmoji = (state) => ({ ...(state === "on" ? ON_EMOJI : OFF_EMOJI) });
 
+// Botão que já traz o emoji on3/off3 (ou "Nome: Sim/Não" no rótulo): ligado ou desligado
+const emojiState = (button) => {
+  const id = button?.emoji?.id;
+  if (id === ON_EMOJI.id) return "on";
+  if (id === OFF_EMOJI.id) return "off";
+  return null;
+};
+const buttonState = (button) => emojiState(button) ?? stateOf(button?.label);
+
+// Troca "Microfone: Sim" / "Microfone: Não" por "Microfone" + emoji on3/off3, em qualquer botão da tela
+// (os botões já saem assim dos painéis; isto cobre os que ainda mandarem o texto no rótulo)
+function normalizeStateButtons(nodes) {
+  for (const node of nodes ?? []) {
+    if (!node || typeof node !== "object") continue;
+    const fix = (b) => {
+      if (b?.type !== TYPE.Button || b.style === 5 || typeof b.label !== "string" || b.emoji?.id) return;
+      const m = b.label.match(/^(.+?):\s*(Sim|N[aã]o)$/i);
+      if (!m) return;
+      b.label = m[1].trim();
+      b.emoji = toggleEmoji(/^sim$/i.test(m[2]) ? "on" : "off");
+    };
+    fix(node);
+    if (node.accessory) fix(node.accessory);
+    if (Array.isArray(node.components)) normalizeStateButtons(node.components);
+  }
+}
+
 // Ícones que já existem no código (nome + id do emoji personalizado)
 const ICON = {
   arrow: ARROW_EMOJI,
@@ -349,7 +378,7 @@ const LABEL_ICONS = [
 
 // Qual ícone vai à direita: chave on/off (estado), o do META, ou um pelo tipo do botão
 function accessoryIcon(button, meta) {
-  const state = stateOf(button.label);
+  const state = buttonState(button);
   if (state) return toggleEmoji(state);
   if (meta?.icon) return { ...ICON[meta.icon] };
   const label = cleanLabel(button.label);
@@ -376,8 +405,9 @@ function arrowSection(button) {
   const value = hasValue ? clean.slice(cut + 1).trim() : "";
 
   const meta = metaOf(button.custom_id);
-  const state = stateOf(button.label);
-  const lines = [`${emojiMarkup(button.emoji)}**${title}**`];
+  const state = buttonState(button);
+  // o emoji on3/off3 vai para o botão da direita, não repete no título
+  const lines = [`${emojiState(button) ? "" : emojiMarkup(button.emoji)}**${title}**`];
   if (value && !state) lines.push(`-# Agora: **${value}**${meta?.desc ? ` · ${meta.desc}` : ""}`);
   else if (meta?.desc) lines.push(`-# ${meta.desc}`);
   else if (/^restaurar/i.test(title)) lines.push("-# Volta as opções para o padrão.");
@@ -485,6 +515,7 @@ function decorateComponents(components) {
   if (!root) return components;
 
   const copy = structuredClone(json);
+  normalizeStateButtons(copy);
   const containers = copy.filter((c) => c.type === TYPE.Container);
 
   addCrumb(containers[0], root);

@@ -12,6 +12,7 @@ const {
   ChannelType,
   TextInputStyle,
 } = require("discord.js");
+const { stateBtn } = require("./stateBtn");
 const { addBackButton } = require("./backButton");
 const { editorHeader, addEditorFooter, addFormatSelect, backRow } = require("./msgEditorKit");
 const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
@@ -84,12 +85,12 @@ function buildNukeHome(guild, cfg) {
   addSetting(quick, "Quem pode usar", `Agora: **${ACCESS_SHORT[cfg.access]}**. Define quem consegue executar o comando.`, btn("nukecfg_access", "Alterar"));
   addSetting(quick, "Mensagem", "Texto e visual da mensagem enviada depois do nuke.", btn("nukecfg_page:msg", "Editar", ButtonStyle.Primary));
 
-  const options = group("Durante e depois do nuke", "Cada botão mostra se a opção está ligada (Sim) ou desligada (Não).");
+  const options = group("Durante e depois do nuke", "O ícone de cada botão mostra se a opção está ligada ou desligada.");
   addSpreadRows(options, [
-    btn("nukecfg_log", `Log: ${yesNo(cfg.sendLog)}`),
-    btn("nukecfg_migrate", `Atualizar IDs: ${yesNo(cfg.migrate)}`),
-    btn("nukecfg_pin", `Fixar: ${yesNo(cfg.pin)}`),
-    btn("nukecfg_ping", `Notificar: ${yesNo(cfg.pingExecutor)}`),
+    stateBtn(btn("nukecfg_log", "Log"), cfg.sendLog),
+    stateBtn(btn("nukecfg_migrate", "Atualizar IDs"), cfg.migrate),
+    stateBtn(btn("nukecfg_pin", "Fixar"), cfg.pin),
+    stateBtn(btn("nukecfg_ping", "Notificar"), cfg.pingExecutor),
   ]);
 
   const more = group("Mais configurações", "Cargos, canais, tempos e restauração.");
@@ -200,7 +201,7 @@ function buildNukeMessagePanel(guild, cfg, part = "text") {
     body.addTextDisplayComponents(text("### Aparência"), text(lines.join("\n")));
     const buttons = [];
     if (cfg.mode !== "text") buttons.push(btn("nukecfg_color", "Cor"));
-    if (cfg.mode === "embed") buttons.push(btn("nukecfg_stamp", `Horário: ${yesNo(cfg.embedTimestamp)}`));
+    if (cfg.mode === "embed") buttons.push(stateBtn(btn("nukecfg_stamp", "Horário"), cfg.embedTimestamp));
     if (buttons.length) body.addActionRowComponents(new ActionRowBuilder().addComponents(...buttons));
   }
 

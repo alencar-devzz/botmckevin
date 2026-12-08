@@ -11,6 +11,7 @@ const {
   RoleSelectMenuBuilder,
   ChannelType,
 } = require("discord.js");
+const { stateBtn } = require("./stateBtn");
 const { textLabel, modal } = require("./modalHelpers");
 const {
   TYPE_INFO,
@@ -427,7 +428,7 @@ function buildAccess(state) {
       .addActionRowComponents(row(select))
       .addActionRowComponents(
         row(
-          btn(state, "priv", `Esconder de @everyone: ${yesNo(state.privateCopy)}`, state.privateCopy ? ButtonStyle.Success : ButtonStyle.Secondary),
+          stateBtn(btn(state, "priv", "Esconder de @everyone", state.privateCopy ? ButtonStyle.Success : ButtonStyle.Secondary), state.privateCopy),
           btn(state, "rolesclear", "Limpar cargos", ButtonStyle.Secondary, !state.accessRoles.length)
         )
       )

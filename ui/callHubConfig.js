@@ -12,6 +12,7 @@ const {
   TextInputStyle,
   PermissionFlagsBits,
 } = require("discord.js");
+const { stateBtn } = require("./stateBtn");
 const { addBackButton } = require("./backButton");
 const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
 const { textLabel, selectLabel, modal } = require("./modalHelpers");
@@ -173,8 +174,8 @@ function buildCallHubLook(guild, cfg, prefix) {
     )
     .addActionRowComponents(
       row(
-        btn("chcfg_ui:legend", `Legenda dos botões: ${yesNo(cfg.legend)}`),
-        btn("chcfg_ui:dividers", `Divisórias: ${yesNo(cfg.dividers)}`)
+        stateBtn(btn("chcfg_ui:legend", "Legenda dos botões"), cfg.legend),
+        stateBtn(btn("chcfg_ui:dividers", "Divisórias"), cfg.dividers)
       )
     )
     .addActionRowComponents(
@@ -225,14 +226,14 @@ function buildCallHubBehavior(guild, cfg, log = {}) {
     .addTextDisplayComponents(text("**Ajustes**"), text("-# Os botões ligam e desligam; \"Tempos e limites\" abre uma janela com os números."))
     .addActionRowComponents(
       row(
-        btn("chcfg_flag:autoPanel", `Painel automático: ${yesNo(cfg.autoPanel)}`, cfg.autoPanel ? ButtonStyle.Success : ButtonStyle.Secondary),
-        btn("chcfg_flag:clean", `Apagar painel ao esvaziar: ${yesNo(cfg.autoPanelClean)}`, cfg.autoPanelClean ? ButtonStyle.Success : ButtonStyle.Secondary)
+        stateBtn(btn("chcfg_flag:autoPanel", "Painel automático", cfg.autoPanel ? ButtonStyle.Success : ButtonStyle.Secondary), cfg.autoPanel),
+        stateBtn(btn("chcfg_flag:clean", "Apagar painel ao esvaziar", cfg.autoPanelClean ? ButtonStyle.Success : ButtonStyle.Secondary), cfg.autoPanelClean)
       )
     )
     .addActionRowComponents(
       row(
-        btn("chcfg_flag:resetEmpty", `Restaurar call ao esvaziar: ${yesNo(cfg.resetOnEmpty)}`, cfg.resetOnEmpty ? ButtonStyle.Success : ButtonStyle.Secondary),
-        btn("chcfg_flag:protectAdmins", `Proteger administradores: ${yesNo(cfg.protectAdmins)}`, cfg.protectAdmins ? ButtonStyle.Success : ButtonStyle.Secondary)
+        stateBtn(btn("chcfg_flag:resetEmpty", "Restaurar call ao esvaziar", cfg.resetOnEmpty ? ButtonStyle.Success : ButtonStyle.Secondary), cfg.resetOnEmpty),
+        stateBtn(btn("chcfg_flag:protectAdmins", "Proteger administradores", cfg.protectAdmins ? ButtonStyle.Success : ButtonStyle.Secondary), cfg.protectAdmins)
       )
     )
     .addActionRowComponents(row(btn("chcfg_edit:limits", "Tempos e limites", ButtonStyle.Primary)))

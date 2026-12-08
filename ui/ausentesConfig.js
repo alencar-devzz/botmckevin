@@ -12,6 +12,7 @@ const {
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
 const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
+const { stateBtn } = require("./stateBtn");
 const { textLabel, modal } = require("./modalHelpers");
 
 // Painéis do menu: Comunidade e interação → Canal de ausentes
@@ -37,10 +38,10 @@ const NATIVE_TIMEOUTS = [
 function buildAusentesHome(guild, cfg, info) {
   const channel = cfg.channelId ? guild.channels.cache.get(cfg.channelId) : null;
 
+  // Título + situação atual juntos num container só (economiza componentes: o Discord aceita no máximo 40 por mensagem)
   const header = new ContainerBuilder().addTextDisplayComponents(
     text("### Canal de ausentes"),
-    text("-# Quem entra no canal de voz de ausentes (AFK) fica sem falar e/ou sem ouvir na call."),
-    text(`-# Sistema: **${cfg.enabled ? "ativado" : "desativado"}**${cfg.enabled ? "" : " · ninguém está sendo bloqueado"}`)
+    text(`-# Quem entra no canal de voz de ausentes (AFK) fica sem falar e/ou sem ouvir na call.${cfg.enabled ? "" : " Sistema desativado: ninguém está sendo bloqueado."}`)
   );
 
   const lines = [
@@ -66,10 +67,7 @@ function buildAusentesHome(guild, cfg, info) {
   }
   notes.push("-# Bots não são bloqueados. O bloqueio é do servidor: a pessoa não consegue desfazer sozinha.");
 
-  const status = new ContainerBuilder().addTextDisplayComponents(
-    text("**Situação atual**"),
-    text([...lines, ...notes].join("\n"))
-  );
+  header.addTextDisplayComponents(text(["**Situação atual**", ...lines, ...notes].join("\n")));
 
   const channelSelect = new ChannelSelectMenuBuilder()
     .setCustomId("ausentes_channel")
@@ -79,35 +77,48 @@ function buildAusentesHome(guild, cfg, info) {
     .setMaxValues(1);
   if (channel) channelSelect.setDefaultChannels(channel.id);
 
+  // O select do canal é o primeiro componente com id da tela: o menu usa isso para reconhecer esta tela (ui/breadcrumb.js)
   const picker = new ContainerBuilder()
     .addTextDisplayComponents(
       text("**Canal de voz de ausentes**\n-# Escolha o canal que vai ser o AFK. Quem entrar nele é bloqueado até sair.")
     )
     .addActionRowComponents(new ActionRowBuilder().addComponents(channelSelect));
 
-  const quick = group("Ajustes rápidos", "Os controles principais do canal, cada um na sua linha.");
+  // Ligar/desligar o sistema: o menu leva este botão para o canto do título e esconde este container
+  const quick = new ContainerBuilder();
   addSetting(quick, "Canal de ausentes", `Agora: ${stateTag(cfg.enabled)}. Liga ou desliga o bloqueio.`, btn("ausentes_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success));
 
-  const options = group("Bloqueios, logs e isenções", "Cada botão mostra se a opção está ligada (Sim) ou desligada (Não).");
-  addSpreadRows(options, [
-    btn("ausentes_mic", `Microfone: ${yesNo(cfg.blockMic)}`),
-    btn("ausentes_audio", `Áudio: ${yesNo(cfg.blockAudio)}`),
-    btn("ausentes_logjoin", `Log de entrada: ${yesNo(cfg.logJoin)}`),
-    btn("ausentes_logleave", `Log de saída: ${yesNo(cfg.logLeave)}`),
-    btn("ausentes_admins", `Admins isentos: ${yesNo(cfg.exemptAdmins)}`),
-  ], 3);
+  // Cada grupo de botões num container próprio. O emoji on3/off3 de cada botão mostra se está ligado.
+  const blocks = group("Bloqueio ao entrar", "O que fica bloqueado para quem entra no canal.");
+  addSpreadRows(blocks, [
+    stateBtn(btn("ausentes_mic", "Microfone"), cfg.blockMic),
+    stateBtn(btn("ausentes_audio", "Áudio"), cfg.blockAudio),
+  ], 2);
 
-  const more = group("Mais configurações", "Cargos isentos, tempo no canal, ferramentas e restauração.");
-  addSpreadRows(more, [
+  const logs = group("Logs", "Registra quem entra e quem sai do canal.");
+  addSpreadRows(logs, [
+    stateBtn(btn("ausentes_logjoin", "Log de entrada"), cfg.logJoin),
+    stateBtn(btn("ausentes_logleave", "Log de saída"), cfg.logLeave),
+  ], 2);
+
+  const exempt = group("Isenções", "Quem nunca é bloqueado no canal.");
+  addSpreadRows(exempt, [
+    stateBtn(btn("ausentes_admins", "Admins isentos"), cfg.exemptAdmins),
     btn("ausentes_page:roles", "Cargos isentos"),
+  ], 2);
+
+  const more = group("Mais configurações", "Tempo no canal, ferramentas e restauração.");
+  addSpreadRows(more, [
     btn("ausentes_edit", "Tempo no canal"),
     btn("ausentes_page:tools", "Ferramentas"),
+  ], 2);
+  addSpreadRows(more, [
     btn("ausentes_clear", "Remover canal", ButtonStyle.Danger, !cfg.channelId),
     btn("ausentes_reset", "Restaurar padrão", ButtonStyle.Danger),
-  ], 3);
+  ], 2);
   addBackButton(more, "back_comunidade");
 
-  return [header, status, picker, quick, options, more];
+  return [header, picker, quick, blocks, logs, exempt, more];
 }
 
 // ---------- Cargos isentos ----------

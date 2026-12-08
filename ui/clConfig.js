@@ -10,6 +10,7 @@ const {
   ChannelType,
   TextInputStyle,
 } = require("discord.js");
+const { stateBtn } = require("./stateBtn");
 const { addBackButton } = require("./backButton");
 const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
 const { textLabel, modal } = require("./modalHelpers");
@@ -65,13 +66,13 @@ function buildClHome(guild, cfg) {
   addSetting(quick, "Quem pode usar", `Agora: **${ACCESS_SHORT[cfg.access]}**. Define quem consegue usar o cl.`, btn("clcfg_access", "Alterar"));
   addSetting(quick, "Alcance", `Agora: **${cfg.scope === "guild" ? "Servidor inteiro" : "Só o canal atual"}**. Onde as mensagens são procuradas.`, btn("clcfg_scope", "Alterar"));
 
-  const behavior = group("Comportamento", "Como o cl apaga e avisa. Cada botão mostra se a opção está ligada (Sim) ou desligada (Não).");
+  const behavior = group("Comportamento", "Como o cl apaga e avisa. O ícone de cada botão mostra se a opção está ligada ou desligada.");
   addSpreadRows(behavior, [
-    btn("clcfg_old", `Antigas: ${yesNo(cfg.includeOld)}`),
-    btn("clcfg_pinned", `Manter fixadas: ${yesNo(cfg.skipPinned)}`),
-    btn("clcfg_trigger", `Apagar o cl: ${yesNo(cfg.deleteTrigger)}`),
-    btn("clcfg_notice", `Aviso: ${yesNo(cfg.notice)}`),
-    btn("clcfg_log", `Log: ${yesNo(cfg.sendLog)}`),
+    stateBtn(btn("clcfg_old", "Antigas"), cfg.includeOld),
+    stateBtn(btn("clcfg_pinned", "Manter fixadas"), cfg.skipPinned),
+    stateBtn(btn("clcfg_trigger", "Apagar o cl"), cfg.deleteTrigger),
+    stateBtn(btn("clcfg_notice", "Aviso"), cfg.notice),
+    stateBtn(btn("clcfg_log", "Log"), cfg.sendLog),
   ], 3);
 
   const more = group("Mais configurações", "Cargos, canais, limites de tempo e restauração.");

@@ -11,6 +11,7 @@ const {
   StringSelectMenuBuilder,
   ChannelType,
 } = require("discord.js");
+const { stateBtn } = require("./stateBtn");
 const { addBackButton } = require("./backButton");
 const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
 const { textLabel, modal } = require("./modalHelpers");
@@ -161,7 +162,7 @@ function buildInviteSettings(guild, cfg) {
     .addActionRowComponents(row(btn("invcfg_edit:fakedays", "Editar idade mínima")))
     .addTextDisplayComponents(text("**Canal de conquistas**\n-# Onde o bot avisa quando alguém ganha um cargo de recompensa."))
     .addActionRowComponents(row(channelSelect))
-    .addActionRowComponents(row(btn("invcfg_announce_toggle", `Avisar conquistas: ${yesNo(cfg.announceRewards)}`)))
+    .addActionRowComponents(row(stateBtn(btn("invcfg_announce_toggle", "Avisar conquistas"), cfg.announceRewards)))
     .addTextDisplayComponents(text("**Ajuste manual de bônus**\n-# Soma (ou subtrai) convites válidos de uma pessoa, fora da contagem normal."))
     .addActionRowComponents(row(bonusSelect))
     .addTextDisplayComponents(text(bonusLines));

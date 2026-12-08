@@ -11,6 +11,7 @@ const {
   ChannelType,
   TextInputStyle,
 } = require("discord.js");
+const { stateBtn } = require("./stateBtn");
 const { addBackButton } = require("./backButton");
 const { editorHeader, addEditorFooter, addFormatSelect, backRow } = require("./msgEditorKit");
 const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
@@ -92,13 +93,13 @@ function buildBumpHome(guild, cfg, state) {
   const quick = group("Ajustes rápidos", "Os controles principais do sistema, cada um na sua linha.");
   addSetting(quick, "Sistema de bump", `Agora: ${stateTag(cfg.enabled)}. Liga ou desliga tudo de uma vez.`, btn("bumpcfg_toggle:enabled", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success));
 
-  const messages = group("Lembrete, agradecimento e marcações", "Cada botão mostra se a opção está ligada (Sim) ou desligada (Não).");
+  const messages = group("Lembrete, agradecimento e marcações", "O ícone de cada botão mostra se a opção está ligada ou desligada.");
   addSpreadRows(messages, [
-    btn("bumpcfg_toggle:remind", `Lembrete: ${yesNo(cfg.remind)}`),
-    btn("bumpcfg_toggle:thank", `Agradecer: ${yesNo(cfg.thank)}`),
-    btn("bumpcfg_toggle:mentionLastBumper", `Marcar último: ${yesNo(cfg.mentionLastBumper)}`),
-    btn("bumpcfg_toggle:thanksMention", `Marcar no agradecimento: ${yesNo(cfg.thanksMention)}`),
-    btn("bumpcfg_toggle:deleteOldReminder", `Apagar lembrete antigo: ${yesNo(cfg.deleteOldReminder)}`),
+    stateBtn(btn("bumpcfg_toggle:remind", "Lembrete"), cfg.remind),
+    stateBtn(btn("bumpcfg_toggle:thank", "Agradecer"), cfg.thank),
+    stateBtn(btn("bumpcfg_toggle:mentionLastBumper", "Marcar último"), cfg.mentionLastBumper),
+    stateBtn(btn("bumpcfg_toggle:thanksMention", "Marcar no agradecimento"), cfg.thanksMention),
+    stateBtn(btn("bumpcfg_toggle:deleteOldReminder", "Apagar lembrete antigo"), cfg.deleteOldReminder),
   ], 3);
 
   const more = group("Mais configurações", "Canal, cargos, mensagens, tempos e ações manuais.");
@@ -286,7 +287,7 @@ function buildBumpMessagePage(cfg, kind, part = "text") {
       )
     );
     const buttons = [
-      btn(`bumpcfg_ts:${kind}`, `Horário na embed: ${yesNo(msg.embedTimestamp)}`, ButtonStyle.Secondary, !isEmbed),
+      stateBtn(btn(`bumpcfg_ts:${kind}`, "Horário na embed", ButtonStyle.Secondary, !isEmbed), msg.embedTimestamp),
       btn(`bumpcfg_embed:${kind}`, isContainer ? "Cor e imagens" : "Editar embed", ButtonStyle.Secondary, !isEmbed && !isContainer),
     ];
     body.addActionRowComponents(new ActionRowBuilder().addComponents(...buttons));
