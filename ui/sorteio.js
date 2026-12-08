@@ -27,7 +27,7 @@ const EMOJI = {
   home: "<:home:1576686016629051475>",
   hashtag: "<:hashtag:1576686055740932290>",
   clock: "<:clock:1576686104747442348>",
-  settings: "<:settings:1576686034345787493>",
+  settings: "<:settings2:1579714999436185761>",
   member: "<:member:1576685957745352939>",
   more: "<:more:1576686110333992990>",
   reload: "<a:reload:1576686041258000476>",

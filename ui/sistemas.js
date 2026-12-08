@@ -15,7 +15,7 @@ const { buildSearchButton, SISTEMAS } = require("./mainMenu");
 
 const EMOJI = {
   home: { name: "home", id: "1576686016629051475" },
-  open: { name: "settings", id: "1576686034345787493" },
+  open: { name: "settings2", id: "1579714999436185761" },
 };
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3500));

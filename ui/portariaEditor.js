@@ -28,7 +28,7 @@ const E = {
   search: { name: "search", id: "1576686122501808438" },
   left: { name: "left2", id: "1576686022643814480" },
   right: { name: "right2", id: "1576686028587012217" },
-  gear: { name: "settings", id: "1576686034345787493" },
+  gear: { name: "settings2", id: "1579714999436185761" },
   clock: { name: "clock", id: "1576686104747442348" },
   more: { name: "more", id: "1576686110333992990" },
 };

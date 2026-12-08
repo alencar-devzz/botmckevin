@@ -246,7 +246,7 @@ const toggleEmoji = (state) => ({ ...(state === "on" ? ON_EMOJI : OFF_EMOJI) });
 // Ícones que já existem no código (nome + id do emoji personalizado)
 const ICON = {
   arrow: ARROW_EMOJI,
-  gear: { name: "settings", id: "1576686034345787493" },
+  gear: { name: "settings2", id: "1579714999436185761" },
   pencil: { name: "pencil4", id: "1579704719960580226" },
   brush: { name: "palette", id: "1579377343821254716" },
   gallery: { name: "galery2", id: "1579704882741514280" },
