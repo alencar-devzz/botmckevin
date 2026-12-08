@@ -11,7 +11,7 @@ const { buildSearchButton } = require("./mainMenu");
 
 // Telas das categorias do /menu (Comunidade, Moderação): lista paginada de sistemas.
 // Cada sistema tem um botão de engrenagem que abre a configuração dele.
-// Embaixo do container, uma fileira: [Home] [← categorias] [Buscar] [anterior] [próxima].
+// Embaixo do container, uma fileira: [Home] [← categorias] [anterior] [próxima] [Buscar].
 // Home leva ao menu principal (onde fica o botão Funções); a seta leva à aba de categorias (Sistemas).
 const PAGE_SIZE = 4;
 
@@ -55,11 +55,10 @@ function buildCategoryPanel({ group, title, description, options, page = 0 }) {
     );
   }
 
-  // Tudo numa fileira só (máximo de 5 botões): Home, categorias, Buscar, anterior, próxima
+  // Tudo numa fileira só (máximo de 5 botões): Home, categorias, anterior, próxima, Buscar
   const nav = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId("back_main").setEmoji(EMOJI.home).setStyle(ButtonStyle.Secondary),
     new ButtonBuilder().setCustomId("back_sistemas").setEmoji(EMOJI.categories).setStyle(ButtonStyle.Secondary),
-    buildSearchButton(),
     new ButtonBuilder()
       .setCustomId(`cat:${group}:prev:${current - 1}`)
       .setEmoji(EMOJI.prev)
@@ -69,7 +68,8 @@ function buildCategoryPanel({ group, title, description, options, page = 0 }) {
       .setCustomId(`cat:${group}:next:${current + 1}`)
       .setEmoji(EMOJI.next)
       .setStyle(ButtonStyle.Secondary)
-      .setDisabled(current >= pages - 1)
+      .setDisabled(current >= pages - 1),
+    buildSearchButton()
   );
 
   return [container, nav];
