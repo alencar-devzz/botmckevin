@@ -7,7 +7,6 @@ const {
   ButtonBuilder,
   ButtonStyle,
 } = require("discord.js");
-const { buildSearchButton } = require("./mainMenu");
 
 // Painel da categoria "Outros" do /menu.
 // Usa o mesmo estilo das categorias Comunidade e Moderação (categoryPanel.js),
@@ -61,8 +60,7 @@ function buildOutrosPanel() {
   }
 
   const nav = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId("back_main").setEmoji(EMOJI.home).setStyle(ButtonStyle.Secondary),
-    buildSearchButton()
+    new ButtonBuilder().setCustomId("back_main").setEmoji(EMOJI.home).setStyle(ButtonStyle.Secondary)
   );
 
   return [container, nav];

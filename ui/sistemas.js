@@ -7,7 +7,7 @@ const {
   ButtonBuilder,
   ButtonStyle,
 } = require("discord.js");
-const { buildSearchButton, SISTEMAS } = require("./mainMenu");
+const { SISTEMAS } = require("./mainMenu");
 
 // Painel da categoria "Sistemas" do /menu.
 // Lista os três sistemas principais (Aparência, Comunidade, Moderação)
@@ -42,8 +42,7 @@ function buildSistemasPanel() {
   }
 
   const nav = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId("back_main").setEmoji(EMOJI.home).setStyle(ButtonStyle.Secondary),
-    buildSearchButton()
+    new ButtonBuilder().setCustomId("back_main").setEmoji(EMOJI.home).setStyle(ButtonStyle.Secondary)
   );
 
   return [container, nav];

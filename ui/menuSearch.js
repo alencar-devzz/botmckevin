@@ -6,7 +6,7 @@ const {
 } = require("discord.js");
 const { textLabel, modal } = require("./modalHelpers");
 const { buildBackButton } = require("./backButton");
-const { buildSearchButton, SEARCH_EMOJI } = require("./mainMenu");
+const { SEARCH_EMOJI } = require("./mainMenu");
 const { searchCrumbLine } = require("./breadcrumb");
 
 const SEARCH_MARKUP = `<:${SEARCH_EMOJI.name}:${SEARCH_EMOJI.id}>`;
@@ -35,9 +35,9 @@ function buildSearchModal() {
   );
 }
 
-// Voltar + Buscar ficam FORA do container, numa linha só, embaixo dele
+// Voltar fica FORA do container, numa linha só, embaixo dele
 function buildNavRow() {
-  return buildBackButton("back_main").addComponents(buildSearchButton());
+  return buildBackButton("back_main");
 }
 
 // Resultado da busca (só aparece quando a busca não leva direto a um sistema):
