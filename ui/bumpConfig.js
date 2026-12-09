@@ -237,6 +237,7 @@ function buildBumpMessageHome(cfg, kind) {
     layout: m.layout,
     color: m.colorName,
     image: Boolean(m.image || m.thumb),
+    select: partSelectMenu(`bumpcfg_part:${kind}`, PART_ORDER, "home", { placeholder: "Escolha o que configurar" }),
     items: [
       { part: "text", sub: m.textSub, id: `bumpcfg_go:${kind}:text` },
       { part: "media", sub: m.imgSub, id: `bumpcfg_go:${kind}:media` },
@@ -328,7 +329,7 @@ function buildBumpMessagePage(cfg, kind, part = "home") {
 
   if (current === "look") {
     const look = new ContainerBuilder();
-    addFormatSelect(look, { customId: `bumpcfg_format:${kind}`, current: msg.mode, options: FORMAT_OPTIONS, hint: "Como a mensagem aparece no canal." });
+    addFormatSelect(look, { customId: `bumpcfg_format:${kind}`, current: msg.mode, options: FORMAT_OPTIONS, hint: "O Embed não pode ser misturado com Container ou Apenas imagem na mesma mensagem." });
     if (m.isEmbed) {
       look.addSectionComponents(
         new SectionBuilder()

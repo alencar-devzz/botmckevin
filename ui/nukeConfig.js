@@ -170,6 +170,7 @@ function buildNukeMessageHome(cfg) {
     layout: m.layout,
     color: m.colorName,
     image: m.hasImage || m.hasThumb,
+    select: partSelectMenu("nukecfg_part", PART_ORDER, "home", { placeholder: "Escolha o que configurar" }),
     items: [
       { part: "text", sub: m.textSub, id: "nukecfg_go:text" },
       { part: "media", sub: m.imgSub, id: "nukecfg_go:media" },
@@ -234,7 +235,7 @@ function buildNukeMessagePanel(guild, cfg, part = "home") {
 
   if (current === "look") {
     const look = new ContainerBuilder();
-    addFormatSelect(look, { customId: "nukecfg_format", current: cfg.mode, options: FORMAT_OPTIONS, hint: "Como a mensagem aparece no canal." });
+    addFormatSelect(look, { customId: "nukecfg_format", current: cfg.mode, options: FORMAT_OPTIONS, hint: "O Embed não pode ser misturado com Container ou Apenas imagem na mesma mensagem." });
     if (cfg.mode === "embed") {
       look.addSectionComponents(
         new SectionBuilder()

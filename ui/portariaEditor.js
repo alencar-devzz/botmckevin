@@ -25,7 +25,7 @@ function formatDelay(seconds) {
 }
 
 // Seletor de partes (sem "Resumo": a tela inicial é o Editor). Valor "hub" continua aceito pelo handler.
-const partSelectMenu_ = (kind, current) => partSelectMenu(`port_edpart:${kind}`, PART_ORDER, current);
+const partSelectMenu_ = (kind, current) => partSelectMenu(`port_edpart:${kind}`, PART_ORDER, current, { resumeValue: "hub" });
 const partSelect = (kind, current) => partSelectMenu_(kind, current);
 
 const goId = (kind) => (part) => `port_edgo:${kind}:${part}`;
@@ -56,6 +56,7 @@ function buildEditorHub(guild, config, kind) {
     layout: m.layout,
     color: m.colorName,
     image: m.hasImg || m.hasThumb,
+    select: partSelectMenu(`port_edpart:${kind}`, PART_ORDER, "home", { placeholder: "Escolha o que configurar", resumeValue: "hub" }),
     items: [
       { part: "text", sub: m.textSub, id: goId(kind)("text") },
       { part: "media", sub: m.mediaSub, id: goId(kind)("media") },

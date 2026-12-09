@@ -154,6 +154,7 @@ function buildRoleManageHome(cfg) {
     layout: "Container",
     color: hexOf(cfg.color),
     image: Boolean(cfg.thumbnail),
+    select: new StringSelectMenuBuilder().setCustomId("rmcfg_edpart").setPlaceholder("Escolha o que configurar").addOptions(ED_PARTS.map((p) => ({ label: p.label, description: p.desc, value: p.key, default: p.key === "home" }))),
     items: [
       { part: "text", sub: "Título, descrições, rodapé e avisos", id: "rmcfg_edgo:texts" },
       { part: "btns", sub: "Nome de cada botão do painel", id: "rmcfg_edgo:buttons" },
@@ -175,7 +176,7 @@ function buildRoleManageEditor(cfg, part = "home") {
     new StringSelectMenuBuilder()
       .setCustomId("rmcfg_edpart")
       .setPlaceholder("Escolha a parte do painel para editar")
-      .addOptions(ED_PARTS.filter((p) => p.key !== "home").map((p) => ({ label: p.label, description: p.desc, value: p.key, default: p.key === current }))),
+      .addOptions(ED_PARTS.map((p) => ({ label: p.label, description: p.desc, value: p.key, default: p.key === current }))),
   );
 
   const body = [];
@@ -258,7 +259,7 @@ function buildRoleManageEditor(cfg, part = "home") {
   }
 
   addEditorFooter(last, {
-    left: { id: `rmcfg_edgo:${ED_KEYS[at - 1] ?? current}`, disabled: at <= 1 },
+    left: { id: `rmcfg_edgo:${ED_KEYS[at - 1] ?? current}`, disabled: at <= 0 },
     right: { id: `rmcfg_edgo:${ED_KEYS[at + 1] ?? current}`, disabled: at >= ED_KEYS.length - 1 },
     preview: { id: "rmcfg_edprev" },
     info: `Painel de cargos  ·  ${info}`,

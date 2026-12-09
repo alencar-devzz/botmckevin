@@ -343,6 +343,7 @@ function editorHome(config, target) {
     layout: formatLabel(b),
     color: "",
     image: Boolean(b.image || b.thumb),
+    select: partSelectMenu(`em:ed:${target}:part_pick`, PART_ORDER, "home", { placeholder: "Escolha o que configurar" }),
     items: [
       { part: "text", sub: len ? `${num(len)} caracteres escritos` : "Texto padrão", id: goId(target)("text") },
       { part: "media", sub: b.image && b.thumb ? "Imagem principal e miniatura" : b.image ? "Só a imagem principal" : b.thumb ? "Só a miniatura" : "Nenhuma imagem enviada", id: goId(target)("media") },

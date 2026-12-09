@@ -111,14 +111,13 @@ function addAction(container, { title, desc, id, emoji = "pencil", style = Butto
 // Seletor de formato da mensagem (igual ao "Formato do bloco" do /mensagem): título com o formato atual,
 // uma frase curta e o select menu logo abaixo. Entra dentro do container da parte Aparência.
 //   options: [{ value, label, desc }]  ·  current: value selecionado
-function addFormatSelect(container, { customId, options, current, hint = "Como a mensagem aparece no canal." }) {
-  const picked = options.find((o) => o.value === current);
-  container.addTextDisplayComponents(text(`**Formato**  ·  \`${picked?.label ?? "Escolha"}\`\n-# ${hint}`));
+function addFormatSelect(container, { customId, options, current, hint = "O Embed não pode ser misturado com Container ou Apenas imagem na mesma mensagem." }) {
+  container.addTextDisplayComponents(text(`**Formato**  ·  como este bloco aparece\n-# ${hint}`));
   container.addActionRowComponents(
     row(
       new StringSelectMenuBuilder()
         .setCustomId(customId)
-        .setPlaceholder("Formato da mensagem")
+        .setPlaceholder("Formato do bloco")
         .addOptions(options.map((o) => ({ label: o.label, description: String(o.desc ?? "").slice(0, 100), value: o.value, default: o.value === current })))
     )
   );
@@ -196,11 +195,14 @@ const sourceTag = (source) => (!source ? "`vazia`" : String(source).startsWith("
 
 // Seletor das partes (igual ao "msg:part" do /mensagem). Sem opção "Resumo": a tela inicial é o Editor.
 //   parts: lista de chaves ("text", "media", "look", "btns") que o sistema usa  ·  current: parte aberta
-function partSelectMenu(customId, parts, current, { placeholder = "Escolha a parte da mensagem para editar" } = {}) {
+function partSelectMenu(customId, parts, current, { placeholder = "Escolha a parte da mensagem para editar", resumeValue = "home" } = {}) {
   return new StringSelectMenuBuilder()
     .setCustomId(customId)
     .setPlaceholder(placeholder)
-    .addOptions(parts.map((key) => ({ label: PART_META[key].label, description: PART_META[key].desc, value: key, default: key === current })));
+    .addOptions([
+      { label: "Resumo", description: "Situação da mensagem", value: resumeValue, default: current === "home" || current === resumeValue },
+      ...parts.map((key) => ({ label: PART_META[key].label, description: PART_META[key].desc, value: key, default: key === current })),
+    ]);
 }
 
 // Cabeçalho das telas de cada parte: "## Texto · Nome", separador e o seletor de partes
@@ -215,13 +217,15 @@ function partHead(partKey, name, select) {
 //   name · trail (caminho antes de "Editor") · layout/color/image (linha de situação) · index/total
 //   picker: { title, hint, select, addId?, addDisabled? }  ·  reset: { id, title?, hint? } (lixeira do item escolhido)
 //   items: [{ part: "text"|"media"|"look"|"btns", sub, id }]  ·  previewId  ·  backId
-function buildEditorHub({ name, trail = [], layout, color, image, index = 1, total = 1, picker, reset, items, previewId, backId, previewHint = "Confira o texto, as imagens e os botões antes de publicar." }) {
+function buildEditorHub({ select, name, trail = [], layout, color, image, index = 1, total = 1, picker, reset, items, previewId, backId, previewHint = "Confira o texto, as imagens e os botões antes de publicar." }) {
   const crumb = [...(trail.length ? trail : [name]), "**Editor**"].join(" › ");
   const head = box().addTextDisplayComponents(
     text(`## ${name} · Editor`),
     text(`-# ${crumb}`),
     text(`-# ${layout} · **${index}/${total}** · Layout · **${layout}** · Cor · **${color}** · Imagem · **${image ? "sim" : "não"}**`)
   );
+
+  if (select) head.addSeparatorComponents(divider()).addActionRowComponents(row(select));
 
   const hub = box().addTextDisplayComponents(text("### Editar mensagem\n-# Escolha o que quer mudar.")).addSeparatorComponents(divider());
   // Seletor do item (blocos, regras...), com o botão + ao lado quando o sistema permite adicionar
