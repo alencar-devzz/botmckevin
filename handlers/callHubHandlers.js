@@ -25,9 +25,13 @@ const {
   applyLock,
   markTouched,
 } = require("../utils/callHub");
+const { COLORS } = require("../utils/msgBuilder/store");
 const { checkCooldown, logAction, getLogSettings, setLogChannel } = require("../utils/callHubAuto");
 const {
   buildCallHubHome,
+  buildTextModal,
+  buildThumbModal,
+  buildColorModal,
   buildCallHubAccess,
   buildCallHubLook,
   buildCallHubBehavior,
@@ -75,14 +79,14 @@ const deny = (interaction, content) => {
 const homePanel = async (guild) =>
   buildCallHubHome(guild, await getCallHubConfig(guild.id), await getPrefix(guild.id));
 const accessPanel = async (guild) => buildCallHubAccess(guild, await getCallHubConfig(guild.id));
-const buttonsPanel = async (guild) => buildCallHubButtons(guild, await getCallHubConfig(guild.id));
-const messagesPanel = async (guild) => buildCallHubMessages(guild, await getCallHubConfig(guild.id));
+const buttonsPanel = async (guild) => lookPanel(guild, "btns");
+const messagesPanel = async (guild) => lookPanel(guild, "msgs");
 const behaviorPanel = async (guild) => {
   const cfg = await getCallHubConfig(guild.id);
   return buildCallHubBehavior(guild, cfg, await getLogSettings(guild.id, cfg));
 };
-const lookPanel = async (guild) =>
-  buildCallHubLook(guild, await getCallHubConfig(guild.id), await getPrefix(guild.id));
+const lookPanel = async (guild, part = "home") =>
+  buildCallHubLook(guild, await getCallHubConfig(guild.id), await getPrefix(guild.id), part);
 
 async function openCallHubPanel(interaction) {
   if (!(await guard(interaction))) return;
@@ -124,7 +128,22 @@ async function handleCallHubConfigButton(interaction) {
       const toggle = UI_TOGGLES[arg];
       if (!toggle) return;
       await updateCallHubConfig(guild.id, { [toggle[0]]: !cfg[toggle[1]] });
-      return interaction.update({ components: await lookPanel(guild) });
+      return interaction.update({ components: await lookPanel(guild, "look") });
+    }
+
+    case "chcfg_go":
+      return interaction.update({ components: await lookPanel(guild, arg) });
+
+    case "chcfg_clear": {
+      if (arg === "text") {
+        await resetCallHubConfig(guild.id, ["texts.title", "texts.desc", "texts.footer"]);
+        return interaction.update({ components: await lookPanel(guild, "text") });
+      }
+      if (arg === "thumb") {
+        await resetCallHubConfig(guild.id, ["thumbnail"]);
+        return interaction.update({ components: await lookPanel(guild, "media") });
+      }
+      return;
     }
 
     case "chcfg_flag": {
@@ -173,6 +192,9 @@ async function handleCallHubConfigButton(interaction) {
 
     case "chcfg_edit": {
       if (arg === "main") return interaction.showModal(buildMainModal(cfg));
+      if (arg === "text") return interaction.showModal(buildTextModal(cfg));
+      if (arg === "thumb") return interaction.showModal(buildThumbModal(cfg));
+      if (arg === "color") return interaction.showModal(buildColorModal(cfg));
       if (arg === "limits") return interaction.showModal(buildLimitsModal(cfg));
       if (SECTIONS.some((s) => s.id === arg)) return interaction.showModal(buildSectionModal(arg, cfg));
       return;
@@ -193,7 +215,7 @@ async function handleCallHubConfigButton(interaction) {
         "panelLegend",
         "panelDividers",
       ]);
-      return interaction.update({ components: await lookPanel(guild) });
+      return interaction.update({ components: await lookPanel(guild, "look") });
 
     case "chcfg_reset":
       await wipeCallHubConfig(guild.id);
@@ -207,6 +229,25 @@ async function handleCallHubConfigButton(interaction) {
 async function handleCallHubConfigSelect(interaction) {
   if (!(await guard(interaction))) return;
   const { guild, customId, values } = interaction;
+
+  // Seletor de partes do editor
+  if (customId === "chcfg_part") {
+    return interaction.update({ components: await lookPanel(guild, values[0]) });
+  }
+
+  // Cor da barra (pronta)
+  if (customId === "chcfg_color") {
+    const picked = values[0] === "none" ? null : COLORS[values[0]]?.value;
+    if (picked === undefined) return;
+    await updateCallHubConfig(guild.id, { color: picked });
+    return interaction.update({ components: await lookPanel(guild, "look") });
+  }
+
+  // Formato: botões ou select menu
+  if (customId === "chcfg_format") {
+    await updateCallHubConfig(guild.id, { panelMode: values[0] === "select" ? "select" : null });
+    return interaction.update({ components: await lookPanel(guild, "btns") });
+  }
 
   // Escolheu um botão para editar
   if (customId === "chcfg_btn") {
@@ -282,7 +323,20 @@ async function handleCallHubConfigModal(interaction) {
   const patch = {};
   let back = "look";
 
-  if (kind === "main") {
+  if (kind === "text") {
+    back = "text";
+    for (const key of ["title", "desc", "footer"]) patch[`texts.${key}`] = textPatch(key, read(key));
+    if (read("footer").toLowerCase() === "nenhum") patch["texts.footer"] = "nenhum";
+  } else if (kind === "thumb") {
+    back = "media";
+    const thumb = parseThumbnail(read("thumbnail"));
+    if (!thumb.ok) return deny(interaction, "Miniatura inválida. Use um link http(s), \"nenhuma\" ou deixe vazio.");
+    patch.thumbnail = thumb.value;
+  } else if (kind === "color") {
+    const color = parseColor(read("color"));
+    if (!color.ok) return deny(interaction, "Cor inválida. Use o formato #RRGGBB (ex.: #5865F2) ou deixe vazio.");
+    patch.color = color.value;
+  } else if (kind === "main") {
     const color = parseColor(read("color"));
     if (!color.ok) return deny(interaction, "Cor inválida. Use o formato #RRGGBB (ex.: #5865F2) ou deixe vazio.");
     const thumb = parseThumbnail(read("thumbnail"));
@@ -344,6 +398,7 @@ async function handleCallHubConfigModal(interaction) {
   } else {
     const section = SECTIONS.find((s) => s.id === kind);
     if (!section) return;
+    back = "text";
 
     patch[`texts.${section.titleKey}`] = textPatch(section.titleKey, read("title"));
     patch[`texts.${section.descKey}`] = textPatch(section.descKey, read("desc"));
@@ -357,7 +412,7 @@ async function handleCallHubConfigModal(interaction) {
         ? await buttonsPanel(guild)
         : back === "behavior"
           ? await behaviorPanel(guild)
-          : await lookPanel(guild);
+          : await lookPanel(guild, back === "look" ? "home" : back);
   if (interaction.isFromMessage()) return interaction.update({ components });
   return interaction.reply({ components, flags: V2 | EPHEMERAL });
 }

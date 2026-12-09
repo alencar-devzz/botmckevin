@@ -18,6 +18,8 @@ const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
 const { textLabel, selectLabel, modal } = require("./modalHelpers");
 const { SECTIONS, DEFAULT_TEXTS, STYLE_LABELS } = require("../utils/callHubDefaults");
 const { GROUPS, MESSAGES, DEFAULT_MESSAGES } = require("../utils/callHubMessages");
+const { partSelectMenu, partHead, buildEditorHub, textBox, thumbBox, addColorPick, addPartNav, addAction, addFormatSelect, backRow: kitBackRow } = require("./msgEditorKit");
+const { COLORS } = require("../utils/msgBuilder/store");
 
 // Painéis do menu: Comunidade e interação → Gerenciador de calls
 
@@ -136,55 +138,161 @@ function buildCallHubAccess(guild, cfg) {
 
 // ---------- Aparência do painel ----------
 
-function buildCallHubLook(guild, cfg, prefix) {
-  const header = new ContainerBuilder().addTextDisplayComponents(
-    text("### Painel da call"),
-    text(`-# Tudo do painel de gerenciamento é ajustável aqui. Para deixar um painel fixo em um canal use \`${prefix}painel\` (só a moderação).`),
-    text(
-      `-# Cor lateral: ${cfg.color === null ? "sem cor" : `\`#${cfg.color.toString(16).padStart(6, "0")}\``} · Miniatura: ${thumbLabel(cfg.thumbnail)}`
-    )
-  );
+// ---------- Painel da call: editor no padrão do /mensagem ----------
+// Telas: home (Editor) · text · media · look · btns · msgs. IDs: chcfg_go:<parte>, chcfg_part (select).
 
-  const body = new ContainerBuilder()
-    .addTextDisplayComponents(
-      text("**Textos**"),
-      text("-# Título, descrição, rodapé, cor lateral, miniatura, título e descrição de cada seção. Aceita formatação livre (`# título`, `> citação`, `-# pequeno`, `**negrito**`).")
-    )
-    .addActionRowComponents(
-      row(
-        btn("chcfg_edit:main", "Título e aparência"),
-        btn("chcfg_edit:access", "Acesso e Privacidade"),
-        btn("chcfg_edit:members", "Gerenciar Membros"),
-        btn("chcfg_edit:tools", "Ferramentas")
-      )
-    )
-    .addTextDisplayComponents(
-      text("**Botões**"),
-      text("-# Nome, descrição, cor e visibilidade de cada botão, uma janela por botão. Também troca os botões por select menu.")
-    )
-    .addActionRowComponents(row(btn("chcfg_page:buttons", "Editar botões")))
-    .addTextDisplayComponents(
-      text("**Mensagens e respostas**"),
-      text("-# Todo texto que o painel envia: avisos, seletores, resultados de cada botão, janela do limite e motivos de erro.")
-    )
-    .addActionRowComponents(row(btn("chcfg_page:messages", "Editar mensagens e respostas")))
-    .addTextDisplayComponents(
-      text("**Estilo do painel**"),
-      text("-# Liga e desliga partes do visual.")
-    )
-    .addActionRowComponents(
-      row(
-        stateBtn(btn("chcfg_ui:legend", "Legenda dos botões"), cfg.legend),
-        stateBtn(btn("chcfg_ui:dividers", "Divisórias"), cfg.dividers)
-      )
-    )
-    .addActionRowComponents(
-      row(btn("chcfg_preview", "Pré-visualizar"), btn("chcfg_reset_ui", "Restaurar aparência", ButtonStyle.Danger))
+const CALL_PARTS = ["text", "media", "look", "btns", "msgs"];
+const callGo = (part) => `chcfg_go:${part}`;
+const cleanTitle = (value, fallback) => clip(value, 100).replace(/[*_`#>|~]|-#/g, "").trim() || fallback;
+const colorHex = (cfg) => (cfg.color === null ? null : `#${cfg.color.toString(16).padStart(6, "0")}`);
+const colorTitle = (cfg) => {
+  if (cfg.color === null) return "sem cor";
+  const found = Object.values(COLORS).find((c) => c.value === cfg.color);
+  return found ? found.label.toLowerCase() : colorHex(cfg);
+};
+const editedMsg = (cfg, key) => cfg.msgs[key] !== DEFAULT_MESSAGES[key];
+
+function buildCallHubLook(guild, cfg, prefix, part = "home") {
+  const view = CALL_PARTS.includes(part) ? part : "home";
+  const total = Object.keys(MESSAGES).length;
+  const changed = Object.keys(MESSAGES).filter((k) => editedMsg(cfg, k)).length;
+  const hasThumb = cfg.thumbnail !== "none";
+
+  if (view === "home") {
+    return buildEditorHub({
+      select: partSelectMenu("chcfg_part", CALL_PARTS, "home", { placeholder: "Escolha o que configurar", resumeValue: "home" }),
+      name: "Painel da call",
+      trail: ["Gerenciador de calls", "Painel da call"],
+      layout: "Container",
+      color: colorTitle(cfg),
+      image: hasThumb,
+      items: [
+        { part: "text", sub: "Título, descrição, rodapé e seções", id: callGo("text") },
+        { part: "media", sub: `Miniatura: ${thumbLabel(cfg.thumbnail)}`, id: callGo("media") },
+        { part: "look", sub: `Cor: ${colorTitle(cfg)} · legenda ${cfg.legend ? "ligada" : "desligada"} · divisórias ${cfg.dividers ? "ligadas" : "desligadas"}`, id: callGo("look") },
+        { part: "btns", sub: `${cfg.mode === "select" ? "Select menu" : "Botões"} · nome, descrição, cor e visibilidade`, id: callGo("btns") },
+        { part: "msgs", sub: `${changed} de ${total} mensagens editadas`, id: callGo("msgs") },
+      ],
+      previewId: "chcfg_preview",
+      backId: "chcfg_home",
+      previewHint: `Confira o painel antes de enviar. Para fixar um painel em um canal use ${prefix}painel.`,
+    });
+  }
+
+  const head = partHead(view, "Painel da call", partSelectMenu("chcfg_part", CALL_PARTS, view, { resumeValue: "home" }));
+  const nav = (container, info) =>
+    addPartNav(container, { order: CALL_PARTS, current: view, goId: callGo, previewId: "chcfg_preview", info });
+  const out = [head];
+
+  if (view === "text") {
+    const body = [cfg.texts.title, cfg.texts.desc].filter((x) => x && String(x).trim()).join("\n");
+    out.push(
+      textBox({
+        body,
+        info: [
+          `Rodapé: ${clip(cfg.texts.footer, 80) || "nenhum"}`,
+          "Aceita formatação livre: # título, > citação, -# pequeno, **negrito**.",
+        ],
+        editId: "chcfg_edit:text",
+        clearId: "chcfg_clear:text",
+        clearLabel: "Restaurar texto",
+      })
     );
-  body.addSeparatorComponents(new SeparatorBuilder());
-  body.addActionRowComponents(row(btn("chcfg_home", "Voltar")));
+    const sections = new ContainerBuilder().addTextDisplayComponents(text("### Seções do painel\n-# Título e descrição de cada seção."));
+    for (const section of SECTIONS) {
+      addAction(sections, {
+        title: cleanTitle(cfg.texts[section.titleKey], section.id),
+        desc: "Editar título e descrição da seção",
+        id: `chcfg_edit:${section.id}`,
+        emoji: "pencil",
+      });
+    }
+    out.push(nav(sections));
+  } else if (view === "media") {
+    out.push(
+      nav(
+        thumbBox({
+          source: cfg.thumbnail ? cfg.thumbnail : null,
+          tagText: `\`${thumbLabel(cfg.thumbnail)}\``,
+          notes: ["Fica ao lado do título do painel.", "Vazio usa o ícone do servidor. Também aceita nenhuma ou um link de imagem."],
+          setId: "chcfg_edit:thumb",
+          delId: "chcfg_clear:thumb",
+        })
+      )
+    );
+  } else if (view === "look") {
+    const c = new ContainerBuilder();
+    addColorPick(c, {
+      selectId: "chcfg_color",
+      options: [
+        { label: "Sem cor", value: "none", default: cfg.color === null },
+        ...Object.entries(COLORS).map(([value, col]) => ({ label: col.label, value, default: cfg.color === col.value })),
+      ],
+      label: colorTitle(cfg),
+      hint: "Aparece na lateral do painel.",
+      hexId: "chcfg_edit:color",
+      hex: colorHex(cfg),
+    });
+    c.addSeparatorComponents(new SeparatorBuilder());
+    addAction(c, { title: `Legenda dos botões  ·  ${cfg.legend ? "ligada" : "desligada"}`, desc: "Texto explicativo embaixo dos botões.", id: "chcfg_ui:legend", emoji: cfg.legend ? "on" : "off" });
+    addAction(c, { title: `Divisórias  ·  ${cfg.dividers ? "ligadas" : "desligadas"}`, desc: "Linhas entre as seções do painel.", id: "chcfg_ui:dividers", emoji: cfg.dividers ? "on" : "off" });
+    addAction(c, { title: "Restaurar aparência", desc: "Volta textos, botões, cor e miniatura ao padrão.", id: "chcfg_reset_ui", emoji: "reload", style: ButtonStyle.Danger });
+    out.push(nav(c));
+  } else if (view === "btns") {
+    const c = new ContainerBuilder();
+    addFormatSelect(c, {
+      customId: "chcfg_format",
+      current: cfg.mode === "select" ? "select" : "buttons",
+      options: [
+        { value: "buttons", label: "Botões", desc: "Botões soltos no painel" },
+        { value: "select", label: "Select menu", desc: "Um menu com todas as ações" },
+      ],
+      hint: "Escolha como as ações aparecem no painel da call.",
+    });
+    const menu = new StringSelectMenuBuilder()
+      .setCustomId("chcfg_btn")
+      .setPlaceholder("Escolha um botão para editar")
+      .setMinValues(1)
+      .setMaxValues(1)
+      .addOptions(
+        SECTIONS.flatMap((section) =>
+          section.keys.map((key) => ({
+            label: clip(cfg.texts[`b_${key}`], 100) || key,
+            description: clip(`${cleanTitle(cfg.texts[section.titleKey], section.id)} · ${styleName(cfg, key)}${cfg.hidden.includes(key) ? " · escondido" : ""}`, 100),
+            value: key,
+          }))
+        )
+      );
+    c.addSeparatorComponents(new SeparatorBuilder());
+    c.addTextDisplayComponents(text("**Botões do painel**\n-# Nome, descrição, cor e se aparece."));
+    c.addActionRowComponents(row(menu));
+    addAction(c, { title: "Restaurar botões", desc: "Volta nomes, cores e visibilidade ao padrão.", id: "chcfg_buttons_reset", emoji: "reload", style: ButtonStyle.Danger });
+    out.push(nav(c));
+  } else {
+    const c = new ContainerBuilder().addTextDisplayComponents(
+      text(`### Mensagens e respostas\n-# Palavras entre chaves, como \`{pessoas}\`, são trocadas na hora de enviar. Vazio volta ao padrão. Editadas: **${changed}** de ${total}`)
+    );
+    for (const group of GROUPS) {
+      const menu = new StringSelectMenuBuilder()
+        .setCustomId(`chcfg_msg:${group.id}`)
+        .setPlaceholder(clip(group.placeholder, 100))
+        .setMinValues(1)
+        .setMaxValues(1)
+        .addOptions(
+          group.items.map((item) => ({
+            label: clip(`${editedMsg(cfg, item.key) ? "* " : ""}${item.label}`, 100),
+            description: clip(oneLine(cfg.msgs[item.key]), 100) || "-",
+            value: item.key,
+          }))
+        );
+      c.addTextDisplayComponents(text(`**${group.title}**`)).addActionRowComponents(row(menu));
+    }
+    addAction(c, { title: "Restaurar mensagens", desc: "Volta todas as respostas ao texto padrão.", id: "chcfg_reset_msgs", emoji: "reload", style: ButtonStyle.Danger });
+    out.push(nav(c));
+  }
 
-  return [header, body];
+  out.push(kitBackRow("chcfg_go:home"));
+  return out;
 }
 
 // ---------- Comportamento ----------
@@ -279,53 +387,7 @@ function buildLimitsModal(cfg) {
 
 const styleName = (cfg, key) => STYLE_LABELS[cfg.styles[key]] ?? "cinza";
 
-function buildCallHubButtons(guild, cfg) {
-  const header = new ContainerBuilder().addTextDisplayComponents(
-    text("### Botões do painel"),
-    text("-# Escolha um botão na lista para editar nome, descrição, cor e se aparece. Aqui também dá para trocar os botões por select menu."),
-    text(`-# Formato atual: **${cfg.mode === "select" ? "select menu" : "botões"}**`)
-  );
-
-  const lines = SECTIONS.map((section) => {
-    const items = section.keys
-      .map((key) => {
-        const hidden = cfg.hidden.includes(key) || /^(-|nenhum)$/i.test(cfg.texts[`b_${key}`].trim());
-        return `\`${clip(cfg.texts[`b_${key}`], 40)}\` ${hidden ? "escondido" : styleName(cfg, key)}`;
-      })
-      .join(" · ");
-    const title = clip(cfg.texts[section.titleKey], 100).replace(/[*_`#>|~]|-#/g, "").trim() || section.id;
-    return `**${title}**\n-# ${items}`;
-  });
-
-  const menu = new StringSelectMenuBuilder()
-    .setCustomId("chcfg_btn")
-    .setPlaceholder("Escolha um botão para editar")
-    .setMinValues(1)
-    .setMaxValues(1)
-    .addOptions(
-      SECTIONS.flatMap((section) =>
-        section.keys.map((key) => ({
-          label: clip(cfg.texts[`b_${key}`], 100) || key,
-          description: clip(`${clip(cfg.texts[section.titleKey], 100).replace(/[*_\`#>|~]|-#/g, "").trim()} · ${styleName(cfg, key)}`, 100),
-          value: key,
-        }))
-      )
-    );
-
-  const body = new ContainerBuilder()
-    .addTextDisplayComponents(text("**Situação atual**"), text(lines.join("\n")))
-    .addActionRowComponents(row(menu))
-    .addActionRowComponents(
-      row(
-        btn("chcfg_mode", `Formato: ${cfg.mode === "select" ? "select menu" : "botões"}`, ButtonStyle.Primary),
-        btn("chcfg_buttons_reset", "Restaurar botões", ButtonStyle.Danger)
-      )
-    );
-  body.addSeparatorComponents(new SeparatorBuilder());
-  body.addActionRowComponents(row(btn("chcfg_page:look", "Voltar")));
-
-  return [header, body];
-}
+const buildCallHubButtons = (guild, cfg) => buildCallHubLook(guild, cfg, "", "btns");
 
 // Janela de um botão: nome, descrição, cor e visibilidade
 function buildButtonModal(key, cfg) {
@@ -371,39 +433,7 @@ function buildButtonModal(key, cfg) {
 
 const oneLine = (value) => String(value).replace(/\s+/g, " ").trim();
 
-function buildCallHubMessages(guild, cfg) {
-  const edited = (key) => cfg.msgs[key] !== DEFAULT_MESSAGES[key];
-  const total = Object.keys(MESSAGES).length;
-  const changed = Object.keys(MESSAGES).filter(edited).length;
-
-  const header = new ContainerBuilder().addTextDisplayComponents(
-    text("### Mensagens e respostas"),
-    text("-# Escolha uma mensagem na lista do grupo para editar. Palavras entre chaves, como `{pessoas}`, são trocadas na hora de enviar. Texto vazio volta ao padrão."),
-    text(`-# Editadas: **${changed}** de ${total}`)
-  );
-
-  const body = new ContainerBuilder();
-  for (const group of GROUPS) {
-    const menu = new StringSelectMenuBuilder()
-      .setCustomId(`chcfg_msg:${group.id}`)
-      .setPlaceholder(clip(group.placeholder, 100))
-      .setMinValues(1)
-      .setMaxValues(1)
-      .addOptions(
-        group.items.map((item) => ({
-          label: clip(`${edited(item.key) ? "* " : ""}${item.label}`, 100),
-          description: clip(oneLine(cfg.msgs[item.key]), 100) || "-",
-          value: item.key,
-        }))
-      );
-    body.addTextDisplayComponents(text(`**${group.title}**`)).addActionRowComponents(row(menu));
-  }
-  body.addSeparatorComponents(new SeparatorBuilder());
-  body.addActionRowComponents(
-    row(btn("chcfg_page:look", "Voltar"), btn("chcfg_reset_msgs", "Restaurar mensagens", ButtonStyle.Danger))
-  );
-  return [header, body];
-}
+const buildCallHubMessages = (guild, cfg) => buildCallHubLook(guild, cfg, "", "msgs");
 
 function buildMessageModal(key, cfg) {
   const item = MESSAGES[key];
@@ -493,7 +523,43 @@ function buildSectionModal(sectionId, cfg) {
   );
 }
 
+function buildTextModal(cfg) {
+  const footerNow = cfg.texts.footer === DEFAULT_TEXTS.footer ? undefined : cfg.texts.footer;
+  return modal(
+    "chcfg_modal:text",
+    "Título, descrição e rodapé",
+    textLabel({ id: "title", label: "Título", description: "Formatação livre. Ex.: # Título grande. Vazio = padrão.", max: 200, value: cfg.texts.title }),
+    textLabel({ id: "desc", label: "Descrição", description: "Formatação livre. Ex.: > citação ou -# pequeno. Vazio = padrão.", style: PARAGRAPH, max: 1500, value: cfg.texts.desc }),
+    textLabel({ id: "footer", label: "Rodapé", description: "Vazio = padrão. Escreva \"nenhum\" para tirar o rodapé.", style: PARAGRAPH, max: 300, value: footerNow })
+  );
+}
+
+function buildThumbModal(cfg) {
+  return modal(
+    "chcfg_modal:thumb",
+    "Miniatura do painel",
+    textLabel({
+      id: "thumbnail",
+      label: "Miniatura",
+      description: "Vazio = ícone do servidor. Ou: nenhuma, ou um link de imagem.",
+      max: 300,
+      value: cfg.thumbnail && cfg.thumbnail !== "none" ? cfg.thumbnail : undefined,
+    })
+  );
+}
+
+function buildColorModal(cfg) {
+  return modal(
+    "chcfg_modal:color",
+    "Cor sob medida",
+    textLabel({ id: "color", label: "Cor da barra", description: "Ex.: #5865F2. Vazio = sem cor.", max: 7, value: colorHex(cfg) ?? undefined })
+  );
+}
+
 module.exports = {
+  buildTextModal,
+  buildThumbModal,
+  buildColorModal,
   buildCallHubHome,
   buildCallHubAccess,
   buildCallHubLook,

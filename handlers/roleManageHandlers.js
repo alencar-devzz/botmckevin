@@ -14,6 +14,7 @@ const {
 } = require("../utils/roleManage");
 const { TEXT_KEYS, DEFAULT_TEXTS } = require("../utils/roleManageDefaults");
 const { getPrefix } = require("../utils/getPrefix");
+const { COLORS } = require("../utils/msgBuilder/store");
 const { suppressRoleChange, unsuppressRoleChange } = require("../utils/logs/suppress");
 const { logPanelRoleChange } = require("../utils/logs/panelRoles");
 const { buildRolePanel, buildSearchModal, buildNotice } = require("../ui/grolesPanel");
@@ -300,6 +301,14 @@ async function handleRoleManageConfigSelect(interaction) {
   if (!cfg) return;
   const { guild } = interaction;
   const [action, managerId] = interaction.customId.split(":");
+
+  // Cor da barra pronta (valor "none" ou a chave da cor)
+  if (action === "rmcfg_colorpick") {
+    const picked = interaction.values[0] === "none" ? null : COLORS[interaction.values[0]]?.value;
+    if (picked === undefined) return;
+    await updateRoleManageConfig(guild.id, { color: picked });
+    return interaction.update({ components: buildRoleManageEditor(await getRoleManageConfig(guild.id), "look") });
+  }
 
   // Seletor de parte do editor da aparência do painel
   if (action === "rmcfg_edpart") {

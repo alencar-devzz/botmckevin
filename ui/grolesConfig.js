@@ -12,7 +12,8 @@ const {
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
 const { textLabel, modal } = require("./modalHelpers");
-const { editorHeader, addEditorFooter, buildEditorHub, backRow, iconBtn } = require("./msgEditorKit");
+const { editorHeader, addEditorFooter, buildEditorHub, backRow, iconBtn, addColorPick } = require("./msgEditorKit");
+const { COLORS } = require("../utils/msgBuilder/store");
 const { DEFAULT_TEXTS } = require("../utils/roleManageDefaults");
 
 // Painéis do menu: Moderação → Gerenciamento de cargos
@@ -244,10 +245,19 @@ function buildRoleManageEditor(cfg, part = "home") {
   }
 
   if (current === "look") {
-    const visual = new ContainerBuilder()
-      .addSectionComponents(
-        section(`**Cor**  \`${hexOf(cfg.color)}\`\n-# Cor da barra lateral do painel.`, iconBtn("rmcfg_edit:color:look", E.palette))
-      )
+    const visual = new ContainerBuilder();
+    addColorPick(visual, {
+      selectId: "rmcfg_colorpick",
+      options: [
+        { label: "Sem cor", value: "none", default: cfg.color === null },
+        ...Object.entries(COLORS).map(([value, c]) => ({ label: c.label, value, default: cfg.color === c.value })),
+      ],
+      label: cfg.color === null ? "sem cor" : (Object.values(COLORS).find((c) => c.value === cfg.color)?.label.toLowerCase() ?? hexOf(cfg.color)),
+      hint: "Aparece na lateral do painel.",
+      hexId: "rmcfg_edit:color:look",
+      hex: cfg.color === null ? null : hexOf(cfg.color),
+    });
+    visual
       .addSectionComponents(
         section(`**Miniatura**  \`${thumbLabel(cfg.thumbnail)}\`\n-# Imagem pequena ao lado do título.`, iconBtn("rmcfg_edit:thumb:look", E.gallery))
       );

@@ -361,7 +361,9 @@ const META = [
 const metaOf = (customId) => META.find(([re]) => re.test(String(customId ?? "")))?.[1] ?? null;
 
 // Botões de confirmação/saída ficam como botões normais (não são opções de configuração)
-const KEEP_AS_BUTTON = /^(confirmar|cancelar|sim|n[aã]o|salvar|voltar|fechar|continuar|aplicar|enviar)\b/i;
+// Botões de ação do editor de mensagem (igual ao /mensagem: texto, lado a lado, azul e vermelho) também ficam como botões
+const EDITOR_ACTIONS = /^(editar|definir|trocar|remover|limpar|restaurar)( t[ií]tulo e)? (texto|imagem|miniatura|arquivo|[aá]udio)\b|^(enviar|trocar) arquivo\b|^cor personalizada\b/i;
+const KEEP_AS_BUTTON = new RegExp(`${/^(confirmar|cancelar|sim|n[aã]o|salvar|voltar|fechar|continuar|aplicar|enviar)\b/.source}|${EDITOR_ACTIONS.source}`, "i");
 
 // Ícone pelo nome do botão (mesmos ícones do /mensagem e dos Tickets). A primeira regra que combinar vale.
 const LABEL_ICONS = [
@@ -515,7 +517,7 @@ function addMissingIcons(nodes) {
     const b = node.type === TYPE.Section ? node.accessory : null;
     if (b?.type === TYPE.Button && b.style !== 5 && !b.url && !b.emoji && typeof b.label === "string") {
       const label = cleanLabel(b.label);
-      if (label && !KEEP_AS_BUTTON.test(label) && !buttonState(b)) {
+      if (label && !/^(confirmar|cancelar|sim|n[aã]o|salvar|voltar|fechar|continuar|aplicar|enviar)\b/i.test(label) && !buttonState(b)) {
         const hit = LABEL_ICONS.find(([re]) => re.test(label))?.[1] ?? (/^abrir\b/i.test(label) ? "gear" : null);
         if (hit) b.emoji = { ...ICON[hit] };
       }
