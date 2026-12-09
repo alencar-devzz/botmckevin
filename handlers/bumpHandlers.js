@@ -10,11 +10,14 @@ const {
 const { buildBumpMessage, parseColor, isUrl } = require("../utils/bump/render");
 const { sendReminder } = require("../utils/bump/engine");
 const { DISBOARD_ID } = require("../utils/bump/defaults");
+const { COLORS } = require("../utils/msgBuilder/store");
 const {
   buildBumpHome,
   buildBumpResetConfirm,
   buildBumpChannels,
   buildBumpMessagePage,
+  buildBumpMessageReset,
+  buildHexModal,
   getBumpPart,
   setBumpPart,
   buildTimingModal,
@@ -131,7 +134,7 @@ async function handleBumpButton(interaction) {
     case "bumpcfg_page": {
       const cfg = await getBumpConfig(guild.id);
       if (arg === "channels") return interaction.update({ components: buildBumpChannels(guild, cfg) });
-      if (KINDS.includes(arg)) return interaction.update({ components: buildBumpMessagePage(cfg, arg, setBumpPart(guild.id, arg, "text")) });
+      if (KINDS.includes(arg)) return interaction.update({ components: buildBumpMessagePage(cfg, arg, setBumpPart(guild.id, arg, "home")) });
       return;
     }
 
@@ -187,9 +190,27 @@ async function handleBumpButton(interaction) {
       await updateBumpConfig(guild.id, { [`${arg}.thumbnailServer`]: !cfg[arg].thumbnailServer });
       return interaction.update({ components: await page() });
 
+    // Lixeira do Editor: pede confirmação antes de restaurar o padrão
     case "bumpcfg_resetmsg":
+      return interaction.update({ components: buildBumpMessageReset(arg) });
+
+    case "bumpcfg_resetmsg_ok":
       await resetBumpMessage(guild.id, arg);
+      setBumpPart(guild.id, arg, "home");
       return interaction.update({ components: await page() });
+
+    // Lixeiras da parte Mídia: limpam só o link da imagem principal ou da miniatura
+    case "bumpcfg_imgx":
+    case "bumpcfg_thumbx": {
+      const isImg = action === "bumpcfg_imgx";
+      const key = cfg[arg].mode === "container" ? (isImg ? "containerImage" : "containerThumbnail") : isImg ? "embedImage" : "embedThumbnail";
+      await updateBumpConfig(guild.id, { [`${arg}.${key}`]: "" });
+      return interaction.update({ components: await page() });
+    }
+
+    // Cor sob medida (hexadecimal)
+    case "bumpcfg_hex":
+      return interaction.showModal(buildHexModal(cfg, arg));
 
     case "bumpcfg_text":
       return interaction.showModal(buildTextModal(cfg, arg));
@@ -219,6 +240,18 @@ async function handleBumpSelect(interaction) {
     if (!KINDS.includes(kind)) return;
     const part = setBumpPart(guild.id, kind, values[0]);
     return interaction.update({ components: buildBumpMessagePage(await getBumpConfig(guild.id), kind, part) });
+  }
+
+  // cor pronta da mensagem: bumpcfg_color:<tipo> (valor "none" ou a chave da cor)
+  if (customId.startsWith("bumpcfg_color:")) {
+    const kind = customId.split(":")[1];
+    if (!KINDS.includes(kind)) return;
+    const cfg = await getBumpConfig(guild.id);
+    const preset = COLORS[values[0]];
+    const hex = preset ? `#${preset.value.toString(16).padStart(6, "0").toUpperCase()}` : "";
+    const key = cfg[kind].mode === "container" ? "containerColor" : "embedColor";
+    await updateBumpConfig(guild.id, { [`${kind}.${key}`]: hex || (key === "embedColor" ? "#5865F2" : "") });
+    return interaction.update({ components: buildBumpMessagePage(await getBumpConfig(guild.id), kind, getBumpPart(guild.id, kind)) });
   }
 
   // select de formato da mensagem: bumpcfg_format:<tipo>
@@ -304,7 +337,12 @@ async function handleBumpModal(interaction) {
 
   if (!KINDS.includes(kind)) return;
 
-  if (name === "text") {
+  if (name === "hex") {
+    const color = field(interaction, "color");
+    if (color && parseColor(color) === null) return deny(interaction, "Cor: use um código hex, por exemplo #FF8800.");
+    const key = cfg[kind].mode === "container" ? "containerColor" : "embedColor";
+    await updateBumpConfig(guild.id, { [`${kind}.${key}`]: color ? `#${color.replace("#", "").toUpperCase()}` : key === "embedColor" ? "#5865F2" : "" });
+  } else if (name === "text") {
     const value = field(interaction, "text") ?? "";
     await updateBumpConfig(guild.id, { [`${kind}.text`]: value });
   } else if (name === "ctext") {

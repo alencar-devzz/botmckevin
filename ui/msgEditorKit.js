@@ -24,6 +24,8 @@ const EMOJI = {
   left: { name: "left2", id: "1576686022643814480" },
   right: { name: "right2", id: "1576686028587012217" },
   search: { name: "search", id: "1576686122501808438" },
+  up: { name: "up", id: "1576685975084732557" },
+  down: { name: "down", id: "1576685981011148913" },
 };
 
 // Ícone de cada área do Resumo, pelo nome dela (Conteúdo = pincel, Aparência = paleta, Mídia = galeria...).
@@ -168,4 +170,169 @@ function overviewSelect(customId, parts, current = "home") {
 // Linha de voltar, solta embaixo dos containers (igual ao /mensagem)
 const backRow = (id, label = "Voltar") => row(btn(id, label));
 
-module.exports = { EMOJI, addAction, autoEmoji, withAutoIcon, itemEmoji, iconBtn, editorHeader, addEditorFooter, addFormatSelect, backRow, buildEditorOverview, overviewSelect };
+
+// ===========================================================================================
+// PADRÃO ÚNICO (cópia fiel do editor do /mensagem: ui/mensagemPanels.js)
+// Todos os editores de mensagem do /menu montam as telas com as funções abaixo, para que o
+// layout, os títulos, os ícones e a navegação sejam sempre os mesmos. Cada sistema só passa
+// os próprios IDs e os textos de resumo.
+// ===========================================================================================
+
+// As quatro partes do editor, com o nome na tela inicial, no seletor e o ícone de cada uma
+const PART_META = {
+  text: { hub: "Conteúdo", label: "Texto", desc: "Conteúdo e separadores", emoji: "pencil" },
+  media: { hub: "Mídia", label: "Mídia", desc: "Imagem principal e miniatura", emoji: "gallery" },
+  look: { hub: "Aparência", label: "Aparência", desc: "Formato, cor e espaçamento", emoji: "brush" },
+  btns: { hub: "Interações", label: "Botões", desc: "Botões e respostas", emoji: "touch" },
+};
+
+const quote = (value, max = 600) =>
+  (String(value).length > max ? `${String(value).slice(0, max)}...` : String(value))
+    .split("\n")
+    .map((line) => `> ${line}`)
+    .join("\n");
+
+const sourceTag = (source) => (!source ? "`vazia`" : String(source).startsWith("db:") ? "`arquivo enviado`" : "`link`");
+
+// Seletor das partes (igual ao "msg:part" do /mensagem). Sem opção "Resumo": a tela inicial é o Editor.
+//   parts: lista de chaves ("text", "media", "look", "btns") que o sistema usa  ·  current: parte aberta
+function partSelectMenu(customId, parts, current, { placeholder = "Escolha a parte da mensagem para editar" } = {}) {
+  return new StringSelectMenuBuilder()
+    .setCustomId(customId)
+    .setPlaceholder(placeholder)
+    .addOptions(parts.map((key) => ({ label: PART_META[key].label, description: PART_META[key].desc, value: key, default: key === current })));
+}
+
+// Cabeçalho das telas de cada parte: "## Texto · Nome", separador e o seletor de partes
+function partHead(partKey, name, select) {
+  return editorHeader(`${PART_META[partKey].label} · ${name}`, select);
+}
+
+// Tela inicial do editor (cópia de buildBlocks do /mensagem):
+//   container com "## <Nome> · Editor", o caminho e a linha de situação;
+//   container "Editar mensagem" com (opcional) o seletor do item, as partes com ícone e a prévia completa;
+//   e o Voltar solto embaixo.
+//   name · trail (caminho antes de "Editor") · layout/color/image (linha de situação) · index/total
+//   picker: { title, hint, select, addId?, addDisabled? }  ·  reset: { id, title?, hint? } (lixeira do item escolhido)
+//   items: [{ part: "text"|"media"|"look"|"btns", sub, id }]  ·  previewId  ·  backId
+function buildEditorHub({ name, trail = [], layout, color, image, index = 1, total = 1, picker, reset, items, previewId, backId, previewHint = "Confira o texto, as imagens e os botões antes de publicar." }) {
+  const crumb = [...(trail.length ? trail : [name]), "**Editor**"].join(" › ");
+  const head = box().addTextDisplayComponents(
+    text(`## ${name} · Editor`),
+    text(`-# ${crumb}`),
+    text(`-# ${layout} · **${index}/${total}** · Layout · **${layout}** · Cor · **${color}** · Imagem · **${image ? "sim" : "não"}**`)
+  );
+
+  const hub = box().addTextDisplayComponents(text("### Editar mensagem\n-# Escolha o que quer mudar.")).addSeparatorComponents(divider());
+  // Seletor do item (blocos, regras...), com o botão + ao lado quando o sistema permite adicionar
+  if (picker) {
+    const label = text(`**${picker.title}**\n-# ${picker.hint}`);
+    if (picker.addId) {
+      hub.addSectionComponents(
+        new SectionBuilder().addTextDisplayComponents(label).setButtonAccessory(iconBtn(picker.addId, EMOJI.more, ButtonStyle.Primary).setDisabled(Boolean(picker.addDisabled)))
+      );
+    } else {
+      hub.addTextDisplayComponents(label);
+    }
+    hub.addActionRowComponents(row(picker.select));
+  }
+  // "<Item> selecionado" com a lixeira (igual ao bloco escolhido do /mensagem)
+  if (reset) {
+    hub.addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(text(`**${reset.title ?? "Mensagem selecionada"}**\n-# ${reset.hint ?? "As opções abaixo editam esta mensagem."}`))
+        .setButtonAccessory(iconBtn(reset.id, EMOJI.trash, ButtonStyle.Danger))
+    );
+  }
+  if (picker || reset) hub.addSeparatorComponents(divider());
+  for (const it of items) {
+    hub.addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(text(`**${PART_META[it.part].hub}**\n-# ${it.sub}`))
+        .setButtonAccessory(iconBtn(it.id, EMOJI[PART_META[it.part].emoji]).setDisabled(Boolean(it.disabled)))
+    );
+  }
+  hub.addSeparatorComponents(divider());
+  hub.addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(text(`**Prévia completa**\n-# ${previewHint}`))
+      .setButtonAccessory(iconBtn(previewId, EMOJI.search))
+  );
+  return [head, hub, backRow(backId)];
+}
+
+// "Texto atual": citação do texto, contagem e os dois botões (Editar texto / Remover texto)
+//   body: texto atual (vazio mostra "empty")  ·  info: linhas pequenas  ·  clearLabel: rótulo do botão de remover
+function textBox({ body, empty = "Nenhum texto neste bloco.", info = [], editId, clearId, clearDisabled = false, clearLabel = "Remover texto", extraButtons = [] }) {
+  const lines = ["### Texto atual", String(body ?? "").trim() ? quote(body) : `-# ${empty}`, ...info.map((l) => `-# ${l}`)];
+  const buttons = [btn(editId, "Editar texto", ButtonStyle.Primary)];
+  if (clearId) buttons.push(btn(clearId, clearLabel, ButtonStyle.Danger).setDisabled(Boolean(clearDisabled)));
+  buttons.push(...extraButtons);
+  return box().addTextDisplayComponents(text(lines.join("\n"))).addActionRowComponents(row(...buttons));
+}
+
+// Imagem principal: ícone de galeria define/troca e, embaixo, a lixeira (e as setas, se o sistema tem posição)
+function imageBox({ source, notes = [], setId, delId, upId, downId, upDisabled = true, downDisabled = true }) {
+  const container = box().addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(text(`**Imagem principal**  ${sourceTag(source)}\n${notes.map((n) => `-# ${n}`).join("\n")}`))
+      .setButtonAccessory(iconBtn(setId, EMOJI.gallery, ButtonStyle.Primary))
+  );
+  const icons = [];
+  if (upId) icons.push(iconBtn(upId, EMOJI.up).setDisabled(Boolean(upDisabled)));
+  if (downId) icons.push(iconBtn(downId, EMOJI.down).setDisabled(Boolean(downDisabled)));
+  icons.push(iconBtn(delId, EMOJI.trash, ButtonStyle.Danger).setDisabled(!source));
+  container.addActionRowComponents(row(...icons));
+  return container;
+}
+
+// Miniatura: ícone de galeria define/troca; com miniatura aparece a lixeira logo abaixo
+function thumbBox({ source, tagText, notes = [], setId, delId, disabled = false }) {
+  const container = box().addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(text(`**Miniatura**  ${tagText ?? sourceTag(source)}\n${notes.map((n) => `-# ${n}`).join("\n")}`))
+      .setButtonAccessory(iconBtn(setId, EMOJI.gallery, ButtonStyle.Primary).setDisabled(Boolean(disabled)))
+  );
+  if (source && delId) container.addActionRowComponents(row(iconBtn(delId, EMOJI.trash, ButtonStyle.Danger)));
+  return container;
+}
+
+// Cor da barra (select) + Cor sob medida (hexadecimal) + Espaçamento amplo: o trio da Aparência do /mensagem
+function addColorPick(container, { selectId, options, label, hint, hexId, hex }) {
+  container.addTextDisplayComponents(text(`**Cor da barra**  ·  \`${label}\`\n-# ${hint}`));
+  container.addActionRowComponents(row(new StringSelectMenuBuilder().setCustomId(selectId).setPlaceholder("Escolha uma cor pronta").addOptions(options)));
+  if (hexId) {
+    container.addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(text(`**Cor sob medida**  ·  ${hex ? `\`${hex}\`` : "nenhuma"}\n-# Qualquer cor em hexadecimal, como #FF8800.`))
+        .setButtonAccessory(iconBtn(hexId, EMOJI.brush))
+    );
+  }
+  return container;
+}
+
+function addWideToggle(container, { id, on }) {
+  container.addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(text(`**Espaçamento amplo**  ·  ${on ? "ligado" : "desligado"}\n-# Os separadores deste bloco ficam maiores.`))
+      .setButtonAccessory(iconBtn(id, on ? EMOJI.on : EMOJI.off))
+  );
+  return container;
+}
+
+// Rodapé de uma parte: setas (anterior/próxima, desligadas nas pontas), prévia e a linha de situação.
+// Igual ao addPartFooter do /mensagem. Depois dos containers vai o Voltar solto (backRow).
+//   order: chaves das partes do sistema  ·  current: parte aberta  ·  goId(parte): id do botão de seta
+function addPartNav(container, { order, current, goId, previewId, info }) {
+  const at = order.indexOf(current);
+  const prev = order[at - 1];
+  const next = order[at + 1];
+  return addEditorFooter(container, {
+    left: { id: goId(prev ?? current), disabled: !prev },
+    right: { id: goId(next ?? current), disabled: !next },
+    preview: { id: previewId },
+    info,
+  });
+}
+
+module.exports = { PART_META, quote, sourceTag, partSelectMenu, partHead, buildEditorHub, textBox, imageBox, thumbBox, addColorPick, addWideToggle, addPartNav, EMOJI, addAction, autoEmoji, withAutoIcon, itemEmoji, iconBtn, editorHeader, addEditorFooter, addFormatSelect, backRow, buildEditorOverview, overviewSelect };

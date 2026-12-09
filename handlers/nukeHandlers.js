@@ -8,6 +8,8 @@ const {
   NEXT_ACCESS,
   buildNukeHome,
   buildNukeMessagePanel,
+  buildNukeMessageReset,
+  PRESET_HEX,
   getNukePart,
   setNukePart,
   buildNukeVariables,
@@ -87,7 +89,7 @@ async function handleNukeConfigButton(interaction) {
       return interaction.update({ components: await homePanel(guild) });
 
     case "nukecfg_page": {
-      if (arg === "msg") return interaction.update({ components: buildNukeMessagePanel(guild, cfg, setNukePart(guild.id, "text")) });
+      if (arg === "msg") return interaction.update({ components: buildNukeMessagePanel(guild, cfg, setNukePart(guild.id, "home")) });
       if (arg === "roles") return interaction.update({ components: buildNukeRoles(guild, cfg) });
       return interaction.update({ components: buildNukeChannels(guild, cfg) });
     }
@@ -121,8 +123,22 @@ async function handleNukeConfigButton(interaction) {
     case "nukecfg_media":
       return interaction.showModal(buildMediaModal(cfg));
 
+    // Lixeira do Editor: pede confirmação antes de restaurar o padrão
     case "nukecfg_resetmsg":
+      return interaction.update({ components: buildNukeMessageReset() });
+
+    case "nukecfg_resetmsg_ok":
       await resetNukeMessage(guild.id);
+      setNukePart(guild.id, "home");
+      return interaction.update({ components: await messagePanel(guild) });
+
+    // Lixeiras da parte Mídia
+    case "nukecfg_imgx":
+      await updateNukeConfig(guild.id, { image: "" });
+      return interaction.update({ components: await messagePanel(guild) });
+
+    case "nukecfg_thumbx":
+      await updateNukeConfig(guild.id, { thumbnail: "none" });
       return interaction.update({ components: await messagePanel(guild) });
 
     case "nukecfg_vars":
@@ -159,6 +175,12 @@ async function handleNukeConfigSelect(interaction) {
   if (customId === "nukecfg_part") {
     const part = setNukePart(guild.id, values[0]);
     return interaction.update({ components: buildNukeMessagePanel(guild, await getNukeConfig(guild.id), part) });
+  }
+
+  // Cor pronta da mensagem (valor "none" ou a chave da cor)
+  if (customId === "nukecfg_colorpick") {
+    await updateNukeConfig(guild.id, { color: PRESET_HEX[values[0]] ?? "" });
+    return interaction.update({ components: await messagePanel(guild) });
   }
 
   // Select de formato da mensagem (Container, Embed ou Texto)

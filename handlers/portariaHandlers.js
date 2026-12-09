@@ -200,6 +200,17 @@ async function handlePortariaButton(interaction) {
       return interaction.showModal(withReturn(buildThumbModal(key, config), part));
     }
 
+    // Lixeiras da parte Mídia
+    case "port_imgx":
+    case "port_thumbx": {
+      if (!ALL_KINDS.includes(key)) return;
+      const config = await getGuildConfig(guild.id);
+      if (action === "port_imgx") config[FIELDS[key].images] = [];
+      else config[FIELDS[key].thumb] = "none";
+      await config.save();
+      return interaction.update({ components: await screenFor(guild, key, part) });
+    }
+
     case "port_delay": {
       if (!GREETING_KINDS.includes(key)) return;
       const config = await getGuildConfig(guild.id);
@@ -255,6 +266,15 @@ async function handlePortariaSelect(interaction) {
     if (!ALL_KINDS.includes(key) || !["container", "text"].includes(interaction.values[0])) return;
     const config = await getGuildConfig(guild.id);
     config[FIELDS[key].style] = interaction.values[0];
+    await config.save();
+    return interaction.update({ components: await screenFor(guild, key, part) });
+  }
+
+  // Cor pronta da mensagem: port_cpick:<tipo>:<parte>
+  if (action === "port_cpick") {
+    if (!ALL_KINDS.includes(key) || !(interaction.values[0] in COLOR_PRESETS)) return;
+    const config = await getGuildConfig(guild.id);
+    config[FIELDS[key].color] = COLOR_PRESETS[interaction.values[0]].value;
     await config.save();
     return interaction.update({ components: await screenFor(guild, key, part) });
   }

@@ -145,7 +145,7 @@ function winnerPartView(doc, current, title, intro, containers) {
     left: { id: `sr:${(WIN_PARTS[at - 1] ?? part).act}:${id}`, disabled: at <= 0 },
     right: { id: `sr:${(WIN_PARTS[at + 1] ?? part).act}:${id}`, disabled: at >= WIN_PARTS.length - 1 },
     preview: { id: `sr:wnp:${id}:n` },
-    info: `Parte ${at + 1} de ${WIN_PARTS.length}  ·  ${part.label}`,
+    info: part.label,
   });
   return [head, ...containers, backRow(`sr:wn:${id}`)];
 }

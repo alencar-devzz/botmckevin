@@ -216,7 +216,7 @@ function buildBioPanelEdit(rawPanel, { report = null, note = null } = {}) {
     .addSeparatorComponents(divider())
     .addActionRowComponents(row(nav));
 
-  const title = (extra = "") => `### ${step.label}\n-# Etapa ${at + 1} de ${SECTIONS.length}  ·  ${step.desc}${extra}`;
+  const title = (extra = "") => `### ${step.label}\n-# ${step.desc}${extra}`;
   const cards = [head];
   if (note) cards.push(box().addTextDisplayComponents(text(note)));
 
@@ -606,7 +606,7 @@ function buildBioPanelEdit(rawPanel, { report = null, note = null } = {}) {
     right: { id: id("next"), disabled: at === SECTIONS.length - 1 },
     preview: { id: id("preview") },
     // A etapa Respostas já usa quase todos os 40 componentes do Discord: sem a linha de resumo
-    info: view === "resp" ? null : `Etapa ${at + 1} de ${SECTIONS.length}  ·  ${step.label}`,
+    info: view === "resp" ? null : step.label,
   });
   cards.push(backRow("bp_home"));
   return cards;

@@ -13,7 +13,9 @@ const {
 } = require("discord.js");
 const { stateBtn } = require("./stateBtn");
 const { addBackButton } = require("./backButton");
-const { editorHeader, addEditorFooter, addFormatSelect, addAction, backRow, buildEditorOverview, overviewSelect } = require("./msgEditorKit");
+const { editorHeader, partSelectMenu, partHead, buildEditorHub, textBox, imageBox, thumbBox, addColorPick, addPartNav, addFormatSelect, addAction, iconBtn, EMOJI, backRow } = require("./msgEditorKit");
+const { COLORS } = require("../utils/msgBuilder/store");
+const { SectionBuilder } = require("discord.js");
 const { group, addSetting, addSpreadRows, stateTag, tabsGroup } = require("./quickRows");
 const { textLabel, modal } = require("./modalHelpers");
 const { formatInterval } = require("../utils/bump/render");
@@ -24,10 +26,10 @@ const { DISBOARD_ID, KIND_LABEL, VARIABLES, DEFAULT_SUCCESS_KEYWORDS } = require
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3000));
 const btn = (id, label, style = ButtonStyle.Secondary, disabled = false) =>
   new ButtonBuilder().setCustomId(id).setLabel(label).setStyle(style).setDisabled(disabled);
-const MODE_LABEL = { text: "Texto", embed: "Embed", container: "Container (V2)" };
+const MODE_LABEL = { text: "Texto", embed: "Embed", container: "Container" };
 // Opções do select de formato (os mesmos três formatos de antes)
 const FORMAT_OPTIONS = [
-  { value: "container", label: MODE_LABEL.container, desc: "Components V2, com cor lateral, imagens e separadores" },
+  { value: "container", label: MODE_LABEL.container, desc: "Caixa com cor lateral, imagens e separadores" },
   { value: "embed", label: MODE_LABEL.embed, desc: "Embed clássico do Discord, com título, cor e imagens" },
   { value: "text", label: MODE_LABEL.text, desc: "Mensagem comum, só texto" },
 ];
@@ -187,153 +189,166 @@ function buildBumpChannels(guild, cfg) {
 
 // ---------- Editor de mensagem (lembrete / agradecimento) ----------
 
-// Partes do editor de mensagem (mesmo padrão do /mensagem): seletor principal no topo,
-// setas entre as partes e a prévia logo abaixo delas. A parte aberta fica em memória (por servidor e tipo).
-const MSG_PARTS = [
-  { key: "home", label: "Resumo", desc: "Situação da mensagem" },
-  { key: "text", label: "Texto", desc: "Conteúdo e variáveis" },
-  { key: "media", label: "Mídia", desc: "Imagens e imagem de canto" },
-  { key: "look", label: "Aparência", desc: "Formato, cor e horário" },
-];
+// Editor no padrão do /mensagem (ui/msgEditorKit.js): tela inicial "Editor" e as partes Texto, Mídia e Aparência.
+// A parte aberta fica em memória (por servidor e tipo).
+const PART_ORDER = ["text", "media", "look"];
+const MSG_PARTS = ["home", ...PART_ORDER];
 const openParts = new Map();
 const partKey = (guildId, kind) => `${guildId}:${kind}`;
 const getBumpPart = (guildId, kind) => openParts.get(partKey(guildId, kind)) ?? "home";
 function setBumpPart(guildId, kind, part) {
-  const key = MSG_PARTS.some((p) => p.key === part) ? part : "home";
+  const key = MSG_PARTS.includes(part) ? part : "home";
   openParts.set(partKey(guildId, kind), key);
   return key;
 }
 
-// Tela inicial da mensagem: mesmo Resumo do /mensagem (seletor, informações, áreas e prévia)
-function buildBumpMessageHome(cfg, kind) {
-  const msg = cfg[kind];
+// Cores prontas do select (as mesmas do /mensagem), guardadas como #RRGGBB
+const hexOfPreset = (c) => `#${c.value.toString(16).padStart(6, "0").toUpperCase()}`;
+const PRESET_HEX = Object.fromEntries(Object.entries(COLORS).map(([key, c]) => [key, hexOfPreset(c)]));
+
+// Resumo de uma mensagem (formato, texto, cor, imagens) usado no Editor e nas partes
+function summarize(msg) {
   const isEmbed = msg.mode === "embed";
   const isContainer = msg.mode === "container";
   const body = isContainer ? msg.containerText : isEmbed ? msg.embedDescription : msg.text;
-  const color = isContainer ? msg.containerColor : msg.embedColor;
-  const image = isContainer ? msg.containerImage : msg.embedImage;
-  const thumb = msg.thumbnailServer || (isContainer ? msg.containerThumbnail : msg.embedThumbnail);
-  return buildEditorOverview({
-    title: KIND_LABEL[kind],
-    intro: "Escolha uma área para editar a mensagem.",
-    select: overviewSelect(`bumpcfg_part:${kind}`, MSG_PARTS, "home"),
-    infoTitle: "Mensagem",
-    infoLines: [
-      `**Formato**  \`${MODE_LABEL[msg.mode]}\``,
-      `**Texto**  ${String(body ?? "").trim() ? `\`${String(body).trim().length} caracteres\`` : "`vazio`"}`,
-      `**Imagens**  \`${(image ? 1 : 0) + (thumb ? 1 : 0)}\`  ·  **Cor**  ${color ? `\`${color}\`` : "`nenhuma`"}`,
-      kind === "reminder"
-        ? "-# Quem bumpou por último e os cargos escolhidos são marcados numa linha acima da mensagem."
-        : '-# Se "Marcar no agradecimento" estiver ligado, quem bumpou é marcado numa linha acima da mensagem.',
-    ],
+  const color = isContainer ? msg.containerColor : isEmbed ? msg.embedColor : "";
+  const image = isContainer ? msg.containerImage : isEmbed ? msg.embedImage : "";
+  const thumbLink = isContainer ? msg.containerThumbnail : isEmbed ? msg.embedThumbnail : "";
+  const thumb = msg.thumbnailServer || thumbLink;
+  const colorName = !color ? "sem cor" : Object.entries(PRESET_HEX).find(([, hex]) => hex === String(color).toUpperCase())?.[0] ? COLORS[Object.entries(PRESET_HEX).find(([, hex]) => hex === String(color).toUpperCase())[0]].label : String(color).toUpperCase();
+  const imgSub = image && thumb ? "Imagem principal e miniatura" : image ? "Só a imagem principal" : thumb ? "Só a miniatura" : "Nenhuma imagem enviada";
+  const len = String(body ?? "").trim().length;
+  return {
+    isEmbed, isContainer, body, color, image, thumb, thumbLink, colorName, imgSub,
+    layout: isContainer ? "Container" : isEmbed ? "Embed" : "Texto",
+    textSub: len ? `${len.toLocaleString("pt-BR")} caracteres escritos` : "Nada escrito ainda",
+  };
+}
+
+const bumpPartSelect = (kind, current) => partSelectMenu(`bumpcfg_part:${kind}`, PART_ORDER, current);
+
+// Tela inicial: o Editor do /mensagem
+function buildBumpMessageHome(cfg, kind) {
+  const msg = cfg[kind];
+  const m = summarize(msg);
+  return buildEditorHub({
+    name: KIND_LABEL[kind],
+    trail: ["Bump reminder", KIND_LABEL[kind]],
+    layout: m.layout,
+    color: m.colorName,
+    image: Boolean(m.image || m.thumb),
     items: [
-      { title: "Conteúdo", sub: "texto e variáveis da mensagem", id: `bumpcfg_go:${kind}:text` },
-      { title: "Mídia", sub: "imagens e imagem de canto", id: `bumpcfg_go:${kind}:media` },
-      { title: "Aparência", sub: "formato, cor e horário", id: `bumpcfg_go:${kind}:look` },
+      { part: "text", sub: m.textSub, id: `bumpcfg_go:${kind}:text` },
+      { part: "media", sub: m.imgSub, id: `bumpcfg_go:${kind}:media` },
+      { part: "look", sub: m.layout, id: `bumpcfg_go:${kind}:look` },
     ],
-    preview: { id: `bumpcfg_preview:${kind}` },
-    footer: [btn("bumpcfg_home", "Voltar")],
+    reset: { id: `bumpcfg_resetmsg:${kind}`, hint: "As opções abaixo editam esta mensagem. A lixeira restaura o padrão." },
+    previewId: `bumpcfg_preview:${kind}`,
+    backId: "bumpcfg_home",
   });
+}
+
+function buildBumpMessageReset(kind) {
+  return [
+    editorHeader(`Restaurar · ${KIND_LABEL[kind]}`),
+    new ContainerBuilder()
+      .addTextDisplayComponents(text("### Tem certeza?\n-# O texto, as imagens, a cor e o formato desta mensagem voltam ao padrão. As mensagens já enviadas no canal não mudam."))
+      .addActionRowComponents(new ActionRowBuilder().addComponents(btn(`bumpcfg_resetmsg_ok:${kind}`, "Restaurar tudo", ButtonStyle.Danger), btn(`bumpcfg_go:${kind}:home`, "Cancelar"))),
+  ];
 }
 
 function buildBumpMessagePage(cfg, kind, part = "home") {
   const msg = cfg[kind];
-  const isEmbed = msg.mode === "embed";
-  const isContainer = msg.mode === "container";
-  const current = MSG_PARTS.some((p) => p.key === part) ? part : "home";
+  const m = summarize(msg);
+  const current = MSG_PARTS.includes(part) ? part : "home";
   if (current === "home") return buildBumpMessageHome(cfg, kind);
-  const at = MSG_PARTS.findIndex((p) => p.key === current);
 
-  const header = editorHeader(
-    KIND_LABEL[kind],
-    new StringSelectMenuBuilder()
-      .setCustomId(`bumpcfg_part:${kind}`)
-      .setPlaceholder("Escolha a parte da mensagem para editar")
-      .addOptions(MSG_PARTS.map((p) => ({ label: p.label, description: p.desc, value: p.key, default: p.key === current }))),
-    {
-      intro:
-        `-# Formato atual: **${MODE_LABEL[msg.mode]}**. ` +
-        (kind === "reminder"
-          ? "Quem bumpou por último e os cargos escolhidos são marcados numa linha acima da mensagem."
-          : "Se \"Marcar no agradecimento\" estiver ligado, quem bumpou é marcado numa linha acima da mensagem."),
-    }
-  );
-
-  const body = new ContainerBuilder();
+  const head = partHead(current, KIND_LABEL[kind], bumpPartSelect(kind, current));
+  const goId = (key) => `bumpcfg_go:${kind}:${key}`;
+  const body = [];
+  let sub = "";
 
   if (current === "text") {
-    const shown = isContainer
-      ? [
-          "**Container (Components V2)**",
-          codeBlock(msg.containerText, 700),
-          "-# Uma linha só com `[separador]` vira um separador dentro do container.",
-        ]
-      : isEmbed
-      ? [
-          "**Embed**",
-          `**Título:** ${inline(msg.embedTitle)}${msg.embedUrl ? " (com link)" : ""}`,
-          `**Descrição:** ${codeBlock(msg.embedDescription, 500)}`,
-          `**Autor:** ${inline(msg.embedAuthor, 40)} · **Rodapé:** ${inline(msg.embedFooter, 40)}`,
-        ]
-      : ["**Texto da mensagem**", codeBlock(msg.text, 700)];
-
-    const vars = VARIABLES.map(([name, desc]) => `\`${name}\` ${desc}`).join("\n");
-    body
-      .addTextDisplayComponents(text(shown.join("\n")), text(`**Variáveis disponíveis**\n-# ${vars.replace(/\n/g, "\n-# ")}`))
-      ;
-    addAction(body, { title: "Editar texto", desc: "Escreva o conteúdo da mensagem (Container ou texto comum).", id: `bumpcfg_text:${kind}`, emoji: "pencil", style: ButtonStyle.Primary, disabled: isEmbed });
-    addAction(body, { title: "Editar embed", desc: "Título, descrição, autor e rodapé da embed.", id: `bumpcfg_embed:${kind}`, emoji: "pencil", disabled: !isEmbed });
-    addAction(body, { title: "Restaurar esta mensagem", desc: "Volta o texto e o visual ao padrão.", id: `bumpcfg_resetmsg:${kind}`, emoji: "reload", style: ButtonStyle.Danger });
+    const vars = VARIABLES.map(([name]) => `\`${name}\``).join(" ");
+    if (m.isEmbed) {
+      body.push(
+        textBox({
+          body: msg.embedDescription,
+          info: [
+            `Título: ${msg.embedTitle ? `\`${String(msg.embedTitle).slice(0, 60)}\`` : "`vazio`"}  ·  Autor: ${msg.embedAuthor ? `\`${String(msg.embedAuthor).slice(0, 40)}\`` : "`vazio`"}  ·  Rodapé: ${msg.embedFooter ? `\`${String(msg.embedFooter).slice(0, 40)}\`` : "`vazio`"}`,
+            `Variáveis: ${vars}`,
+            "Markdown do Discord funciona normalmente. Emojis do servidor entram como `<:nome:id>`.",
+          ],
+          editId: `bumpcfg_embed:${kind}`,
+        })
+      );
+    } else {
+      body.push(
+        textBox({
+          body: m.body,
+          info: [
+            m.isContainer ? "Uma linha só com `[separador]` vira um separador dentro do container." : "Mensagem comum, só texto.",
+            `Variáveis: ${vars}`,
+            "Markdown do Discord funciona normalmente. Emojis do servidor entram como `<:nome:id>`.",
+          ],
+          editId: `bumpcfg_text:${kind}`,
+        })
+      );
+    }
+    sub = m.textSub;
   }
 
   if (current === "media") {
-    const imageState = isContainer ? msg.containerImage : msg.embedImage;
-    const thumbState = msg.thumbnailServer ? "ícone do servidor" : (isContainer ? msg.containerThumbnail : msg.embedThumbnail) ? "link definido" : "nenhuma";
-    body.addTextDisplayComponents(
-      text(
-        [
-          "### Imagens",
-          `**Imagem:** ${imageState ? "definida" : "nenhuma"}  ·  **Imagem de canto:** ${thumbState}`,
-          msg.mode === "text" ? "-# O formato Texto não usa imagens. Troque o formato na parte Aparência." : "-# A imagem de canto pode ser o ícone do servidor ou um link.",
-        ].join("\n")
-      )
-    );
-    if (isEmbed) addAction(body, { title: "Imagens e links", desc: "Imagem grande e links da embed.", id: `bumpcfg_media:${kind}`, emoji: "gallery", style: ButtonStyle.Primary });
-    if (isContainer) addAction(body, { title: "Cor e imagens", desc: "Cor lateral e imagem do container.", id: `bumpcfg_embed:${kind}`, emoji: "gallery", style: ButtonStyle.Primary });
-    addAction(body, { title: `Imagem de canto  ·  ${msg.thumbnailServer ? "Servidor" : "Link"}`, desc: "Alterna entre o ícone do servidor e um link.", id: `bumpcfg_thumb:${kind}`, emoji: "gallery", disabled: msg.mode === "text" });
+    const modalId = m.isEmbed ? `bumpcfg_media:${kind}` : `bumpcfg_embed:${kind}`;
+    const off = msg.mode === "text";
+    const principal = imageBox({
+      source: m.image,
+      notes: [off ? "O formato Texto não usa imagens. Troque o formato na parte Aparência." : m.isEmbed ? "No Embed, a imagem fica sempre no fim do embed." : "Ela aparece abaixo do texto.", "Link direto de imagem (png, jpg, gif ou webp)."],
+      setId: off ? `bumpcfg_go:${kind}:look` : modalId,
+      delId: `bumpcfg_imgx:${kind}`,
+    });
+    const miniatura = thumbBox({
+      source: m.thumbLink,
+      tagText: msg.thumbnailServer ? "`ícone do servidor`" : m.thumbLink ? "`link`" : "`vazia`",
+      notes: [m.isEmbed ? "No Embed, aparece no canto do embed." : "Fica ao lado do primeiro trecho de texto.", "Com o ícone do servidor ligado, ele vale no lugar do link."],
+      setId: off ? `bumpcfg_go:${kind}:look` : modalId,
+      delId: `bumpcfg_thumbx:${kind}`,
+      disabled: off,
+    });
+    addAction(miniatura, {
+      title: `Ícone do servidor  ·  ${msg.thumbnailServer ? "ligado" : "desligado"}`,
+      desc: "Usa a imagem do servidor como miniatura.",
+      id: `bumpcfg_thumb:${kind}`,
+      emoji: msg.thumbnailServer ? "on" : "off",
+      disabled: off,
+    });
+    body.push(principal, miniatura);
+    sub = m.imgSub;
   }
 
   if (current === "look") {
-    const color = isContainer ? msg.containerColor : msg.embedColor;
-    // Formato por select menu (igual ao /mensagem); abaixo ficam cor, imagens e horário
-    addFormatSelect(body, {
-      customId: `bumpcfg_format:${kind}`,
-      current: msg.mode,
-      options: FORMAT_OPTIONS,
-      hint: "Como a mensagem aparece no canal.",
-    });
-    body.addSeparatorComponents(new SeparatorBuilder());
-    body.addTextDisplayComponents(
-      text(
-        [
-          "### Aparência",
-          `**Cor lateral:** ${color ? `\`${color}\`` : "`nenhuma`"}`,
-          isEmbed ? `**Horário na embed:** ${yesNo(msg.embedTimestamp)}` : "-# Horário só existe no formato Embed.",
-        ].join("\n")
-      )
-    );
-    addAction(body, { title: `Horário na embed  ·  ${yesNo(msg.embedTimestamp)}`, desc: "Mostra a hora de envio no rodapé da embed.", id: `bumpcfg_ts:${kind}`, emoji: msg.embedTimestamp ? "on" : "off", disabled: !isEmbed });
-    addAction(body, { title: isContainer ? "Cor e imagens" : "Cor da embed", desc: "Cor lateral e imagens da mensagem.", id: `bumpcfg_embed:${kind}`, emoji: "palette", disabled: !isEmbed && !isContainer });
+    const look = new ContainerBuilder();
+    addFormatSelect(look, { customId: `bumpcfg_format:${kind}`, current: msg.mode, options: FORMAT_OPTIONS, hint: "Como a mensagem aparece no canal." });
+    if (m.isEmbed) {
+      look.addSectionComponents(
+        new SectionBuilder()
+          .addTextDisplayComponents(text(`**Horário na embed**  ·  ${msg.embedTimestamp ? "ligado" : "desligado"}\n-# Mostra a hora de envio no rodapé da embed.`))
+          .setButtonAccessory(iconBtn(`bumpcfg_ts:${kind}`, msg.embedTimestamp ? EMOJI.on : EMOJI.off))
+      );
+    }
+    body.push(look);
+    sub = m.layout;
   }
 
-  addEditorFooter(body, {
-    left: { id: `bumpcfg_go:${kind}:${(MSG_PARTS[at - 1] ?? MSG_PARTS[at]).key}`, disabled: at <= 0 },
-    right: { id: `bumpcfg_go:${kind}:${(MSG_PARTS[at + 1] ?? MSG_PARTS[at]).key}`, disabled: at >= MSG_PARTS.length - 1 },
-    preview: { id: `bumpcfg_preview:${kind}` },
-    info: `${KIND_LABEL[kind]}  ·  Parte ${at} de ${MSG_PARTS.length - 1}  ·  ${MSG_PARTS[at].label}`,
+  addPartNav(body[body.length - 1], {
+    order: PART_ORDER,
+    current,
+    goId,
+    previewId: `bumpcfg_preview:${kind}`,
+    info: `${KIND_LABEL[kind]}  ·  ${sub}`,
   });
 
-  return [header, body, backRow("bumpcfg_home")];
+  return [head, ...body, backRow(goId("home"))];
 }
 
 // ---------- Modais ----------
@@ -474,11 +489,24 @@ function buildMediaModal(cfg, kind) {
   );
 }
 
+// Cor sob medida (hexadecimal), aberta pelo ícone de pincel da parte Aparência
+function buildHexModal(cfg, kind) {
+  const m = cfg[kind];
+  const current = m.mode === "container" ? m.containerColor : m.embedColor;
+  return modal(
+    `bumpcfg_modal:hex:${kind}`,
+    `Cor sob medida: ${KIND_LABEL[kind]}`,
+    textLabel({ id: "color", label: "Cor em hexadecimal", description: "Ex.: #FF8800. Vazio = sem cor (no Embed, a cor padrão).", max: 7, value: current, placeholder: "#FF8800" })
+  );
+}
+
 module.exports = {
   buildBumpHome,
+  buildHexModal,
   buildBumpResetConfirm,
   buildBumpChannels,
   buildBumpMessagePage,
+  buildBumpMessageReset,
   getBumpPart,
   setBumpPart,
   buildTimingModal,

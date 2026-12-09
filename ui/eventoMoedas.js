@@ -12,10 +12,10 @@ const {
 } = require("discord.js");
 const D = require("../utils/eventoMoedas/defaults");
 const { getBlock } = require("../utils/eventoMoedas/store");
-const { LAYOUTS, COLORS, colorLabel, isStored } = require("../utils/msgBuilder/store");
+const { COLORS, colorLabel } = require("../utils/msgBuilder/store");
 const { textLength } = require("../utils/msgBuilder/render");
 const { addBackButton } = require("./backButton");
-const { editorHeader: kitHeader, addEditorFooter, addFormatSelect, backRow, buildEditorOverview, overviewSelect } = require("./msgEditorKit");
+const { editorHeader, partSelectMenu, partHead, buildEditorHub, textBox, imageBox, thumbBox, addColorPick, addWideToggle, addPartNav, addFormatSelect, backRow } = require("./msgEditorKit");
 const { group, addSetting, addSpreadRows, stateTag, tabsGroup } = require("./quickRows");
 const { formatDuration } = require("../utils/eventoMoedas/time");
 
@@ -298,93 +298,59 @@ function limpezaView(config) {
   return [header, embed, win, trigger, tempos];
 }
 
-// ======================= editor das mensagens (estilo n!msg) =======================
+// ======================= editor das mensagens (padrão do /mensagem) =======================
 //
-// Alvos: "embed" (mensagem do evento) e "win" (mensagem do ganhador). Telas: home, text, media, look.
-
-const sourceTag = (source) => (!source ? "`vazia`" : isStored(source) ? "`arquivo enviado`" : "`link`");
-
-const quote = (value, max = 600) =>
-  (value.length > max ? `${value.slice(0, max)}...` : value)
-    .split("\n")
-    .map((line) => `> ${line}`)
-    .join("\n");
+// Alvos: "embed" (mensagem do evento) e "win" (mensagem do ganhador). Telas: home (Editor), text, media, look.
+// Todas as telas vêm de ui/msgEditorKit.js, a cópia fiel do editor do /mensagem.
 
 // Select de formato único (igual ao /mensagem): junta o tipo (Componentes V2 ou Embed) com o formato da caixa
 const FORMAT_OPTIONS = [
-  { value: "box", label: "Caixa", desc: "Componentes V2, com barra de cor" },
+  { value: "box", label: "Container", desc: "Componentes V2, com barra de cor" },
   { value: "plain", label: "Solto", desc: "Componentes V2, sem caixa" },
-  { value: "image", label: "Só imagem", desc: "Componentes V2, apenas a imagem" },
+  { value: "image", label: "Apenas imagem", desc: "Componentes V2, apenas a imagem" },
   { value: "embed", label: "Embed", desc: "Embed clássico do Discord, com barra de cor, texto e imagem" },
 ];
 const formatValue = (b) => (b.mode === "embed" ? "embed" : b.layout);
+const formatLabel = (b) => FORMAT_OPTIONS.find((o) => o.value === formatValue(b))?.label ?? "Container";
 
-const PARTS = {
-  home: ["Resumo", "Situação da mensagem"],
-  text: ["Texto", "Conteúdo, separadores e variáveis"],
-  media: ["Mídia", "Imagem principal e miniatura"],
-  look: ["Aparência", "Formato, cor e espaçamento"],
-};
-
-const varLine = (T) => T.variables.map(([v, d]) => `\`${v}\`  ${d}`);
+const PART_ORDER = ["text", "media", "look"];
 const colorText = (T, b) => (!b.color && T.defaultColor ? `padrão (${colorLabel(T.defaultColor).toLowerCase()})` : colorLabel(b.color));
+const hexOf = (color) => (/^#[0-9a-f]{6}$/i.test(color ?? "") ? String(color).toUpperCase() : null);
 
-// Cabeçalho do editor (igual ao /mensagem): título, frase curta e o seletor principal da parte
-function editorHeader(T, target, current) {
-  return kitHeader(
-    T.title,
-    new StringSelectMenuBuilder()
-      .setCustomId(`em:ed:${target}:part_pick`)
-      .setPlaceholder("Escolha o que editar")
-      .addOptions(Object.entries(PARTS).map(([value, [label, description]]) => ({ label, description, value, default: value === current }))),
-    { intro: `-# ${T.intro}` }
-  );
-}
+const partPick = (target, current) => partSelectMenu(`em:ed:${target}:part_pick`, PART_ORDER, current);
+const goId = (target) => (part) => `em:ed:${target}:${part}`;
 
-// Fim de cada tela (igual ao /mensagem): setas e prévia dentro do último container e Voltar solto embaixo.
-// As setas usam os mesmos botões de navegação que já existiam (em:ed:<alvo>:<parte>).
-const PART_ORDER = Object.keys(PARTS);
-function editorFinish(containers, target, current, back) {
-  const at = PART_ORDER.indexOf(current);
-  addEditorFooter(containers[containers.length - 1], {
-    left: { id: `em:ed:${target}:${PART_ORDER[at - 1] ?? current}`, disabled: at <= 0 },
-    right: { id: `em:ed:${target}:${PART_ORDER[at + 1] ?? current}`, disabled: at >= PART_ORDER.length - 1 },
-    preview: { id: `em:ed:${target}:prev` },
-    info: `${PARTS[current][0]}  ·  Parte ${at + 1} de ${PART_ORDER.length}`,
+// Fim de cada tela: setas e prévia dentro do último container e o Voltar solto embaixo (volta ao Editor)
+function editorFinish(containers, target, current, sub) {
+  addPartNav(containers[containers.length - 1], {
+    order: PART_ORDER,
+    current,
+    goId: goId(target),
+    previewId: `em:ed:${target}:prev`,
+    info: `${D.TARGETS[target].title}  ·  ${sub}`,
   });
-  return [...containers, backRow(back)];
+  return [...containers, backRow(`em:ed:${target}:back`)];
 }
 
-// Tela inicial do editor: mesmo Resumo do /mensagem (seletor, informações, áreas e prévia)
+// Tela inicial: o Editor do /mensagem (situação, áreas com ícone e prévia completa)
 function editorHome(config, target) {
   const T = D.TARGETS[target];
   const b = getBlock(config, target);
   const len = textLength(b.text);
-
-  return buildEditorOverview({
-    title: T.title,
-    intro: `-# ${T.intro}`,
-    select: overviewSelect(
-      `em:ed:${target}:part_pick`,
-      Object.entries(PARTS).map(([key, [label, desc]]) => ({ key, label, desc })),
-      "home"
-    ),
-    infoTitle: "Mensagem",
-    infoLines: [
-      `**Texto**  ${len ? `\`${num(len)} caracteres\`` : "`padrão`"}`,
-      `**Tipo**  \`${b.mode === "embed" ? "Embed" : "Componentes V2"}\``,
-      b.mode === "embed" ? `**Cor**  \`${colorText(T, b)}\`` : `**Formato**  \`${LAYOUTS[b.layout]?.label ?? "Caixa"}\`  ·  **Cor**  \`${colorText(T, b)}\``,
-      `**Imagem**  ${sourceTag(b.image)}  ·  **Miniatura**  ${sourceTag(b.thumb)}`,
-      ...(b.mode === "embed" ? [] : [`**Espaçamento amplo**  \`${yesNo(b.wide)}\``]),
-      `-# Variáveis: ${T.variables.map(([v]) => `\`${v}\``).join("  ")}`,
-    ],
+  return buildEditorHub({
+    name: T.title,
+    trail: ["Evento de Moedas", T.title],
+    layout: formatLabel(b),
+    color: "",
+    image: Boolean(b.image || b.thumb),
     items: [
-      { title: "Conteúdo", sub: "texto, separadores e variáveis", id: `em:ed:${target}:text` },
-      { title: "Mídia", sub: "imagem principal e miniatura", id: `em:ed:${target}:media` },
-      { title: "Aparência", sub: "formato, cor e espaçamento", id: `em:ed:${target}:look` },
+      { part: "text", sub: len ? `${num(len)} caracteres escritos` : "Texto padrão", id: goId(target)("text") },
+      { part: "media", sub: b.image && b.thumb ? "Imagem principal e miniatura" : b.image ? "Só a imagem principal" : b.thumb ? "Só a miniatura" : "Nenhuma imagem enviada", id: goId(target)("media") },
+      { part: "look", sub: `${formatLabel(b)}${b.mode !== "embed" && b.wide ? " · espaço amplo" : ""}`, id: goId(target)("look") },
     ],
-    preview: { id: `em:ed:${target}:prev` },
-    footer: [btn("em:home", "Voltar"), btn(`em:ed:${target}:reset`, "Restaurar padrão", ButtonStyle.Danger)],
+    reset: { id: `em:ed:${target}:reset`, hint: "As opções abaixo editam esta mensagem. A lixeira restaura o padrão." },
+    previewId: `em:ed:${target}:prev`,
+    backId: "em:home",
   });
 }
 
@@ -393,115 +359,66 @@ function editorText(config, target) {
   const b = getBlock(config, target);
   const empty = !b.text.trim();
 
-  const atual = box()
-    .addTextDisplayComponents(
-      text(
-        [
-          "### Texto atual",
-          quote(empty ? T.defaultText : b.text),
-          empty ? "-# Nenhum texto personalizado: este é o texto padrão." : `-# ${num(b.text.length)} de ${num(T.maxText)} caracteres.`,
-        ].join("\n")
-      )
-    )
-    .addActionRowComponents(
-      row(btn(`em:ed:${target}:txt`, "Editar texto", ButtonStyle.Primary), btn(`em:ed:${target}:txtx`, "Voltar ao texto padrão", ButtonStyle.Danger, empty))
-    );
+  const atual = textBox({
+    body: empty ? T.defaultText : b.text,
+    info: [
+      empty ? "Nenhum texto personalizado: este é o texto padrão." : `Usado na mensagem: ${num(b.text.length)} de ${num(T.maxText)} caracteres.`,
+      `Variáveis: ${T.variables.map(([v, d]) => `\`${v}\` ${d}`).join("  ·  ")}`,
+      "Markdown do Discord funciona normalmente. Emojis do servidor entram como `<:nome:id>`.",
+    ],
+    editId: `em:ed:${target}:txt`,
+    clearId: `em:ed:${target}:txtx`,
+    clearDisabled: empty,
+  });
 
-  const variaveis = box().addTextDisplayComponents(
-    text(
-      [
-        "### Variáveis",
-        ...varLine(T).map((l) => `-# ${l}`),
-        "-# Markdown do Discord funciona normalmente. Emojis do servidor entram como `<:nome:id>`.",
-      ].join("\n")
-    )
-  );
-
-  return editorFinish([editorHeader(T, target, "text"), atual, variaveis], target, "text", `em:ed:${target}:back`);
+  return editorFinish([partHead("text", T.title, partPick(target, "text")), atual], target, "text", empty ? "Texto padrão" : `${num(b.text.length)} caracteres escritos`);
 }
 
 function editorMedia(config, target) {
   const T = D.TARGETS[target];
   const b = getBlock(config, target);
+  const embed = b.mode === "embed";
 
-  const principal = box()
-    .addTextDisplayComponents(
-      text(`### Imagem principal  ${sourceTag(b.image)}\n-# ${b.mode === "embed" ? "Aparece no fim da embed." : "Aparece abaixo do texto."} Envie um arquivo ou use um link (png, jpg, gif ou webp).`)
-    )
-    .addActionRowComponents(
-      row(btn(`em:ed:${target}:img`, b.image ? "Trocar imagem" : "Definir imagem", ButtonStyle.Primary), btn(`em:ed:${target}:imgx`, "Remover imagem", ButtonStyle.Danger, !b.image))
-    );
+  const principal = imageBox({
+    source: b.image,
+    notes: [embed ? "No Embed, a imagem fica sempre no fim do embed." : "Ela aparece abaixo do texto.", "Arquivo enviado ou link (png, jpg, gif ou webp)."],
+    setId: `em:ed:${target}:img`,
+    delId: `em:ed:${target}:imgx`,
+  });
+  const miniatura = thumbBox({
+    source: b.thumb,
+    notes: [
+      `Fica ao lado do primeiro trecho de texto. ${b.layout === "image" && !embed ? "Não aparece no formato Apenas imagem." : embed ? "No Embed, aparece no canto do embed." : "Sem texto na mensagem, ela não aparece."}`,
+    ],
+    setId: `em:ed:${target}:thumb`,
+    delId: `em:ed:${target}:thumbx`,
+  });
 
-  const miniatura = box()
-    .addTextDisplayComponents(
-      text(
-        `### Miniatura  ${sourceTag(b.thumb)}\n-# ${
-          b.mode === "embed"
-            ? "Fica no canto superior direito da embed."
-            : `Fica ao lado do primeiro trecho de texto. ${b.layout === "image" ? "Não aparece no formato Só imagem." : "Sem texto na mensagem, ela não aparece."}`
-        }`
-      )
-    )
-    .addActionRowComponents(
-      row(btn(`em:ed:${target}:thumb`, b.thumb ? "Trocar miniatura" : "Definir miniatura", ButtonStyle.Primary), btn(`em:ed:${target}:thumbx`, "Remover miniatura", ButtonStyle.Danger, !b.thumb))
-    );
-
-  return editorFinish([editorHeader(T, target, "media"), principal, miniatura], target, "media", `em:ed:${target}:back`);
+  const sub = b.image && b.thumb ? "Imagem principal e miniatura" : b.image ? "Só a imagem principal" : b.thumb ? "Só a miniatura" : "Nenhuma imagem enviada";
+  return editorFinish([partHead("media", T.title, partPick(target, "media")), principal, miniatura], target, "media", sub);
 }
 
 function editorLook(config, target) {
   const T = D.TARGETS[target];
   const b = getBlock(config, target);
-
   const isEmbed = b.mode === "embed";
 
-  const formato = box().addTextDisplayComponents(
-    text(
-      isEmbed
-        ? "-# Embed clássico: título, texto, imagem e miniatura. Espaçamento e formato da caixa só existem nos Componentes V2."
-        : "-# Componentes V2: separadores, formatos e espaçamento. Escolha Embed se preferir a embed clássica."
-    )
-  );
-  addFormatSelect(formato, {
+  // Tudo da aparência num container só, como no /mensagem: formato, cor da barra, cor sob medida e espaçamento
+  const look = box();
+  addFormatSelect(look, {
     customId: `em:ed:${target}:layout_pick`,
     current: formatValue(b),
     options: FORMAT_OPTIONS,
-    hint: "Como a mensagem aparece no canal.",
+    hint: "O Embed não pode ser misturado com Container ou Apenas imagem na mesma mensagem.",
   });
+  if (!isEmbed) addWideToggle(look, { id: `em:ed:${target}:wide`, on: Boolean(b.wide) });
 
-  const first = T.defaultColor
-    ? { label: `Padrão (${colorLabel(T.defaultColor).toLowerCase()})`, value: "default", default: !b.color }
-    : { label: "Sem cor", value: "none", default: !b.color };
-  const options = [first];
-  if (T.defaultColor) options.push({ label: "Sem cor", value: "none", default: b.color === "none" });
-  options.push(...Object.entries(COLORS).map(([value, c]) => ({ label: c.label, value, default: b.color === value })));
-
-  const cor = box()
-    .addTextDisplayComponents(
-      text(
-        `### Cor ${isEmbed ? "da embed" : "da caixa"}  \`${colorText(T, b)}\`\n-# ${
-          isEmbed ? "Barra de cor na lateral da embed." : b.layout === "box" ? "Barra de cor na lateral da caixa." : "A cor só vale no formato Caixa."
-        }`
-      )
-    )
-    .addActionRowComponents(
-      row(new StringSelectMenuBuilder().setCustomId(`em:ed:${target}:color_pick`).setPlaceholder("Escolha uma cor pronta").addOptions(options)),
-      row(btn(`em:ed:${target}:hex`, "Cor personalizada"))
-    );
-
-  const espaco = box()
-    .addTextDisplayComponents(text(`### Espaçamento amplo  \`${b.wide ? "Ligado" : "Desligado"}\`\n-# Todos os separadores da mensagem ficam com espaçamento amplo.`))
-    .addActionRowComponents(
-      row(b.wide ? btn(`em:ed:${target}:wide`, "Desligar espaçamento", ButtonStyle.Danger) : btn(`em:ed:${target}:wide`, "Ligar espaçamento", ButtonStyle.Success))
-    );
-
-  if (isEmbed) return editorFinish([editorHeader(T, target, "look"), formato, cor], target, "look", `em:ed:${target}:back`);
-  return editorFinish([editorHeader(T, target, "look"), formato, cor, espaco], target, "look", `em:ed:${target}:back`);
+  return editorFinish([partHead("look", T.title, partPick(target, "look")), look], target, "look", formatLabel(b));
 }
 
 function editorReset(target) {
   const T = D.TARGETS[target];
-  const header = box().addTextDisplayComponents(text(`### Restaurar ${T.title.toLowerCase()}`));
+  const header = editorHeader(`Restaurar · ${T.title}`);
   const body = box()
     .addTextDisplayComponents(text("### Tem certeza?\n-# O texto, as imagens, a cor e o formato voltam ao padrão. As mensagens já enviadas no canal não mudam."))
     .addActionRowComponents(row(btn(`em:ed:${target}:reset_ok`, "Restaurar tudo", ButtonStyle.Danger), btn(`em:ed:${target}:home`, "Cancelar")));

@@ -12,7 +12,7 @@ const {
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
 const { textLabel, modal } = require("./modalHelpers");
-const { editorHeader, addEditorFooter, backRow, iconBtn, buildEditorOverview, overviewSelect } = require("./msgEditorKit");
+const { editorHeader, addEditorFooter, buildEditorHub, backRow, iconBtn } = require("./msgEditorKit");
 const { DEFAULT_TEXTS } = require("../utils/roleManageDefaults");
 
 // Painéis do menu: Moderação → Gerenciamento de cargos
@@ -146,26 +146,22 @@ const shown = (cfg, key, fallback = "Sem texto") => {
 
 const hexOf = (color) => (color === null ? "sem cor" : `#${color.toString(16).padStart(6, "0").toUpperCase()}`);
 
-// Tela inicial do editor: mesmo Resumo do /mensagem (seletor, informações, áreas e prévia)
+// Tela inicial do editor: o Editor do /mensagem
 function buildRoleManageHome(cfg) {
-  return buildEditorOverview({
-    title: "Painel de cargos",
-    intro: "Escolha uma área para editar o painel.",
-    select: overviewSelect("rmcfg_edpart", ED_PARTS, "home"),
-    infoTitle: "Painel",
-    infoLines: [
-      `**Título**  ${shown(cfg, "title")}`,
-      `**Cor**  \`${hexOf(cfg.color)}\`  ·  **Miniatura**  \`${thumbLabel(cfg.thumbnail)}\``,
-      `**Cargos por página**  \`${cfg.perPage}\``,
-      "-# Como o painel do comando de cargos aparece para quem usa.",
-    ],
+  return buildEditorHub({
+    name: "Painel de cargos",
+    trail: ["Gerenciamento de cargos", "Painel de cargos"],
+    layout: "Container",
+    color: hexOf(cfg.color),
+    image: Boolean(cfg.thumbnail),
     items: [
-      { title: "Textos", sub: "título, descrições, rodapé e avisos", id: "rmcfg_edgo:texts" },
-      { title: "Botões", sub: "nome de cada botão do painel", id: "rmcfg_edgo:buttons" },
-      { title: "Aparência", sub: "cor, miniatura e cargos por página", id: "rmcfg_edgo:look" },
+      { part: "text", sub: "Título, descrições, rodapé e avisos", id: "rmcfg_edgo:texts" },
+      { part: "btns", sub: "Nome de cada botão do painel", id: "rmcfg_edgo:buttons" },
+      { part: "look", sub: "Cor, miniatura e cargos por página", id: "rmcfg_edgo:look" },
     ],
-    preview: { id: "rmcfg_edprev" },
-    footer: [btn("rmcfg_home", "Voltar")],
+    previewId: "rmcfg_edprev",
+    previewHint: "Veja o painel como ele aparece, antes de usar.",
+    backId: "rmcfg_home",
   });
 }
 
@@ -179,8 +175,7 @@ function buildRoleManageEditor(cfg, part = "home") {
     new StringSelectMenuBuilder()
       .setCustomId("rmcfg_edpart")
       .setPlaceholder("Escolha a parte do painel para editar")
-      .addOptions(ED_PARTS.map((p) => ({ label: p.label, description: p.desc, value: p.key, default: p.key === current }))),
-    { intro: "-# Como o painel do comando de cargos aparece para quem usa." }
+      .addOptions(ED_PARTS.filter((p) => p.key !== "home").map((p) => ({ label: p.label, description: p.desc, value: p.key, default: p.key === current }))),
   );
 
   const body = [];
@@ -263,16 +258,16 @@ function buildRoleManageEditor(cfg, part = "home") {
   }
 
   addEditorFooter(last, {
-    left: { id: `rmcfg_edgo:${ED_KEYS[at - 1] ?? current}`, disabled: at <= 0 },
+    left: { id: `rmcfg_edgo:${ED_KEYS[at - 1] ?? current}`, disabled: at <= 1 },
     right: { id: `rmcfg_edgo:${ED_KEYS[at + 1] ?? current}`, disabled: at >= ED_KEYS.length - 1 },
     preview: { id: "rmcfg_edprev" },
-    info: `Parte ${at} de ${ED_KEYS.length - 1}  ·  ${info}`,
+    info: `Painel de cargos  ·  ${info}`,
     title: "Prévia do painel",
     hint: "Veja o painel como ele aparece, antes de usar.",
   });
   body.push(last);
 
-  return [head, ...body, backRow("rmcfg_home")];
+  return [head, ...body, backRow("rmcfg_edgo:home")];
 }
 
 // ---------- Editor da regra de um cargo ----------
