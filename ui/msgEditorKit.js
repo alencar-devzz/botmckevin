@@ -19,6 +19,8 @@ const EMOJI = {
   more: { name: "more", id: "1576686110333992990" },
   trash: { name: "trash", id: "1576686145683718164" },
   reload: { name: "reload2", id: "1576686116386381984" },
+  on: { name: "on4", id: "1579996428456034514" },
+  off: { name: "off4", id: "1579996465475100862" },
   left: { name: "left2", id: "1576686022643814480" },
   right: { name: "right2", id: "1576686028587012217" },
   search: { name: "search", id: "1576686122501808438" },
@@ -92,6 +94,18 @@ function addEditorFooter(container, { left, right, preview, info, title = "Prév
   return container;
 }
 
+// Uma ação do editor no estilo do /mensagem: título em negrito, descrição pequena e, à direita,
+// o botão cinza só com o ícone (nada de botão com texto solto). Entra dentro do container da parte.
+//   emoji: chave do EMOJI (ex.: "pencil", "palette", "gallery", "reload", "on", "off")  ·  style: ButtonStyle
+function addAction(container, { title, desc, id, emoji = "pencil", style = ButtonStyle.Secondary, disabled = false }) {
+  container.addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(text(`**${title}**${desc ? `\n-# ${desc}` : ""}`))
+      .setButtonAccessory(iconBtn(id, EMOJI[emoji] ?? emoji, style).setDisabled(Boolean(disabled)))
+  );
+  return container;
+}
+
 // Seletor de formato da mensagem (igual ao "Formato do bloco" do /mensagem): título com o formato atual,
 // uma frase curta e o select menu logo abaixo. Entra dentro do container da parte Aparência.
 //   options: [{ value, label, desc }]  ·  current: value selecionado
@@ -154,4 +168,4 @@ function overviewSelect(customId, parts, current = "home") {
 // Linha de voltar, solta embaixo dos containers (igual ao /mensagem)
 const backRow = (id, label = "Voltar") => row(btn(id, label));
 
-module.exports = { EMOJI, autoEmoji, withAutoIcon, itemEmoji, iconBtn, editorHeader, addEditorFooter, addFormatSelect, backRow, buildEditorOverview, overviewSelect };
+module.exports = { EMOJI, addAction, autoEmoji, withAutoIcon, itemEmoji, iconBtn, editorHeader, addEditorFooter, addFormatSelect, backRow, buildEditorOverview, overviewSelect };

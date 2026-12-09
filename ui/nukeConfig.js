@@ -14,7 +14,7 @@ const {
 } = require("discord.js");
 const { stateBtn } = require("./stateBtn");
 const { addBackButton } = require("./backButton");
-const { editorHeader, addEditorFooter, addFormatSelect, backRow, buildEditorOverview, overviewSelect } = require("./msgEditorKit");
+const { editorHeader, addEditorFooter, addFormatSelect, addAction, backRow, buildEditorOverview, overviewSelect } = require("./msgEditorKit");
 const { group, addSetting, addSpreadRows, stateTag, tabsGroup } = require("./quickRows");
 const { textLabel, uploadLabel, modal } = require("./modalHelpers");
 const { MODE_LABEL, MODE_SHORT, VARIABLES, TOKENS, DEFAULTS } = require("../utils/nuke/defaults");
@@ -195,15 +195,10 @@ function buildNukeMessagePanel(guild, cfg, part = "home") {
         `**Rodapé:** ${cfg.embedFooter.trim() ? code(clip(cfg.embedFooter, 80)) : "`(vazio)`"}`
       );
     }
-    body
-      .addTextDisplayComponents(text("### Texto atual"), text(lines.join("\n")))
-      .addActionRowComponents(
-        new ActionRowBuilder().addComponents(
-          btn("nukecfg_text", "Editar texto", ButtonStyle.Primary),
-          btn("nukecfg_vars", "Variáveis"),
-          btn("nukecfg_resetmsg", "Restaurar mensagem", ButtonStyle.Danger)
-        )
-      );
+    body.addTextDisplayComponents(text("### Texto atual"), text(lines.join("\n")));
+    addAction(body, { title: "Editar texto", desc: "Escreva o conteúdo da mensagem.", id: "nukecfg_text", emoji: "pencil", style: ButtonStyle.Primary });
+    addAction(body, { title: "Variáveis", desc: "Veja o que pode usar no texto.", id: "nukecfg_vars", emoji: "more" });
+    addAction(body, { title: "Restaurar mensagem", desc: "Volta o texto e o visual ao padrão.", id: "nukecfg_resetmsg", emoji: "reload", style: ButtonStyle.Danger });
   }
 
   if (current === "media") {
@@ -217,7 +212,7 @@ function buildNukeMessagePanel(guild, cfg, part = "home") {
         ].join("\n")
       )
     );
-    if (cfg.mode !== "text") body.addActionRowComponents(new ActionRowBuilder().addComponents(btn("nukecfg_media", "Miniatura e imagem", ButtonStyle.Primary)));
+    if (cfg.mode !== "text") addAction(body, { title: "Miniatura e imagem", desc: "Defina a miniatura e a imagem grande.", id: "nukecfg_media", emoji: "gallery", style: ButtonStyle.Primary });
   }
 
   if (current === "look") {
@@ -237,10 +232,8 @@ function buildNukeMessagePanel(guild, cfg, part = "home") {
     });
     body.addSeparatorComponents(new SeparatorBuilder());
     body.addTextDisplayComponents(text("### Aparência"), text(lines.join("\n")));
-    const buttons = [];
-    if (cfg.mode !== "text") buttons.push(btn("nukecfg_color", "Cor"));
-    if (cfg.mode === "embed") buttons.push(stateBtn(btn("nukecfg_stamp", "Horário"), cfg.embedTimestamp));
-    if (buttons.length) body.addActionRowComponents(new ActionRowBuilder().addComponents(...buttons));
+    if (cfg.mode !== "text") addAction(body, { title: "Cor", desc: "Cor lateral da mensagem.", id: "nukecfg_color", emoji: "palette" });
+    if (cfg.mode === "embed") addAction(body, { title: `Horário no rodapé  ·  ${yesNo(cfg.embedTimestamp)}`, desc: "Mostra a hora de envio na embed.", id: "nukecfg_stamp", emoji: cfg.embedTimestamp ? "on" : "off" });
   }
 
   addEditorFooter(body, {

@@ -13,7 +13,7 @@ const {
 } = require("discord.js");
 const { stateBtn } = require("./stateBtn");
 const { addBackButton } = require("./backButton");
-const { editorHeader, addEditorFooter, addFormatSelect, backRow, buildEditorOverview, overviewSelect } = require("./msgEditorKit");
+const { editorHeader, addEditorFooter, addFormatSelect, addAction, backRow, buildEditorOverview, overviewSelect } = require("./msgEditorKit");
 const { group, addSetting, addSpreadRows, stateTag, tabsGroup } = require("./quickRows");
 const { textLabel, modal } = require("./modalHelpers");
 const { formatInterval } = require("../utils/bump/render");
@@ -280,33 +280,27 @@ function buildBumpMessagePage(cfg, kind, part = "home") {
     const vars = VARIABLES.map(([name, desc]) => `\`${name}\` ${desc}`).join("\n");
     body
       .addTextDisplayComponents(text(shown.join("\n")), text(`**Variáveis disponíveis**\n-# ${vars.replace(/\n/g, "\n-# ")}`))
-      .addActionRowComponents(
-        new ActionRowBuilder().addComponents(
-          btn(`bumpcfg_text:${kind}`, "Editar texto", ButtonStyle.Primary, isEmbed),
-          btn(`bumpcfg_embed:${kind}`, "Editar embed", ButtonStyle.Secondary, !isEmbed),
-          btn(`bumpcfg_resetmsg:${kind}`, "Restaurar esta mensagem", ButtonStyle.Danger)
-        )
-      );
+      ;
+    addAction(body, { title: "Editar texto", desc: "Escreva o conteúdo da mensagem (Container ou texto comum).", id: `bumpcfg_text:${kind}`, emoji: "pencil", style: ButtonStyle.Primary, disabled: isEmbed });
+    addAction(body, { title: "Editar embed", desc: "Título, descrição, autor e rodapé da embed.", id: `bumpcfg_embed:${kind}`, emoji: "pencil", disabled: !isEmbed });
+    addAction(body, { title: "Restaurar esta mensagem", desc: "Volta o texto e o visual ao padrão.", id: `bumpcfg_resetmsg:${kind}`, emoji: "reload", style: ButtonStyle.Danger });
   }
 
   if (current === "media") {
     const imageState = isContainer ? msg.containerImage : msg.embedImage;
     const thumbState = msg.thumbnailServer ? "ícone do servidor" : (isContainer ? msg.containerThumbnail : msg.embedThumbnail) ? "link definido" : "nenhuma";
-    const buttons = [];
-    if (isEmbed) buttons.push(btn(`bumpcfg_media:${kind}`, "Imagens e links", ButtonStyle.Primary));
-    if (isContainer) buttons.push(btn(`bumpcfg_embed:${kind}`, "Cor e imagens", ButtonStyle.Primary));
-    buttons.push(btn(`bumpcfg_thumb:${kind}`, `Imagem de canto: ${msg.thumbnailServer ? "Servidor" : "Link"}`, ButtonStyle.Secondary, msg.mode === "text"));
-    body
-      .addTextDisplayComponents(
-        text(
-          [
-            "### Imagens",
-            `**Imagem:** ${imageState ? "definida" : "nenhuma"}  ·  **Imagem de canto:** ${thumbState}`,
-            msg.mode === "text" ? "-# O formato Texto não usa imagens. Troque o formato na parte Aparência." : "-# A imagem de canto pode ser o ícone do servidor ou um link.",
-          ].join("\n")
-        )
+    body.addTextDisplayComponents(
+      text(
+        [
+          "### Imagens",
+          `**Imagem:** ${imageState ? "definida" : "nenhuma"}  ·  **Imagem de canto:** ${thumbState}`,
+          msg.mode === "text" ? "-# O formato Texto não usa imagens. Troque o formato na parte Aparência." : "-# A imagem de canto pode ser o ícone do servidor ou um link.",
+        ].join("\n")
       )
-      .addActionRowComponents(new ActionRowBuilder().addComponents(...buttons));
+    );
+    if (isEmbed) addAction(body, { title: "Imagens e links", desc: "Imagem grande e links da embed.", id: `bumpcfg_media:${kind}`, emoji: "gallery", style: ButtonStyle.Primary });
+    if (isContainer) addAction(body, { title: "Cor e imagens", desc: "Cor lateral e imagem do container.", id: `bumpcfg_embed:${kind}`, emoji: "gallery", style: ButtonStyle.Primary });
+    addAction(body, { title: `Imagem de canto  ·  ${msg.thumbnailServer ? "Servidor" : "Link"}`, desc: "Alterna entre o ícone do servidor e um link.", id: `bumpcfg_thumb:${kind}`, emoji: "gallery", disabled: msg.mode === "text" });
   }
 
   if (current === "look") {
@@ -328,11 +322,8 @@ function buildBumpMessagePage(cfg, kind, part = "home") {
         ].join("\n")
       )
     );
-    const buttons = [
-      stateBtn(btn(`bumpcfg_ts:${kind}`, "Horário na embed", ButtonStyle.Secondary, !isEmbed), msg.embedTimestamp),
-      btn(`bumpcfg_embed:${kind}`, isContainer ? "Cor e imagens" : "Editar embed", ButtonStyle.Secondary, !isEmbed && !isContainer),
-    ];
-    body.addActionRowComponents(new ActionRowBuilder().addComponents(...buttons));
+    addAction(body, { title: `Horário na embed  ·  ${yesNo(msg.embedTimestamp)}`, desc: "Mostra a hora de envio no rodapé da embed.", id: `bumpcfg_ts:${kind}`, emoji: msg.embedTimestamp ? "on" : "off", disabled: !isEmbed });
+    addAction(body, { title: isContainer ? "Cor e imagens" : "Cor da embed", desc: "Cor lateral e imagens da mensagem.", id: `bumpcfg_embed:${kind}`, emoji: "palette", disabled: !isEmbed && !isContainer });
   }
 
   addEditorFooter(body, {
