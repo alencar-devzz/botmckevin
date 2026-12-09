@@ -398,8 +398,8 @@ function buildMediaPanel({ draft }) {
 
 // ---------- aparência ----------
 
-const ON_EMOJI = { name: "on3", id: "1576686157457264662" };
-const OFF_EMOJI = { name: "off3", id: "1576686163555524619" };
+const ON_EMOJI = { name: "on4", id: "1579996428456034514" };
+const OFF_EMOJI = { name: "off4", id: "1579996465475100862" };
 
 function buildLookPanel({ draft }) {
   const b = currentBlock(draft);

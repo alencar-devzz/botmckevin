@@ -32,7 +32,7 @@ const ROOTS = [
   { prefix: "clcfg_", trail: [COMUNIDADE, "cl"], home: ["Comando cl"] },
   { prefix: "sptcfg_", trail: [COMUNIDADE, "Spotify"], home: ["Comando spotify"] },
   { prefix: "invcfg_", trail: [COMUNIDADE, "Convites"] },
-  // tela inicial: tem os próprios grupos de botões com emoji on3/off3 (o select do canal é o 1º id da tela), não vira lista
+  // tela inicial: tem os próprios grupos de botões com emoji on4/off4 (o select do canal é o 1º id da tela), não vira lista
   { prefix: "ausentes_channel", trail: [COMUNIDADE, "Ausentes"], home: ["Canal de ausentes"], noList: true },
   { prefix: "ausentes_", trail: [COMUNIDADE, "Ausentes"], home: ["Canal de ausentes"] },
   { prefix: "tcfg_", trail: [MODERACAO, "Tickets"], home: ["Tickets"], noList: true },
@@ -48,7 +48,7 @@ const ROOTS = [
   { prefix: "tp_home", trail: [SELF, "Cargos por tag"], home: ["Cargos por tag"], noArrows: true },
   { prefix: "nukecfg_", trail: [MODERACAO, "nnuke"], home: ["Comando nnuke"] },
   { prefix: "bumpcfg_", trail: [MODERACAO, "Bump"], home: ["Bump reminder"] },
-  // noArrows: a tela já tem os próprios toggles (on3/off3) por recurso, não pode virar lista com setas
+  // noArrows: a tela já tem os próprios toggles (on4/off4) por recurso, não pode virar lista com setas
   { prefix: "pcall_", trail: ["Outros", "Presença em call"], home: ["Presença em call"], noArrows: true },
   { prefix: "em:", trail: [COMUNIDADE, "Evento de Moedas"], home: ["Evento de Moedas"] },
   // Criador de mensagens aberto pelo /menu (só ele tem a linha de navegação msg:hist:*)
@@ -191,8 +191,8 @@ function extractBack(containers) {
 // custa 3 (seção + texto + botão) contra 1 do botão solto, então a conversão vai de cima para baixo e
 // para quando o limite chegaria. Telas muito cheias ficam com as últimas linhas como botões normais.
 const ARROW_EMOJI = { name: "right2", id: "1576686028587012217" };
-const ON_EMOJI = { name: "on3", id: "1576686157457264662" };
-const OFF_EMOJI = { name: "off3", id: "1576686163555524619" };
+const ON_EMOJI = { name: "on4", id: "1579996428456034514" };
+const OFF_EMOJI = { name: "off4", id: "1579996465475100862" };
 const MAX_COMPONENTS = 40;
 
 function countComponents(node) {
@@ -247,7 +247,7 @@ function stateOf(label) {
 
 const toggleEmoji = (state) => ({ ...(state === "on" ? ON_EMOJI : OFF_EMOJI) });
 
-// Botão que já traz o emoji on3/off3 (ou "Nome: Sim/Não" no rótulo): ligado ou desligado
+// Botão que já traz o emoji on4/off4 (ou "Nome: Sim/Não" no rótulo): ligado ou desligado
 const emojiState = (button) => {
   const id = button?.emoji?.id;
   if (id === ON_EMOJI.id) return "on";
@@ -256,7 +256,7 @@ const emojiState = (button) => {
 };
 const buttonState = (button) => emojiState(button) ?? stateOf(button?.label);
 
-// Troca "Microfone: Sim" / "Microfone: Não" por "Microfone" + emoji on3/off3, em qualquer botão da tela
+// Troca "Microfone: Sim" / "Microfone: Não" por "Microfone" + emoji on4/off4, em qualquer botão da tela
 // (os botões já saem assim dos painéis; isto cobre os que ainda mandarem o texto no rótulo)
 function normalizeStateButtons(nodes) {
   for (const node of nodes ?? []) {
@@ -406,7 +406,7 @@ function arrowSection(button) {
 
   const meta = metaOf(button.custom_id);
   const state = buttonState(button);
-  // o emoji on3/off3 vai para o botão da direita, não repete no título
+  // o emoji on4/off4 vai para o botão da direita, não repete no título
   const lines = [`${emojiState(button) ? "" : emojiMarkup(button.emoji)}**${title}**`];
   if (value && !state) lines.push(`-# Agora: **${value}**${meta?.desc ? ` · ${meta.desc}` : ""}`);
   else if (meta?.desc) lines.push(`-# ${meta.desc}`);

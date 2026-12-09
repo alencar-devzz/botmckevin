@@ -26,7 +26,16 @@ const deny = (interaction, content) => {
   return interaction.replied || interaction.deferred ? interaction.followUp(payload) : interaction.reply(payload);
 };
 
-const homePanel = async (guild) => buildClHome(guild, await getClConfig(guild.id));
+const homePanel = async (guild, tab) => buildClHome(guild, await getClConfig(guild.id), tab);
+
+// Em qual aba (ui/clConfig.js > tabsGroup) cada botão aparece, pra reabrir na mesma depois de clicar
+const TAB_OF = {
+  clcfg_old: "comportamento",
+  clcfg_pinned: "comportamento",
+  clcfg_trigger: "comportamento",
+  clcfg_notice: "comportamento",
+  clcfg_log: "comportamento",
+};
 
 async function openClPanel(interaction) {
   if (!(await guard(interaction))) return;
@@ -53,7 +62,7 @@ async function handleClConfigButton(interaction) {
 
   if (TOGGLES[action]) {
     await updateClConfig(guild.id, { [TOGGLES[action]]: !cfg[TOGGLES[action]] });
-    return interaction.update({ components: await homePanel(guild) });
+    return interaction.update({ components: await homePanel(guild, TAB_OF[action]) });
   }
 
   switch (action) {
@@ -88,6 +97,11 @@ async function handleClConfigButton(interaction) {
 async function handleClConfigSelect(interaction) {
   if (!(await guard(interaction))) return;
   const { guild, customId, values } = interaction;
+
+  // Troca de aba (Comportamento / Mais configurações)
+  if (customId === "clcfg_tab") {
+    return interaction.update({ components: await homePanel(guild, values[0]) });
+  }
 
   // Listas de cargos e canais (podem ficar vazias)
   const fields = {

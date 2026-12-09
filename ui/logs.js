@@ -74,7 +74,7 @@ function buildLogsPanel(guild, all, enabled = true) {
         )
         .setButtonAccessory(button("logs_all", "Definir"))
     )
-    // O botão "Ativar"/"Desativar" vira o toggle do canto do título (ícones on3/off3) pelo ui/breadcrumb.js
+    // O botão "Ativar"/"Desativar" vira o toggle do canto do título (ícones on4/off4) pelo ui/breadcrumb.js
     .addActionRowComponents(
       new ActionRowBuilder().addComponents(
         button("logs_master", enabled ? "Desativar" : "Ativar", {

@@ -5,6 +5,7 @@ const {
   ActionRowBuilder,
   SeparatorBuilder,
   SeparatorSpacingSize,
+  StringSelectMenuBuilder,
 } = require("discord.js");
 
 // Helpers de layout dos "Ajustes rápidos" do /menu.
@@ -50,4 +51,34 @@ function addDivider(container) {
 
 const stateTag = (v) => (v ? "**ativado**" : "**desativado**");
 
-module.exports = { group, addSetting, addSpreadRows, addDivider, stateTag };
+// Em vez de um container por grupo (tudo empilhado na mesma mensagem), isto junta os grupos
+// numa aba só: um select pra escolher o assunto + um container com só os botões da aba escolhida.
+// groups: [{ key, title, desc, buttons: [...ButtonBuilder] }] · current: key da aba ativa (padrão: a 1ª)
+// Retorna [containerDoSelect, containerDaAbaAtiva] — sempre 2 containers, não importa quantos grupos existam.
+function tabsGroup(customId, groups, current, perRow = 2) {
+  const list = groups.filter((g) => g?.buttons?.length);
+  const active = list.find((g) => g.key === current) ?? list[0];
+
+  const picker = new ContainerBuilder().addActionRowComponents(
+    new ActionRowBuilder().addComponents(
+      new StringSelectMenuBuilder()
+        .setCustomId(customId)
+        .setPlaceholder("Escolha uma seção")
+        .addOptions(
+          list.map((g) => ({
+            label: g.title.slice(0, 100),
+            description: g.desc ? g.desc.slice(0, 100) : undefined,
+            value: g.key,
+            default: g.key === active?.key,
+          }))
+        )
+    )
+  );
+
+  const content = group(active?.title, active?.desc);
+  if (active) addSpreadRows(content, active.buttons, perRow);
+
+  return [picker, content];
+}
+
+module.exports = { group, addSetting, addSpreadRows, addDivider, stateTag, tabsGroup };

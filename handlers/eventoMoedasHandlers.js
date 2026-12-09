@@ -34,9 +34,9 @@ const warn = (interaction, msg) => {
   return (interaction.deferred || interaction.replied ? interaction.followUp(payload) : interaction.reply(payload)).catch(() => {});
 };
 
-const homeOf = async (interaction) => {
+const homeOf = async (interaction, tab) => {
   const config = await store.getConfig(interaction.guild.id);
-  return ui.homeView(config, interaction.guild);
+  return ui.homeView(config, interaction.guild, tab);
 };
 
 // Qual lista de 25 emojis do servidor aparece no modal (por pessoa)
@@ -294,6 +294,9 @@ async function handleEventoMoedasSelect(interaction) {
   }
 
   switch (id) {
+    case "em:tab":
+      return show(interaction, await homeOf(interaction, value));
+
     case "em:canal_pick":
       await store.updateConfig(guildId, { channelId: value });
       return show(interaction, await homeOf(interaction));

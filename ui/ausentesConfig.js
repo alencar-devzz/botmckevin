@@ -11,7 +11,7 @@ const {
   ChannelType,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
-const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
+const { group, addSetting, addSpreadRows, stateTag, tabsGroup } = require("./quickRows");
 const { stateBtn } = require("./stateBtn");
 const { textLabel, modal } = require("./modalHelpers");
 
@@ -35,7 +35,8 @@ const NATIVE_TIMEOUTS = [
 // ---------- Painel principal ----------
 
 // info = { inside, issues, log: { channelId, enabled, master } }
-function buildAusentesHome(guild, cfg, info) {
+// tab: aba ativa das configurações (bloqueio | logs | isencoes | mais) — padrão: a 1ª
+function buildAusentesHome(guild, cfg, info, tab) {
   const channel = cfg.channelId ? guild.channels.cache.get(cfg.channelId) : null;
 
   // Título + situação atual juntos num container só (economiza componentes: o Discord aceita no máximo 40 por mensagem)
@@ -88,37 +89,51 @@ function buildAusentesHome(guild, cfg, info) {
   const quick = new ContainerBuilder();
   addSetting(quick, "Canal de ausentes", `Agora: ${stateTag(cfg.enabled)}. Liga ou desliga o bloqueio.`, btn("ausentes_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success));
 
-  // Cada grupo de botões num container próprio. O emoji on3/off3 de cada botão mostra se está ligado.
-  const blocks = group("Bloqueio ao entrar", "O que fica bloqueado para quem entra no canal.");
-  addSpreadRows(blocks, [
-    stateBtn(btn("ausentes_mic", "Microfone"), cfg.blockMic),
-    stateBtn(btn("ausentes_audio", "Áudio"), cfg.blockAudio),
-  ], 2);
+  // Em vez de um container por grupo, uma aba só: select pra escolher o assunto + o conteúdo dele.
+  // O emoji on4/off4 de cada botão mostra se está ligado.
+  const [tabsPicker, tabsContent] = tabsGroup("ausentes_tab", [
+    {
+      key: "bloqueio",
+      title: "Bloqueio ao entrar",
+      desc: "O que fica bloqueado para quem entra no canal.",
+      buttons: [
+        stateBtn(btn("ausentes_mic", "Microfone"), cfg.blockMic),
+        stateBtn(btn("ausentes_audio", "Áudio"), cfg.blockAudio),
+      ],
+    },
+    {
+      key: "logs",
+      title: "Logs",
+      desc: "Registra quem entra e quem sai do canal.",
+      buttons: [
+        stateBtn(btn("ausentes_logjoin", "Log de entrada"), cfg.logJoin),
+        stateBtn(btn("ausentes_logleave", "Log de saída"), cfg.logLeave),
+      ],
+    },
+    {
+      key: "isencoes",
+      title: "Isenções",
+      desc: "Quem nunca é bloqueado no canal.",
+      buttons: [
+        stateBtn(btn("ausentes_admins", "Admins isentos"), cfg.exemptAdmins),
+        btn("ausentes_page:roles", "Cargos isentos"),
+      ],
+    },
+    {
+      key: "mais",
+      title: "Mais configurações",
+      desc: "Tempo no canal, ferramentas e restauração.",
+      buttons: [
+        btn("ausentes_edit", "Tempo no canal"),
+        btn("ausentes_page:tools", "Ferramentas"),
+        btn("ausentes_clear", "Remover canal", ButtonStyle.Danger, !cfg.channelId),
+        btn("ausentes_reset", "Restaurar padrão", ButtonStyle.Danger),
+      ],
+    },
+  ], tab, 2);
+  addBackButton(tabsContent, "back_comunidade");
 
-  const logs = group("Logs", "Registra quem entra e quem sai do canal.");
-  addSpreadRows(logs, [
-    stateBtn(btn("ausentes_logjoin", "Log de entrada"), cfg.logJoin),
-    stateBtn(btn("ausentes_logleave", "Log de saída"), cfg.logLeave),
-  ], 2);
-
-  const exempt = group("Isenções", "Quem nunca é bloqueado no canal.");
-  addSpreadRows(exempt, [
-    stateBtn(btn("ausentes_admins", "Admins isentos"), cfg.exemptAdmins),
-    btn("ausentes_page:roles", "Cargos isentos"),
-  ], 2);
-
-  const more = group("Mais configurações", "Tempo no canal, ferramentas e restauração.");
-  addSpreadRows(more, [
-    btn("ausentes_edit", "Tempo no canal"),
-    btn("ausentes_page:tools", "Ferramentas"),
-  ], 2);
-  addSpreadRows(more, [
-    btn("ausentes_clear", "Remover canal", ButtonStyle.Danger, !cfg.channelId),
-    btn("ausentes_reset", "Restaurar padrão", ButtonStyle.Danger),
-  ], 2);
-  addBackButton(more, "back_comunidade");
-
-  return [header, picker, quick, blocks, logs, exempt, more];
+  return [header, picker, quick, tabsPicker, tabsContent];
 }
 
 // ---------- Cargos isentos ----------

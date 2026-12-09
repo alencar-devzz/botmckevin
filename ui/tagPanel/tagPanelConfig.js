@@ -33,10 +33,10 @@ const ARROW = {
   next: { name: "right2", id: "1576686028587012217" },
 };
 
-// Ícones do toggle geral (mesmos on3/off3 dos outros sistemas do /menu)
+// Ícones do toggle geral (mesmos on4/off4 dos outros sistemas do /menu)
 const TOGGLE_EMOJI = {
-  on: { name: "on3", id: "1576686157457264662" },
-  off: { name: "off3", id: "1576686163555524619" },
+  on: { name: "on4", id: "1579996428456034514" },
+  off: { name: "off4", id: "1579996465475100862" },
 };
 
 const num = (n) => Number(n).toLocaleString("pt-BR");

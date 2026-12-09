@@ -8,7 +8,7 @@ const {
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
 
-// O botão "Ativar"/"Desativar" vira o toggle do canto do título (ícones on3/off3) pelo ui/breadcrumb.js
+// O botão "Ativar"/"Desativar" vira o toggle do canto do título (ícones on4/off4) pelo ui/breadcrumb.js
 function buildAutoRolesPanel(config) {
   const enabled = config.autoRolesEnabled !== false;
 

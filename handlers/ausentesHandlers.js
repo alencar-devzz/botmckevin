@@ -38,16 +38,21 @@ const warn = (interaction, content) => interaction.followUp({ content, flags: EP
 // Reaplica a configuração em quem está na call, sem segurar a resposta do painel
 const resync = (guild) => syncGuild(guild).catch((err) => console.error("[AUSENTES] Erro ao sincronizar:", err.message));
 
-async function homePanel(guild, cfgOverride) {
+async function homePanel(guild, cfgOverride, tab) {
   const cfg = cfgOverride ?? (await getAusentesConfig(guild.id));
   const [logCfg, master] = await Promise.all([getCategory(guild.id, "ausentes"), isLogsEnabled(guild.id)]);
   const channel = cfg.channelId ? guild.channels.cache.get(cfg.channelId) : null;
 
-  return buildAusentesHome(guild, cfg, {
-    inside: countInside(guild, cfg),
-    issues: channel ? botIssues(guild, channel, cfg) : [],
-    log: { channelId: logCfg.channelId, enabled: logCfg.enabled, master },
-  });
+  return buildAusentesHome(
+    guild,
+    cfg,
+    {
+      inside: countInside(guild, cfg),
+      issues: channel ? botIssues(guild, channel, cfg) : [],
+      log: { channelId: logCfg.channelId, enabled: logCfg.enabled, master },
+    },
+    tab
+  );
 }
 
 async function toolsPanel(guild) {
@@ -73,6 +78,15 @@ const TOGGLES = {
 // Estas mudanças alteram quem está bloqueado agora
 const NEEDS_SYNC = new Set(["enabled", "blockMic", "blockAudio", "exemptAdmins"]);
 
+// Em qual aba (ui/ausentesConfig.js > tabsGroup) cada botão aparece, pra reabrir na mesma depois de clicar
+const TAB_OF = {
+  ausentes_mic: "bloqueio",
+  ausentes_audio: "bloqueio",
+  ausentes_logjoin: "logs",
+  ausentes_logleave: "logs",
+  ausentes_admins: "isencoes",
+};
+
 // Permissões que o bloqueio de fala do canal mexe (@everyone)
 const SPEAK_PERMS = ["Speak", "Stream", "UseSoundboard", "UseExternalSounds", "UseEmbeddedActivities"];
 
@@ -93,7 +107,7 @@ async function handleAusentesButton(interaction) {
     const field = TOGGLES[action];
     const cfg = await getAusentesConfig(guild.id);
     const updated = await updateAusentesConfig(guild.id, { [field]: !cfg[field] });
-    await interaction.update({ components: await homePanel(guild, updated) });
+    await interaction.update({ components: await homePanel(guild, updated, TAB_OF[action]) });
     if (NEEDS_SYNC.has(field)) resync(guild);
     return;
   }
@@ -198,6 +212,11 @@ async function handleAusentesButton(interaction) {
 async function handleAusentesSelect(interaction) {
   if (!(await guard(interaction))) return;
   const { guild, customId, values } = interaction;
+
+  // Troca de aba (Bloqueio ao entrar / Logs / Isenções / Mais configurações)
+  if (customId === "ausentes_tab") {
+    return interaction.update({ components: await homePanel(guild, undefined, values[0]) });
+  }
 
   // Canal de voz de ausentes
   if (customId === "ausentes_channel") {

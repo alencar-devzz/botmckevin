@@ -248,8 +248,8 @@ function buildNomePanel({ name, avatarURL }) {
 //   título 2 + 5 módulos travados x 5 + módulo ativo 10 + Voltar 3 = 40 (39 depois que o /menu move o Voltar).
 // Módulo novo ou botão novo estoura o limite: confira com o teste antes de mexer.
 
-const ON_EMOJI = "<:on3:1576686157457264662>";
-const OFF_EMOJI = "<:off3:1576686163555524619>";
+const ON_EMOJI = "<:on4:1579996428456034514>";
+const OFF_EMOJI = "<:off4:1579996465475100862>";
 
 function buildStatusModule({ kind, cfg, active, waiting }) {
   const info = ACTIVITY_TYPES[kind];

@@ -14,7 +14,7 @@ const {
 const { stateBtn } = require("./stateBtn");
 const { addBackButton } = require("./backButton");
 const { editorHeader, addEditorFooter, addFormatSelect, backRow } = require("./msgEditorKit");
-const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
+const { group, addSetting, addSpreadRows, stateTag, tabsGroup } = require("./quickRows");
 const { textLabel, modal } = require("./modalHelpers");
 const { formatInterval } = require("../utils/bump/render");
 const { DISBOARD_ID, KIND_LABEL, VARIABLES, DEFAULT_SUCCESS_KEYWORDS } = require("../utils/bump/defaults");
@@ -50,7 +50,8 @@ const inline = (value, max = 80) => {
 
 // ---------- Painel principal ----------
 
-function buildBumpHome(guild, cfg, state) {
+// tab: aba ativa das configurações (mensagens | mais) — padrão: a 1ª
+function buildBumpHome(guild, cfg, state, tab) {
   const header = new ContainerBuilder().addTextDisplayComponents(
     text("### Bump reminder"),
     text("-# Avisa a hora de dar bump, agradece quem deu e marca essa pessoa no próximo aviso."),
@@ -93,30 +94,37 @@ function buildBumpHome(guild, cfg, state) {
   const quick = group("Ajustes rápidos", "Os controles principais do sistema, cada um na sua linha.");
   addSetting(quick, "Sistema de bump", `Agora: ${stateTag(cfg.enabled)}. Liga ou desliga tudo de uma vez.`, btn("bumpcfg_toggle:enabled", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success));
 
-  const messages = group("Lembrete, agradecimento e marcações", "O ícone de cada botão mostra se a opção está ligada ou desligada.");
-  addSpreadRows(messages, [
-    stateBtn(btn("bumpcfg_toggle:remind", "Lembrete"), cfg.remind),
-    stateBtn(btn("bumpcfg_toggle:thank", "Agradecer"), cfg.thank),
-    stateBtn(btn("bumpcfg_toggle:mentionLastBumper", "Marcar último"), cfg.mentionLastBumper),
-    stateBtn(btn("bumpcfg_toggle:thanksMention", "Marcar no agradecimento"), cfg.thanksMention),
-    stateBtn(btn("bumpcfg_toggle:deleteOldReminder", "Apagar lembrete antigo"), cfg.deleteOldReminder),
-  ], 3);
+  const [tabsPicker, tabsContent] = tabsGroup("bumpcfg_tab", [
+    {
+      key: "mensagens",
+      title: "Lembrete, agradecimento e marcações",
+      desc: "O ícone de cada botão mostra se a opção está ligada ou desligada.",
+      buttons: [
+        stateBtn(btn("bumpcfg_toggle:remind", "Lembrete"), cfg.remind),
+        stateBtn(btn("bumpcfg_toggle:thank", "Agradecer"), cfg.thank),
+        stateBtn(btn("bumpcfg_toggle:mentionLastBumper", "Marcar último"), cfg.mentionLastBumper),
+        stateBtn(btn("bumpcfg_toggle:thanksMention", "Marcar no agradecimento"), cfg.thanksMention),
+        stateBtn(btn("bumpcfg_toggle:deleteOldReminder", "Apagar lembrete antigo"), cfg.deleteOldReminder),
+      ],
+    },
+    {
+      key: "mais",
+      title: "Mais configurações",
+      desc: "Canal, cargos, mensagens, tempos e ações manuais.",
+      buttons: [
+        btn("bumpcfg_page:channels", "Canal e cargos"),
+        btn("bumpcfg_page:reminder", "Mensagem do lembrete"),
+        btn("bumpcfg_page:thanks", "Mensagem do agradecimento"),
+        btn("bumpcfg_timing", "Tempos e detecção"),
+        btn("bumpcfg_preview", "Pré-visualizar"),
+        btn("bumpcfg_send", "Enviar lembrete agora", ButtonStyle.Primary),
+        btn("bumpcfg_reset", "Restaurar padrão", ButtonStyle.Danger),
+      ],
+    },
+  ], tab, 3);
+  addBackButton(tabsContent, "back_moderacao");
 
-  const more = group("Mais configurações", "Canal, cargos, mensagens, tempos e ações manuais.");
-  addSpreadRows(more, [
-    btn("bumpcfg_page:channels", "Canal e cargos"),
-    btn("bumpcfg_page:reminder", "Mensagem do lembrete"),
-    btn("bumpcfg_page:thanks", "Mensagem do agradecimento"),
-    btn("bumpcfg_timing", "Tempos e detecção"),
-  ], 2);
-  addSpreadRows(more, [
-    btn("bumpcfg_preview", "Pré-visualizar"),
-    btn("bumpcfg_send", "Enviar lembrete agora", ButtonStyle.Primary),
-    btn("bumpcfg_reset", "Restaurar padrão", ButtonStyle.Danger),
-  ], 3);
-  addBackButton(more, "back_moderacao");
-
-  return [header, status, quick, messages, more];
+  return [header, status, quick, tabsPicker, tabsContent];
 }
 
 // ---------- Confirmação de restaurar ----------

@@ -16,7 +16,7 @@ const { LAYOUTS, COLORS, colorLabel, isStored } = require("../utils/msgBuilder/s
 const { textLength } = require("../utils/msgBuilder/render");
 const { addBackButton } = require("./backButton");
 const { editorHeader: kitHeader, addEditorFooter, addFormatSelect, backRow } = require("./msgEditorKit");
-const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
+const { group, addSetting, addSpreadRows, stateTag, tabsGroup } = require("./quickRows");
 const { formatDuration } = require("../utils/eventoMoedas/time");
 
 // Painéis do menu: Comunidade e interação → Evento de Moedas
@@ -54,7 +54,8 @@ function simplePage(title, description, build, back = "em:home") {
 
 // ---------- tela principal ----------
 
-function homeView(config, guild) {
+// tab: aba ativa das configurações (participacao | mensagens) — padrão: a 1ª
+function homeView(config, guild, tab) {
   const on = Boolean(config.enabled);
   const channel = config.channelId && guild?.channels?.cache?.has(config.channelId) ? `<#${config.channelId}>` : "`Não definido`";
 
@@ -88,24 +89,33 @@ function homeView(config, guild) {
   addSetting(quick, "Canal do evento", "Onde as mensagens do evento são enviadas.", btn("em:canal", "Alterar"));
   addSetting(quick, "Carteira", `Agora: ${stateTag(config.walletEnabled !== false)}. Controla se as moedas vão para a carteira.`, btn("em:carteira", config.walletEnabled === false ? "Ativar" : "Desativar", config.walletEnabled === false ? ButtonStyle.Success : ButtonStyle.Danger));
 
-  const rules = group("Participação e recompensa", "Como as pessoas participam e quanto ganham.");
-  addSpreadRows(rules, [
-    btn("em:comando", "Texto de participação"),
-    btn("em:emoji", "Emoji de reação"),
-    btn("em:recompensa", "Recompensa"),
-    btn("em:intervalo", "Intervalo"),
-    btn("em:janela", "Janela"),
-    btn("em:limpeza", "Limpeza de mensagens"),
-  ], 3);
+  const [tabsPicker, tabsContent] = tabsGroup("em:tab", [
+    {
+      key: "participacao",
+      title: "Participação e recompensa",
+      desc: "Como as pessoas participam e quanto ganham.",
+      buttons: [
+        btn("em:comando", "Texto de participação"),
+        btn("em:emoji", "Emoji de reação"),
+        btn("em:recompensa", "Recompensa"),
+        btn("em:intervalo", "Intervalo"),
+        btn("em:janela", "Janela"),
+        btn("em:limpeza", "Limpeza de mensagens"),
+      ],
+    },
+    {
+      key: "mensagens",
+      title: "Mensagens",
+      desc: "Edite o visual da mensagem do evento e do aviso do ganhador.",
+      buttons: [
+        btn("em:ed:embed:home", "Mensagem do evento", ButtonStyle.Primary),
+        btn("em:ed:win:home", "Mensagem do ganhador", ButtonStyle.Primary),
+      ],
+    },
+  ], tab, 3);
+  addBackButton(tabsContent, "back_comunidade");
 
-  const messages = group("Mensagens", "Edite o visual da mensagem do evento e do aviso do ganhador.");
-  addSpreadRows(messages, [
-    btn("em:ed:embed:home", "Mensagem do evento", ButtonStyle.Primary),
-    btn("em:ed:win:home", "Mensagem do ganhador", ButtonStyle.Primary),
-  ], 2);
-  addBackButton(messages, "back_comunidade");
-
-  return [header, status, quick, rules, messages];
+  return [header, status, quick, tabsPicker, tabsContent];
 }
 
 // ---------- emoji de reação ----------

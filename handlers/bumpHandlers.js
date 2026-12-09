@@ -51,8 +51,18 @@ const deny = (interaction, content) => {
   return interaction.replied || interaction.deferred ? interaction.followUp(payload) : interaction.reply(payload);
 };
 
-const homePanel = async (guild) =>
-  buildBumpHome(guild, await getBumpConfig(guild.id), await getBumpState(guild.id));
+const homePanel = async (guild, tab) =>
+  buildBumpHome(guild, await getBumpConfig(guild.id), await getBumpState(guild.id), tab);
+
+// Em qual aba (ui/bumpConfig.js > tabsGroup) cada toggle aparece, pra reabrir na mesma depois de clicar
+// ("enabled" fica em Ajustes rápidos, fora das abas)
+const TAB_OF = {
+  remind: "mensagens",
+  thank: "mensagens",
+  mentionLastBumper: "mensagens",
+  thanksMention: "mensagens",
+  deleteOldReminder: "mensagens",
+};
 
 async function openBumpPanel(interaction) {
   if (!(await guard(interaction))) return;
@@ -115,7 +125,7 @@ async function handleBumpButton(interaction) {
       if (!TOGGLES.includes(arg)) return;
       const cfg = await getBumpConfig(guild.id);
       await updateBumpConfig(guild.id, { [arg]: !cfg[arg] });
-      return interaction.update({ components: await homePanel(guild) });
+      return interaction.update({ components: await homePanel(guild, TAB_OF[arg]) });
     }
 
     case "bumpcfg_page": {
@@ -197,6 +207,11 @@ async function handleBumpButton(interaction) {
 async function handleBumpSelect(interaction) {
   if (!(await guard(interaction))) return;
   const { guild, customId, values } = interaction;
+
+  // Troca de aba (Lembrete/agradecimento/marcações / Mais configurações)
+  if (customId === "bumpcfg_tab") {
+    return interaction.update({ components: await homePanel(guild, values[0]) });
+  }
 
   // seletor principal do editor de mensagem: bumpcfg_part:<tipo>
   if (customId.startsWith("bumpcfg_part:")) {

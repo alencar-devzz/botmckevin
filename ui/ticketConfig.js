@@ -60,8 +60,8 @@ const EMOJI = {
   lupa: { name: "lupa", id: "1576686122501808438" },
   trash: { name: "trash", id: "1576686145683718164" },
   more: { name: "more", id: "1576686110333992990" },
-  on: { name: "on3", id: "1576686157457264662" },
-  off: { name: "off3", id: "1576686163555524619" },
+  on: { name: "on4", id: "1579996428456034514" },
+  off: { name: "off4", id: "1579996465475100862" },
 };
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3500));

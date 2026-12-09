@@ -15,7 +15,7 @@ const {
 const { stateBtn } = require("./stateBtn");
 const { addBackButton } = require("./backButton");
 const { editorHeader, addEditorFooter, addFormatSelect, backRow } = require("./msgEditorKit");
-const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
+const { group, addSetting, addSpreadRows, stateTag, tabsGroup } = require("./quickRows");
 const { textLabel, uploadLabel, modal } = require("./modalHelpers");
 const { MODE_LABEL, MODE_SHORT, VARIABLES, TOKENS, DEFAULTS } = require("../utils/nuke/defaults");
 const { parseColor, isUrl } = require("../utils/nuke/render");
@@ -54,7 +54,8 @@ function thumbLabel(value) {
 
 // ---------- Painel principal ----------
 
-function buildNukeHome(guild, cfg) {
+// tab: aba ativa das configurações (opcoes | mais) — padrão: a 1ª
+function buildNukeHome(guild, cfg, tab) {
   const header = new ContainerBuilder().addTextDisplayComponents(
     text("### Comando nnuke"),
     text("-# Recria o canal do zero (nome, permissões, categoria e posição), apaga o antigo e envia o aviso no novo."),
@@ -85,24 +86,33 @@ function buildNukeHome(guild, cfg) {
   addSetting(quick, "Quem pode usar", `Agora: **${ACCESS_SHORT[cfg.access]}**. Define quem consegue executar o comando.`, btn("nukecfg_access", "Alterar"));
   addSetting(quick, "Mensagem", "Texto e visual da mensagem enviada depois do nuke.", btn("nukecfg_page:msg", "Editar", ButtonStyle.Primary));
 
-  const options = group("Durante e depois do nuke", "O ícone de cada botão mostra se a opção está ligada ou desligada.");
-  addSpreadRows(options, [
-    stateBtn(btn("nukecfg_log", "Log"), cfg.sendLog),
-    stateBtn(btn("nukecfg_migrate", "Atualizar IDs"), cfg.migrate),
-    stateBtn(btn("nukecfg_pin", "Fixar"), cfg.pin),
-    stateBtn(btn("nukecfg_ping", "Notificar"), cfg.pingExecutor),
-  ]);
+  const [tabsPicker, tabsContent] = tabsGroup("nukecfg_tab", [
+    {
+      key: "opcoes",
+      title: "Durante e depois do nuke",
+      desc: "O ícone de cada botão mostra se a opção está ligada ou desligada.",
+      buttons: [
+        stateBtn(btn("nukecfg_log", "Log"), cfg.sendLog),
+        stateBtn(btn("nukecfg_migrate", "Atualizar IDs"), cfg.migrate),
+        stateBtn(btn("nukecfg_pin", "Fixar"), cfg.pin),
+        stateBtn(btn("nukecfg_ping", "Notificar"), cfg.pingExecutor),
+      ],
+    },
+    {
+      key: "mais",
+      title: "Mais configurações",
+      desc: "Cargos, canais, tempos e restauração.",
+      buttons: [
+        btn("nukecfg_page:roles", "Cargos e pessoas"),
+        btn("nukecfg_page:channels", "Canais"),
+        btn("nukecfg_edit", "Tempos"),
+        btn("nukecfg_reset", "Restaurar padrão", ButtonStyle.Danger),
+      ],
+    },
+  ], tab, 4);
+  addBackButton(tabsContent, "back_moderacao");
 
-  const more = group("Mais configurações", "Cargos, canais, tempos e restauração.");
-  addSpreadRows(more, [
-    btn("nukecfg_page:roles", "Cargos e pessoas"),
-    btn("nukecfg_page:channels", "Canais"),
-    btn("nukecfg_edit", "Tempos"),
-    btn("nukecfg_reset", "Restaurar padrão", ButtonStyle.Danger),
-  ], 4);
-  addBackButton(more, "back_moderacao");
-
-  return [header, status, quick, options, more];
+  return [header, status, quick, tabsPicker, tabsContent];
 }
 
 // ---------- Mensagem ----------

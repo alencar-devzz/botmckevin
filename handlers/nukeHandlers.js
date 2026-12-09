@@ -42,7 +42,15 @@ const deny = (interaction, content) => {
   return interaction.replied || interaction.deferred ? interaction.followUp(payload) : interaction.reply(payload);
 };
 
-const homePanel = async (guild) => buildNukeHome(guild, await getNukeConfig(guild.id));
+const homePanel = async (guild, tab) => buildNukeHome(guild, await getNukeConfig(guild.id), tab);
+
+// Em qual aba (ui/nukeConfig.js > tabsGroup) cada toggle aparece, pra reabrir na mesma depois de clicar
+const TAB_OF = {
+  nukecfg_log: "opcoes",
+  nukecfg_migrate: "opcoes",
+  nukecfg_pin: "opcoes",
+  nukecfg_ping: "opcoes",
+};
 const messagePanel = async (guild) => buildNukeMessagePanel(guild, await getNukeConfig(guild.id), getNukePart(guild.id));
 
 async function openNukePanel(interaction) {
@@ -67,7 +75,7 @@ async function handleNukeConfigButton(interaction) {
 
   if (TOGGLES[action]) {
     await updateNukeConfig(guild.id, { [TOGGLES[action]]: !cfg[TOGGLES[action]] });
-    return interaction.update({ components: await homePanel(guild) });
+    return interaction.update({ components: await homePanel(guild, TAB_OF[action]) });
   }
 
   switch (action) {
@@ -141,6 +149,11 @@ async function handleNukeConfigButton(interaction) {
 async function handleNukeConfigSelect(interaction) {
   if (!(await guard(interaction))) return;
   const { guild, customId, values } = interaction;
+
+  // Troca de aba (Durante e depois do nuke / Mais configurações)
+  if (customId === "nukecfg_tab") {
+    return interaction.update({ components: await homePanel(guild, values[0]) });
+  }
 
   // Seletor principal do editor da mensagem
   if (customId === "nukecfg_part") {

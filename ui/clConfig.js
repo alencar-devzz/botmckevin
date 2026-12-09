@@ -12,7 +12,7 @@ const {
 } = require("discord.js");
 const { stateBtn } = require("./stateBtn");
 const { addBackButton } = require("./backButton");
-const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
+const { group, addSetting, addSpreadRows, stateTag, tabsGroup } = require("./quickRows");
 const { textLabel, modal } = require("./modalHelpers");
 
 // Painéis do menu: Moderação → Comando cl
@@ -34,7 +34,8 @@ const mentionChannels = (list) => (list.length ? list.map((id) => `<#${id}>`).jo
 
 // ---------- Painel principal ----------
 
-function buildClHome(guild, cfg) {
+// tab: aba ativa das configurações (comportamento | mais) — padrão: a 1ª
+function buildClHome(guild, cfg, tab) {
   const header = new ContainerBuilder().addTextDisplayComponents(
     text("### Comando cl"),
     text("-# Quem digitar `cl` (sem prefixo) tem as próprias mensagens apagadas na hora. Respondendo a alguém, ou com `cl @pessoa` / `cl ID`, apaga as mensagens dessa pessoa (só staff ou quem tem Gerenciar Mensagens)."),
@@ -66,25 +67,34 @@ function buildClHome(guild, cfg) {
   addSetting(quick, "Quem pode usar", `Agora: **${ACCESS_SHORT[cfg.access]}**. Define quem consegue usar o cl.`, btn("clcfg_access", "Alterar"));
   addSetting(quick, "Alcance", `Agora: **${cfg.scope === "guild" ? "Servidor inteiro" : "Só o canal atual"}**. Onde as mensagens são procuradas.`, btn("clcfg_scope", "Alterar"));
 
-  const behavior = group("Comportamento", "Como o cl apaga e avisa. O ícone de cada botão mostra se a opção está ligada ou desligada.");
-  addSpreadRows(behavior, [
-    stateBtn(btn("clcfg_old", "Antigas"), cfg.includeOld),
-    stateBtn(btn("clcfg_pinned", "Manter fixadas"), cfg.skipPinned),
-    stateBtn(btn("clcfg_trigger", "Apagar o cl"), cfg.deleteTrigger),
-    stateBtn(btn("clcfg_notice", "Aviso"), cfg.notice),
-    stateBtn(btn("clcfg_log", "Log"), cfg.sendLog),
-  ], 3);
+  const [tabsPicker, tabsContent] = tabsGroup("clcfg_tab", [
+    {
+      key: "comportamento",
+      title: "Comportamento",
+      desc: "Como o cl apaga e avisa. O ícone de cada botão mostra se a opção está ligada ou desligada.",
+      buttons: [
+        stateBtn(btn("clcfg_old", "Antigas"), cfg.includeOld),
+        stateBtn(btn("clcfg_pinned", "Manter fixadas"), cfg.skipPinned),
+        stateBtn(btn("clcfg_trigger", "Apagar o cl"), cfg.deleteTrigger),
+        stateBtn(btn("clcfg_notice", "Aviso"), cfg.notice),
+        stateBtn(btn("clcfg_log", "Log"), cfg.sendLog),
+      ],
+    },
+    {
+      key: "mais",
+      title: "Mais configurações",
+      desc: "Cargos, canais, limites de tempo e restauração.",
+      buttons: [
+        btn("clcfg_page:roles", "Cargos"),
+        btn("clcfg_page:channels", "Canais"),
+        btn("clcfg_edit", "Quantidade e tempos"),
+        btn("clcfg_reset", "Restaurar padrão", ButtonStyle.Danger),
+      ],
+    },
+  ], tab, 3);
+  addBackButton(tabsContent, "back_comunidade");
 
-  const more = group("Mais configurações", "Cargos, canais, limites de tempo e restauração.");
-  addSpreadRows(more, [
-    btn("clcfg_page:roles", "Cargos"),
-    btn("clcfg_page:channels", "Canais"),
-    btn("clcfg_edit", "Quantidade e tempos"),
-    btn("clcfg_reset", "Restaurar padrão", ButtonStyle.Danger),
-  ], 4);
-  addBackButton(more, "back_comunidade");
-
-  return [header, status, quick, behavior, more];
+  return [header, status, quick, tabsPicker, tabsContent];
 }
 
 // ---------- Cargos ----------

@@ -130,7 +130,7 @@ function buildPortariaPanel(guild, config) {
     text(`-# Sistema: **${enabled ? "ativado" : "desativado"}**${enabled ? "" : " · nada disso está acontecendo agora"}`)
   );
 
-  // O botão "Ativar"/"Desativar" vira o toggle do canto do título (ícones on3/off3) pelo ui/breadcrumb.js
+  // O botão "Ativar"/"Desativar" vira o toggle do canto do título (ícones on4/off4) pelo ui/breadcrumb.js
   const toggleRow = new ActionRowBuilder().addComponents(
     button("port_toggle:all", enabled ? "Desativar" : "Ativar", {
       style: enabled ? ButtonStyle.Danger : ButtonStyle.Success,
