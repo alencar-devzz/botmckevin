@@ -81,7 +81,13 @@ function buildNukeHome(guild, cfg, tab) {
   const quick = group("Ajustes rápidos", "Os controles principais do comando, cada um na sua linha.");
   addSetting(quick, "Comando nuke", `Agora: ${stateTag(cfg.enabled)}. Liga ou desliga o comando no servidor.`, btn("nukecfg_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success));
   addSetting(quick, "Quem pode usar", `Agora: **${ACCESS_SHORT[cfg.access]}**. Define quem consegue executar o comando.`, btn("nukecfg_access", "Alterar"));
-  addSetting(quick, "Mensagem", "Texto e visual da mensagem enviada depois do nuke.", btn("nukecfg_page:msg", "Editar", ButtonStyle.Primary));
+
+  // Acesso ao editor de mensagem: container próprio com resumo e botão de destaque
+  const message = new ContainerBuilder().addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(text(`**Mensagem do nnuke**\n-# ${MODE_SHORT[cfg.mode]} · enviada no canal novo. Abre o editor (texto, mídia e aparência).`))
+      .setButtonAccessory(btn("nukecfg_page:msg", "Editar", ButtonStyle.Primary))
+  );
 
   const [tabsPicker, tabsContent] = tabsGroup("nukecfg_tab", [
     {
@@ -109,7 +115,7 @@ function buildNukeHome(guild, cfg, tab) {
   ], tab, 4);
   addBackButton(tabsContent, "back_moderacao");
 
-  return [header, status, quick, tabsPicker, tabsContent];
+  return [header, status, quick, message, tabsPicker, tabsContent];
 }
 
 // ---------- Mensagem ----------

@@ -92,6 +92,17 @@ function buildBumpHome(guild, cfg, state, tab) {
   const quick = group("Ajustes rápidos", "Os controles principais do sistema, cada um na sua linha.");
   addSetting(quick, "Sistema de bump", `Agora: ${stateTag(cfg.enabled)}. Liga ou desliga tudo de uma vez.`, btn("bumpcfg_toggle:enabled", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success));
 
+  // Acesso ao editor de mensagem: container próprio, uma linha por mensagem, botão de destaque ao lado
+  const messages = new ContainerBuilder().addTextDisplayComponents(text("**Mensagens do bump**\n-# Toque em Editar para abrir o editor (texto, mídia e aparência)."));
+  [["reminder", "Lembrete", cfg.remind, cfg.reminder.mode], ["thanks", "Agradecimento", cfg.thank, cfg.thanks.mode]].forEach(([kind, label, on, mode], i) => {
+    if (i > 0) messages.addSeparatorComponents(new SeparatorBuilder().setDivider(false));
+    messages.addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(text(`**${label}**\n-# ${onOff(on)} · ${MODE_LABEL[mode]}`))
+        .setButtonAccessory(btn(`bumpcfg_page:${kind}`, "Editar", ButtonStyle.Primary))
+    );
+  });
+
   const [tabsPicker, tabsContent] = tabsGroup("bumpcfg_tab", [
     {
       key: "mensagens",
@@ -108,11 +119,9 @@ function buildBumpHome(guild, cfg, state, tab) {
     {
       key: "mais",
       title: "Mais configurações",
-      desc: "Canal, cargos, mensagens, tempos e ações manuais.",
+      desc: "Canal, cargos, tempos e ações manuais.",
       buttons: [
         btn("bumpcfg_page:channels", "Canal e cargos"),
-        btn("bumpcfg_page:reminder", "Mensagem do lembrete"),
-        btn("bumpcfg_page:thanks", "Mensagem do agradecimento"),
         btn("bumpcfg_timing", "Tempos e detecção"),
         btn("bumpcfg_preview", "Pré-visualizar"),
         btn("bumpcfg_send", "Enviar lembrete agora", ButtonStyle.Primary),
@@ -122,7 +131,7 @@ function buildBumpHome(guild, cfg, state, tab) {
   ], tab, 3);
   addBackButton(tabsContent, "back_moderacao");
 
-  return [header, status, quick, tabsPicker, tabsContent];
+  return [header, status, quick, messages, tabsPicker, tabsContent];
 }
 
 // ---------- Confirmação de restaurar ----------
