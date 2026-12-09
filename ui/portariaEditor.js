@@ -140,7 +140,7 @@ function buildEditorHub(guild, config, kind) {
     .addActionRowComponents(
       new ActionRowBuilder().addComponents(
         iconBtn(`port_edgo:${kind}:hub`, E.left).setDisabled(true),
-        iconBtn(`port_edgo:${kind}:${PART_ORDER[0]}`, E.right)
+        iconBtn(`port_edgo:${kind}:${PART_ORDER[0]}:next`, E.right)
       )
     )
     .addSeparatorComponents(divider())
