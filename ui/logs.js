@@ -16,22 +16,6 @@ const { LOG_CATEGORIES, LOG_KEYS } = require("../utils/logs/categories");
 
 const text = (content) => new TextDisplayBuilder().setContent(content);
 
-// Ícones (emojis personalizados que já existem no código) de cada categoria no select
-const OPTION_ICONS = {
-  mensagens: { name: "note", id: "1576685963382489248" },
-  entradas: { name: "member", id: "1576685957745352939" },
-  bots: { name: "settings2", id: "1579714999436185761" },
-  banimentos: { name: "trash", id: "1576686145683718164" },
-  castigos: { name: "clock", id: "1576686104747442348" },
-  expulsoes: { name: "left2", id: "1576686022643814480" },
-  calls: { name: "interaction", id: "1576686140130459881" },
-  painelcalls: { name: "pencil4", id: "1579704719960580226" },
-  ausentes: { name: "more", id: "1576686110333992990" },
-  canais: { name: "hashtag", id: "1576686055740932290" },
-  cargos: { name: "palette", id: "1579377343821254716" },
-};
-const DEFAULT_ICON = { name: "settings2", id: "1579714999436185761" };
-
 function button(customId, label, { style = ButtonStyle.Secondary, disabled = false } = {}) {
   return new ButtonBuilder().setCustomId(customId).setLabel(label).setStyle(style).setDisabled(disabled);
 }
@@ -64,14 +48,6 @@ function channelSelect(customId, cfg, guild, placeholder, { optional = false } =
 
 // ---------- Painel principal de logs ----------
 
-const ICON = {
-  auto: { name: "reload2", id: "1576686116386381984" },
-  manual: { name: "settings2", id: "1579714999436185761" },
-  advanced: { name: "pencil4", id: "1579704719960580226" },
-  channels: { name: "hashtag", id: "1576686055740932290" },
-  forum: { name: "note", id: "1576685963382489248" },
-};
-
 // Tela inicial: título, texto e o select com as formas de configurar
 function buildLogsPanel(guild, all, enabled = true) {
   const header = new ContainerBuilder().addTextDisplayComponents(
@@ -92,19 +68,16 @@ function buildLogsPanel(guild, all, enabled = true) {
         label: "Criar canais e definir automaticamente. (Recomendado)",
         description: "O bot irá configurar tudo automaticamente.",
         value: "auto",
-        emoji: { ...ICON.auto },
       },
       {
         label: "Configurar manualmente.",
         description: "Configure você mesmo os canais desejados.",
         value: "manual",
-        emoji: { ...ICON.manual },
       },
       {
         label: "Ajustes por tipo de log.",
         description: "Ativar, ignorar bots, testar e canal único.",
         value: "advanced",
-        emoji: { ...ICON.advanced },
       }
     );
 
@@ -147,13 +120,11 @@ function buildLogsStructurePanel() {
         label: "Categoria com canais",
         description: "Canais de texto separados",
         value: "channels",
-        emoji: { ...ICON.channels },
       },
       {
         label: "Categoria com fórum (tópico)",
         description: "Fórum com threads de logs",
         value: "forum",
-        emoji: { ...ICON.forum },
       }
     );
 
@@ -189,14 +160,12 @@ function buildLogsManualPanel(guild, all, structure = "channels") {
         label: "Categoria com canais",
         description: "Canais de texto separados",
         value: "channels",
-        emoji: { ...ICON.channels },
         default: structure !== "forum",
       },
       {
         label: "Categoria com fórum (tópico)",
         description: "Fórum com threads de logs",
         value: "forum",
-        emoji: { ...ICON.forum },
         default: structure === "forum",
       }
     );
@@ -231,7 +200,6 @@ function buildLogsAdvancedPanel(guild, all) {
           label: LOG_CATEGORIES[key].option,
           description: `${detail} · ${LOG_CATEGORIES[key].description}`.slice(0, 100),
           value: key,
-          emoji: { ...(OPTION_ICONS[key] ?? DEFAULT_ICON) },
         };
       })
     );
