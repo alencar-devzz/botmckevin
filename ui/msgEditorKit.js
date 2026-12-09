@@ -270,10 +270,21 @@ function buildEditorHub({ select, name, trail = [], layout, color, image, index 
 //   body: texto atual (vazio mostra "empty")  ·  info: linhas pequenas  ·  clearLabel: rótulo do botão de remover
 function textBox({ body, empty = "Nenhum texto neste bloco.", info = [], editId, clearId, clearDisabled = false, clearLabel = "Remover texto", extraButtons = [] }) {
   const lines = ["### Texto atual", String(body ?? "").trim() ? quote(body) : `-# ${empty}`, ...info.map((l) => `-# ${l}`)];
-  const buttons = [btn(editId, "Editar texto", ButtonStyle.Primary)];
-  if (clearId) buttons.push(btn(clearId, clearLabel, ButtonStyle.Danger).setDisabled(Boolean(clearDisabled)));
-  buttons.push(...extraButtons);
-  return box().addTextDisplayComponents(text(lines.join("\n"))).addActionRowComponents(row(...buttons));
+  const container = box().addTextDisplayComponents(text(lines.join("\n")));
+  container.addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(text("**Editar texto**  ·  emojis aceitos\n-# `[separador]` fino  ·  `[separador_largo]` espaçado."))
+      .setButtonAccessory(iconBtn(editId, EMOJI.pencil, ButtonStyle.Primary))
+  );
+  if (clearId) {
+    container.addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(text(`**${clearLabel}**\n-# Mantém imagens e botões da mensagem.`))
+        .setButtonAccessory(iconBtn(clearId, EMOJI.trash, ButtonStyle.Danger).setDisabled(Boolean(clearDisabled)))
+    );
+  }
+  if (extraButtons.length) container.addActionRowComponents(row(...extraButtons));
+  return container;
 }
 
 // Imagem principal: ícone de galeria define/troca e, embaixo, a lixeira (e as setas, se o sistema tem posição)

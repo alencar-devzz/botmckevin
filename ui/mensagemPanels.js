@@ -345,8 +345,15 @@ function buildTextPanel({ draft }) {
         ].join("\n")
       )
     )
-    .addActionRowComponents(
-      row(btn("msg:txt:edit", "Editar texto", ButtonStyle.Primary), btn("msg:txt:clear", "Remover texto", ButtonStyle.Danger).setDisabled(!b.text.trim()))
+    .addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(text("**Editar texto**  ·  emojis aceitos\n-# `[separador]` fino  ·  `[separador_largo]` espaçado."))
+        .setButtonAccessory(iconBtn("msg:txt:edit", E.pencil, ButtonStyle.Primary))
+    )
+    .addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(text("**Remover texto**\n-# Mantém imagens e botões. Se houver apenas áudio, somente ele será enviado."))
+        .setButtonAccessory(iconBtn("msg:txt:clear", E.trash, ButtonStyle.Danger).setDisabled(!b.text.trim()))
     );
 
   return [partTitle(draft, "Texto"), addPartFooter(atual, draft, "text"), partNav(draft, "text")];
