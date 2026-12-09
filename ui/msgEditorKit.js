@@ -269,8 +269,10 @@ function buildEditorHub({ select, name, trail = [], layout, color, image, index 
 // "Texto atual": citação do texto, contagem e os dois botões (Editar texto / Remover texto)
 //   body: texto atual (vazio mostra "empty")  ·  info: linhas pequenas  ·  clearLabel: rótulo do botão de remover
 function textBox({ body, empty = "Nenhum texto neste bloco.", info = [], editId, clearId, clearDisabled = false, clearLabel = "Remover texto", extraButtons = [] }) {
-  const lines = ["### Texto atual", String(body ?? "").trim() ? quote(body) : `-# ${empty}`, ...info.map((l) => `-# ${l}`)];
-  const container = box().addTextDisplayComponents(text(lines.join("\n")));
+  // Sem o título "Texto atual" e sem as descrições: só o texto escrito (quando existe)
+  const lines = String(body ?? "").trim() ? [quote(body)] : [];
+  const container = box();
+  if (lines.length) container.addTextDisplayComponents(text(lines.join("\n")));
   container.addSectionComponents(
     new SectionBuilder()
       .addTextDisplayComponents(text("**Editar texto**  ·  emojis aceitos\n-# `[separador]` fino  ·  `[separador_largo]` espaçado."))

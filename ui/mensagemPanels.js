@@ -332,19 +332,11 @@ const quote = (value, max = 600) =>
 
 function buildTextPanel({ draft }) {
   const b = currentBlock(draft);
-  const used = totalTextLength(draft.blocks);
 
-  const atual = box()
-    .addTextDisplayComponents(
-      text(
-        [
-          "### Texto atual",
-          b.text.trim() ? quote(b.text) : "-# Nenhum texto neste bloco.",
-          `-# Usado na mensagem inteira: ${num(used)} de ${num(LIMITS.textTotal)} caracteres.`,
-          "-# Markdown do Discord funciona normalmente. Emojis do servidor entram como `<:nome:id>`.",
-        ].join("\n")
-      )
-    )
+  // Sem o título "Texto atual" e sem as descrições: só o texto escrito (quando existe)
+  const atual = box();
+  if (b.text.trim()) atual.addTextDisplayComponents(text(quote(b.text)));
+  atual
     .addSectionComponents(
       new SectionBuilder()
         .addTextDisplayComponents(text("**Editar texto**  ·  emojis aceitos\n-# `[separador]` fino  ·  `[separador_largo]` espaçado."))
