@@ -8,6 +8,7 @@ const guildConfigSchema = new Schema({
 
   // Portaria: boas-vindas
   welcomeChannel: { type: String, default: null },
+  welcomeChannel2: { type: String, default: null }, // segundo canal (a mesma mensagem é replicada)
   welcomeMessage: { type: String, default: null },
   welcomeEnabled: { type: Boolean, default: true },
   welcomeStyle: { type: String, enum: ["text", "container"], default: "text" },
@@ -46,6 +47,15 @@ const guildConfigSchema = new Schema({
   // Portaria: filtro de contas novas (expulsa contas criadas há menos de X dias)
   accountFilterEnabled: { type: Boolean, default: false },
   accountMinAgeDays: { type: Number, default: 7 },
+  accountFilterAction: { type: String, enum: ["kick", "ban30"], default: "kick" }, // expulsar ou banir por 30 min
+  accountAlertChannel: { type: String, default: null }, // alertas anti-fake
+
+  // Portaria: proteção contra bots (expulsa aplicações adicionadas ao servidor)
+  botGuardEnabled: { type: Boolean, default: false },
+  botGuardAlertChannel: { type: String, default: null },
+
+  // Portaria: banimentos temporários pendentes (sobrevivem a reinícios do bot)
+  portariaUnbans: { type: [{ userId: String, at: Number }], default: [] },
 
   // Auto-roles (membros)
   autoRoles: { type: [String], default: [] },

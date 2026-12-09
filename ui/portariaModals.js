@@ -129,34 +129,21 @@ function buildThumbModal(kind, config) {
   );
 }
 
+// Valor inicial do campo: 0 · 30s · 2m
+const compactDelay = (seconds) => (!seconds ? "0" : seconds % 60 === 0 ? `${seconds / 60}m` : `${seconds}s`);
+
 function buildDelayModal(kind, current) {
   return modal(
     `port_modal:delay:${kind}`,
-    "Apagar mensagem automaticamente",
+    "Auto-apagar mensagem",
     textLabel({
       id: "seconds",
-      label: "Segundos até apagar",
-      description: "Use 0 para não apagar. Máximo de 3600 (1 hora).",
-      max: 4,
+      label: "Tempo após enviar",
+      description: "Use 30s, 2m, 10min ou 0 para desligar. Máximo de 1h.",
+      max: 10,
       required: true,
-      value: String(current ?? 0),
-      placeholder: "Ex: 30",
-    })
-  );
-}
-
-function buildAgeModal(current) {
-  return modal(
-    "port_modal:age",
-    "Idade mínima da conta",
-    textLabel({
-      id: "days",
-      label: "Dias de criação da conta",
-      description: "Contas mais novas que isso serão expulsas. De 1 a 365.",
-      max: 3,
-      required: true,
-      value: String(current ?? 7),
-      placeholder: "Ex: 7",
+      value: compactDelay(current),
+      placeholder: "Ex: 30s",
     })
   );
 }
@@ -168,5 +155,4 @@ module.exports = {
   buildImagesModalFor,
   buildThumbModal,
   buildDelayModal,
-  buildAgeModal,
 };

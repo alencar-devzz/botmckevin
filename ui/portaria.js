@@ -13,86 +13,127 @@ const {
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
 const { VARIABLES } = require("../utils/formatMessage");
-const { FIELDS, thumbLabel, resolveSettings } = require("../utils/portariaSettings");
-const { colorName } = require("../utils/ticketSettings");
+const { formatDelay } = require("../utils/portariaSettings");
+const { greetingChannelIds } = require("../utils/portaria");
+
+// ---------------------------------------------------------------------------
+// PORTARIA (/menu > Comunidade > Portaria)
+//
+// Visual: cada tela tem um cabeçalho com o título, o caminho (Painel › ...), o liga/desliga no canto e o
+// seletor "Escolha o que configurar" logo abaixo. Cada assunto fica no seu container, com o título em
+// destaque, a descrição em cinza e o botão à direita. Na linha de baixo, fora dos containers, ficam os
+// três ícones de navegação: voltar, buscar e atualizar.
+//
+// O caminho "Painel › Comunidade › Portaria" é montado sozinho por ui/breadcrumb.js a partir do título.
+// ---------------------------------------------------------------------------
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3500));
+const box = () => new ContainerBuilder();
+const sep = () => new SeparatorBuilder();
+const inRow = (...components) => new ActionRowBuilder().addComponents(...components);
 
-function button(customId, label, { style = ButtonStyle.Secondary, disabled = false } = {}) {
-  return new ButtonBuilder().setCustomId(customId).setLabel(label).setStyle(style).setDisabled(disabled);
+const EMOJI = {
+  on: { name: "on4", id: "1579996428456034514" },
+  off: { name: "off4", id: "1579996465475100862" },
+  more: { name: "more", id: "1576686110333992990" },
+  gear: { name: "settings2", id: "1579714999436185761" },
+  back: { name: "return", id: "1576686097830781123" },
+  search: { name: "lupa", id: "1576686122501808438" },
+  reload: { name: "reload2", id: "1576686116386381984" },
+};
+
+const iconButton = (customId, emoji, { style = ButtonStyle.Secondary, disabled = false } = {}) =>
+  new ButtonBuilder().setCustomId(customId).setEmoji({ ...emoji }).setStyle(style).setDisabled(disabled);
+
+const labelButton = (customId, label, { style = ButtonStyle.Secondary, disabled = false } = {}) =>
+  new ButtonBuilder().setCustomId(customId).setLabel(label).setStyle(style).setDisabled(disabled);
+
+// Linha: texto à esquerda e botão à direita
+const row = (lines, accessory) =>
+  new SectionBuilder().addTextDisplayComponents(text(lines.join("\n"))).setButtonAccessory(accessory);
+
+// Ícone de estado: ⛔ desligado · ⚠️ ligado mas faltando algo · ✅ funcionando
+const dot = (on, ready = true) => (!on ? "⛔" : ready ? "✅" : "⚠️");
+
+const where = (ids) => (ids.length ? ids.map((id) => `<#${id}>`).join(" ") : "*não definidos*");
+const whereOne = (id) => (id ? `<#${id}>` : "*não definido*");
+
+// ---------- seletor e navegação ----------
+
+// Opções do seletor principal (value = aba)
+const TABS = [
+  { value: "main", label: "Visão geral", description: "Estado da portaria" },
+  { value: "bots", label: "Bots", description: "Bloqueio de aplicações" },
+  { value: "filter", label: "Membros", description: "Contas novas" },
+  { value: "welcome", label: "Boas-vindas", description: "Entrada de membros" },
+  { value: "leave", label: "Saída", description: "Saída de membros" },
+  { value: "dm", label: "DM de boas-vindas", description: "Mensagem privada para quem entrou" },
+];
+
+// Cabeçalho: título + caminho (o caminho entra sozinho), o liga/desliga no canto e o seletor
+//   title: "Portaria", "Boas-vindas"... · current: aba aberta · toggle: { id, on } (opcional)
+function header(title, current, toggle) {
+  const head = box();
+  const titleText = text(`## ${title}`);
+  if (toggle) {
+    head.addSectionComponents(
+      new SectionBuilder().addTextDisplayComponents(titleText).setButtonAccessory(iconButton(toggle.id, toggle.on ? EMOJI.on : EMOJI.off))
+    );
+  } else {
+    head.addTextDisplayComponents(titleText);
+  }
+  head.addSeparatorComponents(sep());
+  head.addActionRowComponents(
+    inRow(
+      new StringSelectMenuBuilder()
+        .setCustomId("port_menu")
+        .setPlaceholder("Escolha o que configurar")
+        .addOptions(TABS.map((tab) => ({ ...tab, default: tab.value === current })))
+    )
+  );
+  return head;
 }
 
-// Texto curto e seguro para mostrar dentro de `crase`
-function short(value, max = 80) {
-  if (!value) return "Não definida";
-  const clean = String(value).replaceAll("`", "'").replaceAll("\n", " ");
-  return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
-}
-
-function tabHeader(title, tabName) {
-  return new ContainerBuilder().addTextDisplayComponents(
-    text(`## ${title}`),
-    text(`-# Você está na aba de configurações de **${tabName}** do bot.`)
+// Linha de baixo (fora dos containers): voltar · buscar · atualizar
+function navRow(current) {
+  return inRow(
+    iconButton(current === "main" ? "back_comunidade" : "port_back", EMOJI.back),
+    iconButton("menu_search", EMOJI.search),
+    iconButton(`port_refresh:${current}`, EMOJI.reload)
   );
 }
 
-const stateOf = (enabled, ready = true) => (!ready ? "Sem configuração" : enabled ? "Ativo" : "Desativado");
-
-function channelSelect(customId, channelId, guild, placeholder) {
+function channelSelect(customId, placeholder, guild, channelIds, max = 1) {
   const select = new ChannelSelectMenuBuilder()
     .setCustomId(customId)
     .setPlaceholder(placeholder)
     .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
-    .setMinValues(1)
-    .setMaxValues(1);
-  if (channelId && guild.channels.cache.has(channelId)) select.setDefaultChannels(channelId);
-  return new ActionRowBuilder().addComponents(select);
+    .setMinValues(0)
+    .setMaxValues(max);
+  const known = channelIds.filter((id) => guild.channels.cache.has(id));
+  if (known.length) select.setDefaultChannels(...known);
+  return inRow(select);
 }
-
-// Emojis do próprio bot (os mesmos do /mensagem)
-const EMOJI = {
-  search: { name: "search", id: "1576686122501808438" },
-  more: { name: "more", id: "1576686110333992990" },
-  pencil: { name: "pencil4", id: "1579704719960580226" },
-};
-
-const iconButton = (customId, emoji) =>
-  new ButtonBuilder().setCustomId(customId).setEmoji(emoji).setStyle(ButtonStyle.Secondary);
 
 // Linha que abre o editor da mensagem (a tela do editor abre direto, com o seletor, as setas e a prévia)
-function editSection(kind) {
-  return new SectionBuilder()
-    .addTextDisplayComponents(text("**Editar a mensagem**\n-# Texto, imagens e visual da mensagem."))
-    .setButtonAccessory(
-      new ButtonBuilder()
-        .setCustomId(`port_edopen:${kind}`)
-        .setLabel("Editar")
-        .setEmoji(EMOJI.pencil)
-        .setStyle(ButtonStyle.Primary)
-    );
-}
+const editSection = (kind) =>
+  row(["**Conteúdo da mensagem**", "-# Texto, imagem, layout e botões."], labelButton(`port_edopen:${kind}`, "Abrir editor", { style: ButtonStyle.Primary }));
 
-// Prévia no mesmo estilo do /mensagem: texto à esquerda e, à direita, o botão cinza só com a lupa
-function previewSection(kind) {
-  return new SectionBuilder()
-    .addTextDisplayComponents(text("**Prévia da mensagem**\n-# Veja o resultado completo antes de publicar."))
-    .setButtonAccessory(iconButton(`port_prev:${kind}`, EMOJI.search));
-}
+const delaySection = (kind, seconds) =>
+  row([`**Auto-apagar** · ${formatDelay(seconds)}`, "-# Remove a mensagem após o tempo definido."], labelButton(`port_delay:${kind}`, "Definir"));
+
+const testSection = (kind, text_, disabled) =>
+  row(["**Prévia no canal**", `-# ${text_}`], labelButton(`port_test:${kind}`, "Testar", { disabled }));
 
 // Linha que abre a tela de variáveis (botão só com o ícone, do lado direito)
-function variablesSection(kind) {
-  return new SectionBuilder()
-    .addTextDisplayComponents(
-      text("**Variáveis**\n-# Veja o que pode usar no título, na mensagem e no rodapé.")
-    )
-    .setButtonAccessory(iconButton(`port_vars:${kind}`, EMOJI.more));
-}
+const variablesSection = (kind) =>
+  row(["**Variáveis**", "-# Veja o que pode usar no título, na mensagem e no rodapé."], iconButton(`port_vars:${kind}`, EMOJI.more));
 
 const KIND_TITLES = { welcome: "Boas-vindas", leave: "Saídas", dm: "DM de boas-vindas" };
 
 // Tela das variáveis (a embed é atualizada ao clicar no botão; "Voltar" volta para a aba)
 function buildVariablesPanel(kind, part) {
-  const header = new ContainerBuilder().addTextDisplayComponents(
+  const top = new ContainerBuilder().addTextDisplayComponents(
     text("## Variáveis"),
     text(`-# Use no título, na mensagem e no rodapé de **${KIND_TITLES[kind] ?? "Portaria"}**. São trocadas automaticamente.`)
   );
@@ -104,173 +145,137 @@ function buildVariablesPanel(kind, part) {
   );
   addBackButton(list, part ? `port_vback:${kind}:${part}` : `port_vback:${kind}`);
 
-  return [header, list];
+  return [top, list];
 }
 
-// Resumo do que está configurado (o que o dono escreveu ou o padrão)
-function appearanceSummary(kind, config) {
-  const f = FIELDS[kind];
-  const settings = resolveSettings(kind, config);
-  const show = (value, fallback) => (value === "" ? `\`${fallback}\`` : `\`${short(value, 70)}\``);
-  const isCustom = (field) => config[field] != null;
-  const tag = (field) => (isCustom(field) ? "" : " (padrão)");
 
-  return [
-    `**Título:** ${show(settings.title, "Sem título")}${tag(f.title)}`,
-    `**Mensagem:** ${show(settings.message, "Sem mensagem")}${tag(f.message)}`,
-    `**Rodapé:** ${show(settings.footer, "Sem rodapé")}${tag(f.footer)}`,
-    `**Cor:** ${colorName(settings.color)} · **Miniatura:** ${thumbLabel(settings.thumb)}`,
-    `**Imagens:** ${settings.images.length} · **Formato:** ${settings.style === "container" ? "Container" : "Texto"}`,
-  ].join("\n");
-}
-
-// ---------- Painel principal ----------
+// ---------- Visão geral ----------
 
 function buildPortariaPanel(guild, config) {
-  const welcomeReady = Boolean(config.welcomeChannel);
-  const leaveReady = Boolean(config.leaveChannel);
-  const where = (id) => (id ? `<#${id}>` : "`Não definido`");
-
   const enabled = config.portariaEnabled !== false;
+  const welcomeIds = greetingChannelIds("welcome", config);
+  const leaveIds = greetingChannelIds("leave", config);
+  const welcomeOn = Boolean(config.welcomeEnabled) && welcomeIds.length > 0;
+  const leaveOn = Boolean(config.leaveEnabled) && leaveIds.length > 0;
+  const active = Number(welcomeOn) + Number(leaveOn);
 
-  const header = new ContainerBuilder().addTextDisplayComponents(
-    text("## Portaria"),
-    text("-# Defina o que acontece quando alguém entra ou sai do servidor."),
-    text(`-# Sistema: **${enabled ? "ativado" : "desativado"}**${enabled ? "" : " · nada disso está acontecendo agora"}`)
-  );
+  // Linha de cada mensagem: ⛔ desativada · ⚠️ ativada sem canal · ✅ funcionando
+  const messageRow = (name, noun, enabledFlag, ids, ready) =>
+    row(
+      [
+        `${dot(enabledFlag, ready)} **${name}**`,
+        `-# ${
+          !enabledFlag
+            ? `Mensagem de ${noun} desativada.`
+            : !ids.length
+              ? `Mensagem de ${noun} ativada, mas sem canal definido.`
+              : `Mensagem de ${noun} ativa em ${ids.map((id) => `<#${id}>`).join(" ")}.`
+        }`,
+      ],
+      iconButton(`port_open:${name === "Saída" ? "leave" : "welcome"}`, EMOJI.gear)
+    );
 
-  // O botão "Ativar"/"Desativar" vira o toggle do canto do título (ícones on4/off4) pelo ui/breadcrumb.js
-  const toggleRow = new ActionRowBuilder().addComponents(
-    button("port_toggle:all", enabled ? "Desativar" : "Ativar", {
-      style: enabled ? ButtonStyle.Danger : ButtonStyle.Success,
-    })
-  );
+  const head = header("Portaria", "main", { id: "port_toggle:all", on: enabled });
 
-  const summary = new ContainerBuilder().addTextDisplayComponents(
-    text("**Situação atual**"),
+  const modules = box().addTextDisplayComponents(
     text(
       [
-        `**Boas-vindas:** ${where(config.welcomeChannel)} · ${stateOf(config.welcomeEnabled, welcomeReady)}`,
-        `**Saídas:** ${where(config.leaveChannel)} · ${stateOf(config.leaveEnabled, leaveReady)}`,
-        `**DM:** ${stateOf(config.dmEnabled)} · **Filtro de contas novas:** ${
-          config.accountFilterEnabled ? `${config.accountMinAgeDays} dia(s)` : "Desativado"
-        }`,
-        `**Cargos de bots:** ${config.botAutoRoles.length ? config.botAutoRoles.map((r) => `<@&${r}>`).join(", ") : "`Nenhum`"}`,
+        `**${active}/2 módulos ativos**${enabled ? "" : " · portaria desligada"}`,
+        "-# Mensagens automáticas de entrada e saída do servidor.",
       ].join("\n")
     )
   );
-  summary.addActionRowComponents(toggleRow);
 
-  const select = new StringSelectMenuBuilder()
-    .setCustomId("port_menu")
-    .setPlaceholder("Selecione uma opção")
-    .addOptions(
-      {
-        label: "Boas-vindas",
-        description: `${stateOf(config.welcomeEnabled, welcomeReady)} · Mensagem ao entrar no canal escolhido.`,
-        value: "welcome",
-      },
-      {
-        label: "Saídas",
-        description: `${stateOf(config.leaveEnabled, leaveReady)} · Mensagem quando alguém sai do servidor.`,
-        value: "leave",
-      },
-      {
-        label: "DM de boas-vindas",
-        description: `${stateOf(config.dmEnabled)} · Mensagem privada para quem entrou.`,
-        value: "dm",
-      },
-      {
-        label: "Cargos de bots",
-        description: "Cargos automáticos só para bots que entram.",
-        value: "bots",
-      },
-      {
-        label: "Filtro de contas novas",
-        description: `${config.accountFilterEnabled ? "Ativo" : "Desativado"} · Barra contas recém-criadas.`,
-        value: "filter",
-      }
+  const messages = box()
+    .addTextDisplayComponents(text("### Mensagens da portaria\n-# Cada tipo tem seu próprio canal, editor e prévia."))
+    .addSeparatorComponents(sep())
+    .addSectionComponents(
+      messageRow("Boas-vindas", "entrada", Boolean(config.welcomeEnabled), welcomeIds, welcomeOn),
+      messageRow("Saída", "saída", Boolean(config.leaveEnabled), leaveIds, leaveOn)
     );
 
-  const selectContainer = new ContainerBuilder()
-    .addTextDisplayComponents(text("### Selecione abaixo"), text("-# Selecione o que deseja configurar."))
-    .addActionRowComponents(new ActionRowBuilder().addComponents(select));
-  addBackButton(selectContainer, "back_comunidade");
+  const members = box()
+    .addTextDisplayComponents(text("### Entrada de membros\n-# Extras da portaria, cada um na sua aba."))
+    .addSeparatorComponents(sep())
+    .addSectionComponents(
+      row(
+        [`${dot(config.dmEnabled)} **DM de boas-vindas**`, `-# ${config.dmEnabled ? "Mensagem privada ativa." : "Mensagem privada desativada."}`],
+        iconButton("port_open:dm", EMOJI.gear)
+      ),
+      row(
+        [
+          `${dot(config.accountFilterEnabled)} **Filtro de membros**`,
+          `-# ${
+            config.accountFilterEnabled
+              ? `Contas com menos de ${config.accountMinAgeDays} dia(s) recebem: ${config.accountFilterAction === "ban30" ? "banimento de 30 minutos" : "expulsão"}.`
+              : "Filtro de contas novas desligado."
+          }`,
+        ],
+        iconButton("port_open:filter", EMOJI.gear)
+      ),
+      row(
+        [`${dot(config.botGuardEnabled)} **Proteção contra bots**`, `-# ${config.botGuardEnabled ? "Aplicações adicionadas são expulsas." : "Bloqueio de aplicações desligado."}`],
+        iconButton("port_open:bots", EMOJI.gear)
+      )
+    );
 
-  return [header, summary, selectContainer];
+  const how = box().addTextDisplayComponents(
+    text("### Como funciona\n-# Boas-vindas pode enviar a mesma mensagem em até dois canais.")
+  );
+
+  return [head, modules, messages, members, how, navRow("main")];
 }
 
-// ---------- Boas-vindas / Saídas ----------
+// ---------- Boas-vindas / Saída ----------
 
 const KINDS = {
   welcome: {
     title: "Boas-vindas",
-    channelTitle: "Canal de boas-vindas",
-    channelHint: "Escolha o canal onde a mensagem de boas-vindas será enviada.",
-    placeholder: "Selecione o canal de boas-vindas",
-    events: [
-      "Enviada quando um membro entra (bots não recebem).",
-    ],
+    channelTitle: "Canais de recepção",
+    channelHint: "Selecione um ou dois canais. A mensagem será replicada nos canais selecionados.",
+    placeholder: "Boas-vindas (selecione até 2 canais)...",
+    max: 2,
+    how: "A mesma mensagem é enviada em até dois canais quando alguém entra.",
+    test: "Envia uma mensagem de teste sem alterar a configuração.",
   },
   leave: {
-    title: "Saídas",
-    channelTitle: "Canal de saídas",
-    channelHint: "Escolha o canal onde a mensagem de saída será enviada.",
-    placeholder: "Selecione o canal de saídas",
-    events: [
-      "Enviada quando um membro sai, é expulso ou banido (bots não geram).",
-    ],
+    title: "Saída",
+    channelTitle: "Canal de saída",
+    channelHint: "Escolha onde a mensagem de saída será publicada.",
+    placeholder: "Saídas (limpe para remover)...",
+    max: 1,
+    how: "A mensagem é enviada quando alguém sai, é expulso ou banido (bots não geram).",
+    test: "Envia uma mensagem de teste sem alterar a configuração.",
   },
 };
 
 function buildGreetingPanel(guild, config, kind) {
   const info = KINDS[kind];
-  const f = FIELDS[kind];
-  const channelId = config[f.channel];
-  const enabled = config[f.enabled];
-  const ready = Boolean(channelId);
+  const isWelcome = kind === "welcome";
+  const enabled = isWelcome ? config.welcomeEnabled : config.leaveEnabled;
+  const ids = greetingChannelIds(kind, config);
+  const delay = isWelcome ? config.welcomeDeleteAfter : config.leaveDeleteAfter;
 
-  const panel = new ContainerBuilder()
-    .addTextDisplayComponents(
-      text(
-        [
-          `### ${info.channelTitle}`,
-          `-# ${info.channelHint}`,
-          `-# Atual: ${channelId ? `<#${channelId}>` : "`Não definido`"} · Estado: \`${stateOf(enabled, ready)}\``,
-        ].join("\n")
-      )
-    )
-    .addActionRowComponents(channelSelect(`port_channel:${kind}`, channelId, guild, info.placeholder))
-    .addActionRowComponents(
-      new ActionRowBuilder().addComponents(
-        button(`port_toggle:${kind}`, enabled ? "Desativar" : "Ativar", {
-          style: enabled ? ButtonStyle.Danger : ButtonStyle.Success,
-        }),
-        button(`port_test:${kind}`, "Enviar teste", { disabled: !ready }),
-        button(`port_clear:${kind}`, "Remover canal", { style: ButtonStyle.Danger, disabled: !ready })
-      )
-    );
-
-  const options = new ContainerBuilder()
-    .addTextDisplayComponents(
-      text(`### Aparência da mensagem\n-# Veja como está agora. Para mudar, abra o editor.\n${appearanceSummary(kind, config)}`)
-    )
-    .addSeparatorComponents(new SeparatorBuilder())
-    .addSectionComponents(editSection(kind), previewSection(kind));
-
-  const events = new ContainerBuilder().addTextDisplayComponents(
+  const head = header(info.title, kind, { id: `port_toggle:${kind}`, on: Boolean(enabled) });
+  head.addTextDisplayComponents(
     text(
       [
-        "### Como funciona",
-        ...info.events.map((line) => `-# ${line}`),
-        "-# Container aceita imagens e separadores; Texto é uma mensagem comum.",
+        `**${isWelcome ? "Canais" : "Canal"}** · ${isWelcome ? where(ids) : whereOne(ids[0])}`,
+        `**Auto-apagar** · ${formatDelay(delay)}`,
+        `-# ${info.how}`,
       ].join("\n")
     )
   );
-  events.addSeparatorComponents(new SeparatorBuilder()).addSectionComponents(variablesSection(kind));
-  addBackButton(events, "port_back");
 
-  return [tabHeader(info.title, info.title), panel, options, events];
+  const channels = box()
+    .addTextDisplayComponents(text(`### ${info.channelTitle}\n-# ${info.channelHint}`))
+    .addSeparatorComponents(sep())
+    .addActionRowComponents(channelSelect(`port_channel:${kind}`, info.placeholder, guild, ids, info.max));
+
+  const content = box()
+    .addSectionComponents(editSection(kind), delaySection(kind, delay), testSection(kind, info.test, ids.length === 0), variablesSection(kind));
+
+  return [head, channels, content, navRow(kind)];
 }
 
 // ---------- DM de boas-vindas ----------
@@ -278,110 +283,140 @@ function buildGreetingPanel(guild, config, kind) {
 function buildDmPanel(guild, config) {
   const enabled = config.dmEnabled;
 
-  const panel = new ContainerBuilder()
-    .addSectionComponents(
-      new SectionBuilder()
-        .addTextDisplayComponents(
-          text("### DM de boas-vindas"),
-          text("-# Mensagem privada enviada para quem acabou de entrar."),
-          text(`-# Estado: \`${stateOf(enabled)}\``)
-        )
-        .setButtonAccessory(
-          button("port_toggle:dm", enabled ? "Desativar" : "Ativar", {
-            style: enabled ? ButtonStyle.Danger : ButtonStyle.Success,
-          })
-        )
-    )
-    .addSeparatorComponents(new SeparatorBuilder())
-    .addTextDisplayComponents(
-      text(`**Aparência da mensagem**\n-# Veja como está agora. Para mudar, abra o editor.\n${appearanceSummary("dm", config)}`)
-    )
-    .addSeparatorComponents(new SeparatorBuilder())
-    .addSectionComponents(editSection("dm"), previewSection("dm"))
-    .addActionRowComponents(
-      new ActionRowBuilder().addComponents(button("port_test:dm", "Enviar teste para mim"))
-    );
-
-  const notes = new ContainerBuilder().addTextDisplayComponents(
-    text("### Antes de ativar"),
+  const head = header("DM de boas-vindas", "dm", { id: "port_toggle:dm", on: Boolean(enabled) });
+  head.addTextDisplayComponents(
     text(
       [
-        "• Membros com a DM fechada para o servidor não recebem a mensagem, e isso não gera erro.",
-        "• O rodapé padrão informa de qual servidor a DM veio. Se você mudar o rodapé, lembre de manter essa informação.",
-        "• Bots não recebem DM.",
+        `**Estado** · ${enabled ? "ativa" : "desativada"}`,
+        "-# Mensagem privada enviada para quem acabou de entrar.",
       ].join("\n")
     )
   );
 
-  notes.addSeparatorComponents(new SeparatorBuilder()).addSectionComponents(variablesSection("dm"));
-  addBackButton(notes, "port_back");
+  const content = box().addSectionComponents(
+    editSection("dm"),
+    testSection("dm", "Envia a DM de teste para você, sem alterar a configuração.", false),
+    variablesSection("dm")
+  );
 
-  return [tabHeader("DM de boas-vindas", "DM de boas-vindas"), panel, notes];
+  const notes = box().addTextDisplayComponents(
+    text(
+      [
+        "### Antes de ativar",
+        "-# Membros com a DM fechada para o servidor não recebem a mensagem, e isso não gera erro.",
+        "-# O rodapé padrão informa de qual servidor a DM veio. Se você mudar o rodapé, lembre de manter essa informação.",
+        "-# Bots não recebem DM.",
+      ].join("\n")
+    )
+  );
+
+  return [head, content, notes, navRow("dm")];
 }
 
-// ---------- Cargos de bots ----------
+// ---------- Bots ----------
 
 function buildBotRolesPanel(guild, config) {
+  const enabled = Boolean(config.botGuardEnabled);
   const roles = config.botAutoRoles.filter((id) => guild.roles.cache.has(id));
+
+  const head = header("Portaria", "bots");
+
+  const guard = box()
+    .addSectionComponents(
+      row(
+        [`${dot(enabled)} **Proteção contra bots**`, "-# Expulsa imediatamente aplicações adicionadas ao servidor."],
+        iconButton("port_toggle:botguard", enabled ? EMOJI.on : EMOJI.off)
+      )
+    )
+    .addTextDisplayComponents(text(`**Canal de alertas** · ${whereOne(config.botGuardAlertChannel)}`))
+    .addActionRowComponents(
+      channelSelect("port_alertch:botguard", "Alertas anti-bot (limpe para remover)...", guild, config.botGuardAlertChannel ? [config.botGuardAlertChannel] : [])
+    );
 
   const select = new RoleSelectMenuBuilder()
     .setCustomId("port_botroles")
     .setPlaceholder("Selecione até 5 cargos")
     .setMinValues(0)
     .setMaxValues(5);
-  if (roles.length) select.setDefaultRoles(roles);
+  if (roles.length) select.setDefaultRoles(...roles);
 
-  const container = new ContainerBuilder()
+  const rolesBox = box()
     .addTextDisplayComponents(
-      text("### Cargos de bots"),
-      text("-# Cargos entregues automaticamente só para bots que entram no servidor."),
-      text(`-# Atuais: ${roles.length ? roles.map((r) => `<@&${r}>`).join(", ") : "`Nenhum`"}`)
+      text(
+        [
+          "### Cargos de bots",
+          "-# Cargos entregues automaticamente só para bots que entram no servidor. Não valem com a proteção ligada (o bot é expulso antes).",
+          `-# Atuais: ${roles.length ? roles.map((r) => `<@&${r}>`).join(", ") : "`Nenhum`"}`,
+        ].join("\n")
+      )
     )
-    .addActionRowComponents(new ActionRowBuilder().addComponents(select))
-    .addSeparatorComponents(new SeparatorBuilder())
-    .addTextDisplayComponents(
-      text("-# Os cargos de membros continuam em Autoroles. O cargo do bot precisa estar acima dos escolhidos.")
-    );
-  addBackButton(container, "port_back");
+    .addActionRowComponents(inRow(select))
+    .addSeparatorComponents(sep())
+    .addTextDisplayComponents(text("-# Os cargos de membros continuam em Autoroles. O cargo do bot precisa estar acima dos escolhidos."));
 
-  return [tabHeader("Cargos de bots", "Cargos de bots"), container];
+  return [head, guard, rolesBox, navRow("bots")];
 }
 
-// ---------- Filtro de contas novas ----------
+// ---------- Membros (filtro de contas novas) ----------
+
+const AGE_CHOICES = [1, 3, 7, 14, 30];
+const ACTIONS = {
+  kick: { label: "Expulsar", description: "Remove o membro do servidor", short: "expulsão" },
+  ban30: { label: "Banir por 30 minutos", description: "Bloqueio temporário de entrada", short: "banimento de 30 minutos" },
+};
 
 function buildFilterPanel(guild, config) {
-  const enabled = config.accountFilterEnabled;
+  const enabled = Boolean(config.accountFilterEnabled);
+  const action = ACTIONS[config.accountFilterAction] ? config.accountFilterAction : "kick";
+  const days = config.accountMinAgeDays || 7;
 
-  const panel = new ContainerBuilder()
-    .addSectionComponents(
-      new SectionBuilder()
-        .addTextDisplayComponents(
-          text("### Filtro de contas novas"),
-          text("-# Expulsa quem entra com a conta criada há menos tempo que o mínimo."),
-          text(`-# Estado: \`${stateOf(enabled)}\` · Mínimo: \`${config.accountMinAgeDays} dia(s)\``)
-        )
-        .setButtonAccessory(
-          button("port_toggle:filter", enabled ? "Desativar" : "Ativar", {
-            style: enabled ? ButtonStyle.Danger : ButtonStyle.Success,
-          })
-        )
-    )
-    .addActionRowComponents(
-      new ActionRowBuilder().addComponents(button("port_age", "Definir idade mínima"))
+  const head = header("Portaria", "filter");
+
+  // "Desligado" + os prazos prontos (e o prazo atual, se for um valor antigo fora da lista)
+  const ages = [...new Set([...AGE_CHOICES, days])].sort((a, b) => a - b);
+  const ageSelect = new StringSelectMenuBuilder()
+    .setCustomId("port_age")
+    .setPlaceholder("Idade mínima da conta...")
+    .addOptions(
+      { label: "Desligado", value: "off", default: !enabled },
+      ...ages.map((n) => ({ label: `${n} ${n === 1 ? "dia" : "dias"}`, value: String(n), default: enabled && n === days }))
     );
 
-  const notes = new ContainerBuilder().addTextDisplayComponents(
+  const actionSelect = new StringSelectMenuBuilder()
+    .setCustomId("port_action")
+    .setPlaceholder("Ação para contas bloqueadas")
+    .addOptions(
+      Object.entries(ACTIONS).map(([value, a]) => ({ label: a.label, description: a.description, value, default: value === action }))
+    );
+
+  const filter = box()
+    .addSectionComponents(
+      row(
+        [
+          `${dot(enabled)} **Filtro de membros** · ${enabled ? `${days} ${days === 1 ? "dia" : "dias"}` : "desligado"}`,
+          `-# Contas abaixo da idade mínima recebem: ${ACTIONS[action].short}.`,
+        ],
+        iconButton("port_toggle:filter", enabled ? EMOJI.on : EMOJI.off)
+      )
+    )
+    .addActionRowComponents(inRow(ageSelect))
+    .addActionRowComponents(inRow(actionSelect))
+    .addTextDisplayComponents(text(`**Canal de alertas** · ${whereOne(config.accountAlertChannel)}`))
+    .addActionRowComponents(
+      channelSelect("port_alertch:filter", "Alertas anti-fake (limpe para remover)...", guild, config.accountAlertChannel ? [config.accountAlertChannel] : [])
+    );
+
+  const notes = box().addTextDisplayComponents(
     text(
       [
         "### Como funciona",
-        "-# O membro recebe uma DM e é expulso; pode voltar quando a conta atingir a idade mínima.",
-        "-# O bot precisa de Expulsar Membros e de um cargo acima dos membros.",
+        "-# O membro recebe uma DM e é barrado; pode voltar quando a conta atingir a idade mínima.",
+        "-# O bot precisa de Expulsar Membros (ou Banir Membros) e de um cargo acima dos membros.",
       ].join("\n")
     )
   );
-  addBackButton(notes, "port_back");
 
-  return [tabHeader("Filtro de contas novas", "Filtro de contas novas"), panel, notes];
+  return [head, filter, notes, navRow("filter")];
 }
 
 module.exports = {
@@ -391,4 +426,5 @@ module.exports = {
   buildBotRolesPanel,
   buildFilterPanel,
   buildVariablesPanel,
+  TABS,
 };

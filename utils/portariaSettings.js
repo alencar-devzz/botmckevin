@@ -2,6 +2,7 @@
 const FIELDS = {
   welcome: {
     channel: "welcomeChannel",
+    channel2: "welcomeChannel2",
     message: "welcomeMessage",
     enabled: "welcomeEnabled",
     style: "welcomeStyle",
@@ -64,6 +65,28 @@ const THUMB_LABELS = {
   none: "Sem miniatura",
 };
 
+// Tempo do "Auto-apagar": aceita 30s, 2m, 10min, 1h ou só o número (segundos). Retorna segundos, ou null se inválido.
+const MAX_DELAY_SECONDS = 3600;
+function parseDelay(input) {
+  const raw = String(input ?? "").trim().toLowerCase().replace(",", ".");
+  if (!raw) return 0;
+  const m = raw.match(/^(\d+(?:\.\d+)?)\s*(s|seg|segundos?|m|min|minutos?|h|hora|horas)?$/);
+  if (!m) return null;
+  const unit = m[2] ?? "s";
+  const factor = unit.startsWith("h") ? 3600 : unit.startsWith("m") ? 60 : 1;
+  const seconds = Math.round(Number(m[1]) * factor);
+  return seconds > MAX_DELAY_SECONDS ? null : seconds;
+}
+
+// 0 -> "não apaga" · 90 -> "1min 30s"
+function formatDelay(seconds) {
+  if (!seconds) return "não apaga";
+  if (seconds < 60) return `${seconds}s`;
+  const min = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  return rest ? `${min}min ${rest}s` : `${min}min`;
+}
+
 const isUrl = (value) => /^https?:\/\/\S+$/i.test(String(value ?? ""));
 
 const thumbLabel = (value) => (isUrl(value) ? "Link personalizado" : THUMB_LABELS[value] ?? THUMB_LABELS.none);
@@ -93,6 +116,9 @@ module.exports = {
   DEFAULTS,
   THUMB_LABELS,
   isUrl,
+  parseDelay,
+  formatDelay,
+  MAX_DELAY_SECONDS,
   thumbLabel,
   textOr,
   resolveSettings,

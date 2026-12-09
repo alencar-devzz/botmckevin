@@ -25,7 +25,8 @@ const ROOTS = [
   { prefix: "apar_", trail: ["Aparência"], home: ["Aparência e prefixo", "Aparência do bot"], noArrows: true },
   // editor da mensagem da Portaria (estilo /mensagem): ícones à direita e setas, não vira lista automática
   { prefix: "port_ed", trail: [COMUNIDADE, "Portaria"], noArrows: true },
-  { prefix: "port_", trail: [COMUNIDADE, "Portaria"] },
+  // telas da Portaria desenhadas à mão (cabeçalho com seletor, ícones à direita e a linha de voltar/buscar/atualizar)
+  { prefix: "port_", trail: [COMUNIDADE, "Portaria"], noArrows: true },
   { prefix: "autoroles_", trail: [COMUNIDADE, "Autoroles"] },
   { prefix: "pcfg_", trail: [COMUNIDADE, "Posts"], home: ["Posts e Instagram"] },
   { prefix: "chcfg_", trail: [COMUNIDADE, "Calls"], home: ["Gerenciador de calls"] },
@@ -346,7 +347,6 @@ const META = [
   [/^port_color:/, { desc: "Cor da barra lateral da mensagem.", icon: "brush" }],
   [/^port_style:/, { desc: "Container (com mídia) ou texto comum.", icon: "gear" }],
   [/^port_delay:/, { desc: "Apaga a mensagem depois de um tempo.", icon: "trash" }],
-  [/^port_age$/, { desc: "Idade mínima da conta para poder entrar.", icon: "clock" }],
   // Evento de Moedas
   [/^em:comando$/, { desc: "Palavra que as pessoas digitam para participar.", icon: "pencil" }],
   [/^em:emoji$/, { desc: "Emoji que o bot usa para reagir.", icon: "pencil" }],
@@ -511,11 +511,14 @@ function applyArrowRows(items, root = {}) {
 
 // Rede de segurança: botão à direita de uma seção que ficou só com texto (ex.: "Abrir") ganha o ícone.
 // Mantém o texto e o estilo. Não mexe em link, voltar/confirmar, liga/desliga nem em quem já tem emoji.
+// Botões de texto da Portaria que ficam sem ícone de propósito (Abrir editor, Definir, Testar)
+const PLAIN_BUTTON = /^port_(edopen|delay|test)(:|$)/;
+
 function addMissingIcons(nodes) {
   for (const node of nodes ?? []) {
     if (!node || typeof node !== "object") continue;
     const b = node.type === TYPE.Section ? node.accessory : null;
-    if (b?.type === TYPE.Button && b.style !== 5 && !b.url && !b.emoji && typeof b.label === "string") {
+    if (b?.type === TYPE.Button && b.style !== 5 && !b.url && !b.emoji && typeof b.label === "string" && !PLAIN_BUTTON.test(String(b.custom_id ?? ""))) {
       const label = cleanLabel(b.label);
       if (label && !/^(confirmar|cancelar|sim|n[aã]o|salvar|voltar|fechar|continuar|aplicar|enviar)\b/i.test(label) && !buttonState(b)) {
         const hit = LABEL_ICONS.find(([re]) => re.test(label))?.[1] ?? (/^abrir\b/i.test(label) ? "gear" : null);

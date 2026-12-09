@@ -19,13 +19,15 @@ const {
   buildImagesModalFor,
   buildThumbModal,
   buildDelayModal,
-  buildAgeModal,
 } = require("../ui/portariaModals");
-const { FIELDS, GREETING_KINDS, ALL_KINDS, isUrl, resolveSettings } = require("../utils/portariaSettings");
+const { FIELDS, GREETING_KINDS, ALL_KINDS, isUrl, resolveSettings, parseDelay } = require("../utils/portariaSettings");
 const { COLOR_PRESETS, parseHexColor, parseImageUrls } = require("../utils/ticketSettings");
 const { saveUploads, deleteUploads } = require("../utils/ticketMedia");
 
 const EPHEMERAL = MessageFlags.Ephemeral;
+
+// Abas do seletor principal da Portaria
+const TABS = ["main", ...GREETING_KINDS, "dm", "bots", "filter"];
 
 const clean = (value) => String(value ?? "").trim();
 
@@ -105,6 +107,12 @@ async function handlePortariaButton(interaction) {
     case "port_back":
       return interaction.update({ components: await panelFor(guild, "main") });
 
+    // Engrenagem da Visão geral e botão de atualizar: abrem/recarregam a aba
+    case "port_open":
+    case "port_refresh":
+      if (!TABS.includes(key)) return;
+      return interaction.update({ components: await panelFor(guild, key) });
+
     // Botão "Variáveis e marcadores": a embed é atualizada com a lista; "Voltar" volta para a aba
     case "port_vars":
       if (!ALL_KINDS.includes(key)) return;
@@ -151,12 +159,13 @@ async function handlePortariaButton(interaction) {
       const config = await getGuildConfig(guild.id);
       if (key === "all") config.portariaEnabled = config.portariaEnabled === false;
       else if (key === "filter") config.accountFilterEnabled = !config.accountFilterEnabled;
+      else if (key === "botguard") config.botGuardEnabled = !config.botGuardEnabled;
       else if (ALL_KINDS.includes(key)) {
         const f = FIELDS[key].enabled;
         config[f] = !config[f];
       } else return;
       await config.save();
-      return interaction.update({ components: await panelFor(guild, key) });
+      return interaction.update({ components: await panelFor(guild, key === "botguard" ? "bots" : key) });
     }
 
     case "port_style": {
@@ -166,14 +175,6 @@ async function handlePortariaButton(interaction) {
       config[f] = config[f] === "container" ? "text" : "container";
       await config.save();
       return interaction.update({ components: await screenFor(guild, key, part) });
-    }
-
-    case "port_clear": {
-      if (!GREETING_KINDS.includes(key)) return;
-      const config = await getGuildConfig(guild.id);
-      config[FIELDS[key].channel] = null;
-      await config.save();
-      return interaction.update({ components: await panelFor(guild, key) });
     }
 
     case "port_msg": {
@@ -215,11 +216,6 @@ async function handlePortariaButton(interaction) {
       if (!GREETING_KINDS.includes(key)) return;
       const config = await getGuildConfig(guild.id);
       return interaction.showModal(withReturn(buildDelayModal(key, config[FIELDS[key].delay]), part));
-    }
-
-    case "port_age": {
-      const config = await getGuildConfig(guild.id);
-      return interaction.showModal(buildAgeModal(config.accountMinAgeDays));
     }
 
     case "port_test": {
@@ -287,25 +283,71 @@ async function handlePortariaSelect(interaction) {
 
   if (action === "port_menu") {
     const tab = interaction.values[0];
-    if (![...GREETING_KINDS, "dm", "bots", "filter"].includes(tab)) return;
+    if (!TABS.includes(tab)) return;
     return interaction.update({ components: await panelFor(guild, tab) });
   }
 
+  // Canais da mensagem (boas-vindas: até 2 · saída: 1). Limpar a seleção remove o canal.
   if (action === "port_channel") {
     if (!GREETING_KINDS.includes(key)) return;
-    const channel = guild.channels.cache.get(interaction.values[0]);
-    if (!canSend(channel, guild)) {
+    const channels = interaction.values.map((id) => guild.channels.cache.get(id));
+    if (channels.some((channel) => !canSend(channel, guild))) {
       return interaction.reply({
         content:
-          "Eu não tenho permissão para ver e enviar mensagens nesse canal. Ajuste as permissões e tente de novo.",
+          "Eu não tenho permissão para ver e enviar mensagens em um dos canais escolhidos. Ajuste as permissões e tente de novo.",
+        flags: EPHEMERAL,
+      });
+    }
+    const f = FIELDS[key];
+    const config = await getGuildConfig(guild.id);
+    config[f.channel] = channels[0]?.id ?? null;
+    if (f.channel2) config[f.channel2] = channels[1]?.id ?? null;
+    if (channels.length) config[f.enabled] = true;
+    await config.save();
+    return interaction.update({ components: await panelFor(guild, key) });
+  }
+
+  // Idade mínima da conta (Desligado, 1, 3, 7, 14, 30 dias...)
+  if (action === "port_age") {
+    const value = interaction.values[0];
+    const config = await getGuildConfig(guild.id);
+    if (value === "off") {
+      config.accountFilterEnabled = false;
+    } else {
+      const days = Number.parseInt(value, 10);
+      if (Number.isNaN(days) || days < 1 || days > 365) return;
+      config.accountMinAgeDays = days;
+      config.accountFilterEnabled = true;
+    }
+    await config.save();
+    return interaction.update({ components: await panelFor(guild, "filter") });
+  }
+
+  // Ação para contas bloqueadas (expulsar ou banir por 30 minutos)
+  if (action === "port_action") {
+    const value = interaction.values[0];
+    if (!["kick", "ban30"].includes(value)) return;
+    const config = await getGuildConfig(guild.id);
+    config.accountFilterAction = value;
+    await config.save();
+    return interaction.update({ components: await panelFor(guild, "filter") });
+  }
+
+  // Canal de alertas do filtro (anti-fake) e da proteção contra bots (anti-bot). Vazio remove.
+  if (action === "port_alertch") {
+    const field = { filter: "accountAlertChannel", botguard: "botGuardAlertChannel" }[key];
+    if (!field) return;
+    const channel = guild.channels.cache.get(interaction.values[0]);
+    if (channel && !canSend(channel, guild)) {
+      return interaction.reply({
+        content: "Eu não tenho permissão para ver e enviar mensagens nesse canal. Ajuste as permissões e tente de novo.",
         flags: EPHEMERAL,
       });
     }
     const config = await getGuildConfig(guild.id);
-    config[FIELDS[key].channel] = channel.id;
-    config[FIELDS[key].enabled] = true;
+    config[field] = channel?.id ?? null;
     await config.save();
-    return interaction.update({ components: await panelFor(guild, key) });
+    return interaction.update({ components: await panelFor(guild, key === "botguard" ? "bots" : "filter") });
   }
 
   if (action === "port_botroles") {
@@ -427,10 +469,10 @@ async function handlePortariaModal(interaction) {
 
   if (action === "delay") {
     if (!GREETING_KINDS.includes(key)) return;
-    const seconds = Number.parseInt(interaction.fields.getTextInputValue("seconds"), 10);
-    if (Number.isNaN(seconds) || seconds < 0 || seconds > 3600) {
+    const seconds = parseDelay(interaction.fields.getTextInputValue("seconds"));
+    if (seconds == null) {
       return interaction.reply({
-        content: "Informe um número de segundos entre 0 e 3600.",
+        content: "Tempo inválido. Use algo como 30s, 2m ou 10min (até 1h), ou 0 para desligar.",
         flags: EPHEMERAL,
       });
     }
@@ -439,18 +481,6 @@ async function handlePortariaModal(interaction) {
     return interaction.update({ components: await screenFor(guild, key, part) });
   }
 
-  if (action === "age") {
-    const days = Number.parseInt(interaction.fields.getTextInputValue("days"), 10);
-    if (Number.isNaN(days) || days < 1 || days > 365) {
-      return interaction.reply({
-        content: "Informe uma quantidade de dias entre 1 e 365.",
-        flags: EPHEMERAL,
-      });
-    }
-    config.accountMinAgeDays = days;
-    await config.save();
-    return interaction.update({ components: await panelFor(guild, "filter") });
-  }
 }
 
 module.exports = {
