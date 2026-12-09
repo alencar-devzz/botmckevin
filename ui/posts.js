@@ -13,7 +13,6 @@ const {
   ActionRowBuilder,
   StringSelectMenuBuilder,
 } = require("discord.js");
-const { addBackButton } = require("./backButton");
 const { EMOJIS, emojiMarkup, resolveEmoji } = require("../utils/post/emojis");
 const {
   KEYS,
@@ -62,20 +61,55 @@ const clip = (value, max) => String(value ?? "").slice(0, max);
 
 // ---------- Painel de configuração (Comunidade e interação → Posts e Instagram) ----------
 
+const ON = { name: "on4", id: "1579996428456034514" };
+const OFF = { name: "off4", id: "1579996465475100862" };
+const dot = (on) => `<:${(on ? ON : OFF).name}:${(on ? ON : OFF).id}>`;
+
 function stateOf(cfg) {
   if (!cfg.channelId) return "Sem canal";
   return cfg.enabled ? "Ativo" : "Desativado";
 }
 
 function buildPostsPanel(guild, cfg) {
-  const header = new ContainerBuilder().addTextDisplayComponents(
-    text("### Posts e Instagram"),
-    text("-# Fotos e vídeos enviados no canal escolhido viram posts com curtidas e comentários.")
+  const del = cfg.commentDelete;
+  const ready = Boolean(cfg.channelId);
+  const active = ready && cfg.enabled;
+
+  // Cabeçalho: título + caminho (o caminho entra sozinho), liga/desliga no canto
+  const header = new ContainerBuilder()
+    .addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(text("## Posts e Instagram"))
+        .setButtonAccessory(
+          new ButtonBuilder()
+            .setCustomId("pcfg_toggle")
+            .setEmoji({ ...(active ? ON : OFF) })
+            .setStyle(ButtonStyle.Secondary)
+            .setDisabled(!ready)
+        )
+    )
+    .addSeparatorComponents(new SeparatorBuilder())
+    .addTextDisplayComponents(
+      text("**1 canal** · fotos e vídeos enviados nele viram posts com curtidas e comentários.")
+    );
+
+  // Estado
+  const state = new ContainerBuilder().addTextDisplayComponents(
+    text(
+      [
+        "### Estado dos posts",
+        `${dot(active)} **Posts** · ${active ? "ativado" : "desativado"}`,
+        `${dot(ready)} **Canal** · ${ready ? `<#${cfg.channelId}>` : "pendente"}`,
+        `**Linha de botões** · ${cfg.rowPosition === "above" ? "acima" : "abaixo"} da mídia`,
+        `${dot(del.enabled)} **Menu de remover comentário** · ${del.enabled ? "ativo" : "desativado"}`,
+      ].join("\n")
+    )
   );
 
+  // Canal
   const select = new ChannelSelectMenuBuilder()
     .setCustomId("pcfg_channel")
-    .setPlaceholder("Selecione o canal de posts")
+    .setPlaceholder("Canal de posts")
     .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
     .setMinValues(1)
     .setMaxValues(1);
@@ -85,41 +119,41 @@ function buildPostsPanel(guild, cfg) {
 
   const config = new ContainerBuilder()
     .addTextDisplayComponents(
-      text("**Canal de posts**"),
-      text("-# Escolha o canal onde as pessoas vão postar fotos e vídeos."),
-      text(
-        `-# Atual: ${cfg.channelId ? `<#${cfg.channelId}>` : "`Não definido`"} · Estado: \`${stateOf(cfg)}\``
-      )
+      text("### Canal deste feed"),
+      text("-# Um destino por painel; as pessoas postam fotos e vídeos nele.")
     )
     .addActionRowComponents(new ActionRowBuilder().addComponents(select))
-    .addActionRowComponents(
-      new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-          .setCustomId("pcfg_toggle")
-          .setLabel(cfg.enabled ? "Desativar" : "Ativar")
-          .setStyle(cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success)
-          .setDisabled(!cfg.channelId),
-        new ButtonBuilder()
-          .setCustomId("pcfg_clear")
-          .setLabel("Remover canal")
-          .setStyle(ButtonStyle.Danger)
-          .setDisabled(!cfg.channelId)
-      )
+    .addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(
+          text(
+            `**Remover canal**\n-# Atual: ${cfg.channelId ? `<#${cfg.channelId}>` : "`Não definido`"} · Estado: \`${stateOf(cfg)}\``
+          )
+        )
+        .setButtonAccessory(
+          new ButtonBuilder()
+            .setCustomId("pcfg_clear")
+            .setLabel("Remover")
+            .setStyle(ButtonStyle.Danger)
+            .setDisabled(!ready)
+        )
     );
 
+  // Botões do post
   const buttonsPanel = new ContainerBuilder()
     .addTextDisplayComponents(
-      text("**Botões do post**"),
-      text("-# Escolha um botão para trocar o emoji, a cor e a posição dele."),
+      text("### Botões do post"),
       text(
-        `-# Linha de botões: **${cfg.rowPosition === "above" ? "acima" : "abaixo"} da mídia** · use as setas para mover`
+        `-# Escolha um botão para trocar o emoji, a cor e a posição dele. Linha de botões: **${
+          cfg.rowPosition === "above" ? "acima" : "abaixo"
+        } da mídia**.`
       )
     )
     .addActionRowComponents(
       new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder()
           .setCustomId("pcfg_pick")
-          .setPlaceholder("Selecione um botão para editar")
+          .setPlaceholder("Escolha um botão para editar...")
           .addOptions(
             KEYS.map((key) => ({
               label: BUTTON_LABELS[key],
@@ -133,7 +167,7 @@ function buildPostsPanel(guild, cfg) {
     )
     .addActionRowComponents(
       new ActionRowBuilder().addComponents(
-        // Seta para cima / seta para baixo: a linha de botões fica acima ou abaixo da mídia (o atual fica desativado)
+        // A linha de botões fica acima ou abaixo da mídia (o atual fica desativado)
         new ButtonBuilder()
           .setCustomId("pcfg_rowpos:up")
           .setEmoji({ name: "up", id: "1576685975084732557" })
@@ -151,16 +185,16 @@ function buildPostsPanel(guild, cfg) {
       )
     );
 
-  const del = cfg.commentDelete;
+  // Menu de remover comentário
   const delPanel = new ContainerBuilder()
     .addTextDisplayComponents(
-      text("**Menu de remover comentário**"),
+      text("### Menu de remover comentário"),
       text(
         [
           "-# Na aba de comentários, quem tem comentário no post vê um menu só para ele, para apagar o próprio comentário.",
-          `-# Estado: \`${del.enabled ? "Ativo" : "Desativado"}\` · Texto do menu: \`${
-            del.placeholder || DEFAULT_COMMENT_DELETE_PLACEHOLDER
-          }\` · Emoji: ${del.emoji ? emojiMarkup(resolveEmoji(del.emoji)).trim() : "`nenhum`"}`,
+          `-# Texto do menu: \`${clip(del.placeholder || DEFAULT_COMMENT_DELETE_PLACEHOLDER, 80)}\` · Emoji: ${
+            del.emoji ? emojiMarkup(resolveEmoji(del.emoji)).trim() : "`nenhum`"
+          }`,
           `-# Texto acima do menu: \`${clip(
             (del.text || DEFAULT_COMMENT_DELETE_TEXT).replace(/`/g, "'").replace(/\s+/g, " "),
             120
@@ -194,9 +228,13 @@ function buildPostsPanel(guild, cfg) {
       ].join("\n")
     )
   );
-  addBackButton(info, "back_comunidade");
 
-  return [header, config, buttonsPanel, delPanel, info];
+  // Linha de baixo (fora dos containers)
+  const nav = new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId("back_comunidade").setLabel("Voltar").setStyle(ButtonStyle.Secondary)
+  );
+
+  return [header, state, config, buttonsPanel, delPanel, info, nav];
 }
 
 // ---------- Painel de um botão (emoji / cor / posição) ----------
@@ -219,20 +257,24 @@ function buildPostButtonPanel(cfg, key) {
   const bottomKeys = cfg.order.filter((k) => cfg.buttons[k].position === "bottom");
   const index = bottomKeys.indexOf(key);
 
-  const header = new ContainerBuilder().addTextDisplayComponents(
-    text(`### Botão: ${BUTTON_LABELS[key]}`),
-    text(
-      `-# Emoji: ${emojiMarkup(emoji).trim()}${button.emoji ? "" : " (padrão)"} · Cor: ${
-        STYLE_LABELS[button.style]
-      } · Posição: ${POSITION_LABELS[button.position]}`
-    )
-  );
-
-  const body = new ContainerBuilder()
-    .addTextDisplayComponents(text("**Prévia da posição**"), text(previewOf(cfg)))
+  const header = new ContainerBuilder()
+    .addTextDisplayComponents(text(`## Botão: ${BUTTON_LABELS[key]}`))
     .addSeparatorComponents(new SeparatorBuilder())
     .addTextDisplayComponents(
-      text("**Cor**"),
+      text(
+        [
+          `**Emoji** · ${emojiMarkup(emoji).trim()}${button.emoji ? "" : " (padrão)"}`,
+          `**Cor** · ${STYLE_LABELS[button.style]}`,
+          `**Posição** · ${POSITION_LABELS[button.position]}`,
+        ].join("\n")
+      )
+    );
+
+  const body = new ContainerBuilder()
+    .addTextDisplayComponents(text("### Prévia da posição"), text(previewOf(cfg)))
+    .addSeparatorComponents(new SeparatorBuilder())
+    .addTextDisplayComponents(
+      text("### Cor"),
       text("-# Escolha \"Cinza\" para remover a cor do botão.")
     )
     .addActionRowComponents(
@@ -250,7 +292,7 @@ function buildPostButtonPanel(cfg, key) {
       )
     )
     .addTextDisplayComponents(
-      text("**Posição**"),
+      text("### Posição"),
       text("-# Só um botão cabe no topo: ao escolher topo, o que estava lá volta para o rodapé.")
     )
     .addActionRowComponents(
@@ -275,12 +317,12 @@ function buildPostButtonPanel(cfg, key) {
           .setStyle(ButtonStyle.Primary),
         new ButtonBuilder()
           .setCustomId(`pcfg_left:${key}`)
-          .setLabel("◀ Esquerda")
+          .setLabel("Esquerda")
           .setStyle(ButtonStyle.Secondary)
           .setDisabled(button.position !== "bottom" || index <= 0),
         new ButtonBuilder()
           .setCustomId(`pcfg_right:${key}`)
-          .setLabel("Direita ▶")
+          .setLabel("Direita")
           .setStyle(ButtonStyle.Secondary)
           .setDisabled(button.position !== "bottom" || index === -1 || index >= bottomKeys.length - 1),
         new ButtonBuilder()
@@ -289,9 +331,11 @@ function buildPostButtonPanel(cfg, key) {
           .setStyle(ButtonStyle.Danger)
       )
     );
-  addBackButton(body, "pcfg_back");
+  const nav = new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId("pcfg_back").setLabel("Voltar").setStyle(ButtonStyle.Secondary)
+  );
 
-  return [header, body];
+  return [header, body, nav];
 }
 
 // ---------- O post (container sem cor) ----------
