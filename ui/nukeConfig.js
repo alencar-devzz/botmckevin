@@ -217,14 +217,14 @@ function buildNukeMessagePanel(guild, cfg, part = "home") {
     const principal = imageBox({
       source: m.hasImage ? cfg.image : null,
       notes: [off ? "O formato Texto não usa imagens. Troque o formato na parte Aparência." : cfg.mode === "embed" ? "No Embed, a imagem fica sempre no fim do embed." : "Ela aparece abaixo do texto.", "Link direto de imagem (png, jpg, gif ou webp)."],
-      setId: off ? "nukecfg_go:look" : "nukecfg_media",
+      setId: off ? "nukecfg_go:look:i" : "nukecfg_media",
       delId: "nukecfg_imgx",
     });
     const miniatura = thumbBox({
       source: m.hasThumb ? cfg.thumbnail : null,
       tagText: m.hasThumb ? `\`${thumbLabel(cfg.thumbnail)}\`` : "`vazia`",
       notes: ["Fica ao lado do primeiro trecho de texto.", "Pode ser a foto de quem usou, o ícone do servidor, um arquivo ou um link."],
-      setId: off ? "nukecfg_go:look" : "nukecfg_media",
+      setId: off ? "nukecfg_go:look:t" : "nukecfg_media:t",
       delId: "nukecfg_thumbx",
       disabled: off,
     });

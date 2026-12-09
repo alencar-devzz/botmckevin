@@ -26,7 +26,7 @@ function formatDelay(seconds) {
 
 // Seletor de partes (sem "Resumo": a tela inicial é o Editor). Valor "hub" continua aceito pelo handler.
 const partSelectMenu_ = (kind, current) => partSelectMenu(`port_edpart:${kind}`, PART_ORDER, current);
-const partSelect = (kind, current) => new ActionRowBuilder().addComponents(partSelectMenu_(kind, current));
+const partSelect = (kind, current) => partSelectMenu_(kind, current);
 
 const goId = (kind) => (part) => `port_edgo:${kind}:${part}`;
 

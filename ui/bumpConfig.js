@@ -304,14 +304,14 @@ function buildBumpMessagePage(cfg, kind, part = "home") {
     const principal = imageBox({
       source: m.image,
       notes: [off ? "O formato Texto não usa imagens. Troque o formato na parte Aparência." : m.isEmbed ? "No Embed, a imagem fica sempre no fim do embed." : "Ela aparece abaixo do texto.", "Link direto de imagem (png, jpg, gif ou webp)."],
-      setId: off ? `bumpcfg_go:${kind}:look` : modalId,
+      setId: off ? `bumpcfg_go:${kind}:look:i` : modalId,
       delId: `bumpcfg_imgx:${kind}`,
     });
     const miniatura = thumbBox({
       source: m.thumbLink,
       tagText: msg.thumbnailServer ? "`ícone do servidor`" : m.thumbLink ? "`link`" : "`vazia`",
       notes: [m.isEmbed ? "No Embed, aparece no canto do embed." : "Fica ao lado do primeiro trecho de texto.", "Com o ícone do servidor ligado, ele vale no lugar do link."],
-      setId: off ? `bumpcfg_go:${kind}:look` : modalId,
+      setId: off ? `bumpcfg_go:${kind}:look:t` : `${modalId}:t`,
       delId: `bumpcfg_thumbx:${kind}`,
       disabled: off,
     });
