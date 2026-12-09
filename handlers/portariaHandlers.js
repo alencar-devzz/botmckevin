@@ -11,7 +11,7 @@ const {
   buildFilterPanel,
   buildVariablesPanel,
 } = require("../ui/portaria");
-const { buildEditorPanel, PART_ORDER } = require("../ui/portariaEditor");
+const { buildEditorHub, buildEditorPanel, PART_ORDER } = require("../ui/portariaEditor");
 const {
   MAX_IMAGES,
   buildTextModal,
@@ -66,6 +66,9 @@ async function panelFor(guild, tab) {
 
 // Com "part" mostra a parte do editor da mensagem; sem ela, a tela da aba
 async function screenFor(guild, kind, part) {
+  if (part === "hub" && ALL_KINDS.includes(kind)) {
+    return buildEditorHub(guild, await getGuildConfig(guild.id), kind);
+  }
   if (part && ALL_KINDS.includes(kind) && PART_ORDER.includes(part)) {
     return buildEditorPanel(guild, await getGuildConfig(guild.id), kind, part);
   }
@@ -110,6 +113,11 @@ async function handlePortariaButton(interaction) {
     case "port_vback":
       if (!ALL_KINDS.includes(key)) return;
       return interaction.update({ components: await screenFor(guild, key, part) });
+
+    // Botão "Editar": abre o editor já na tela inicial (seletor, linhas com ícone, setas e prévia)
+    case "port_edopen":
+      if (!ALL_KINDS.includes(key)) return;
+      return interaction.update({ components: await screenFor(guild, key, "hub") });
 
     // Editor da mensagem: setas entre as partes e botão de voltar para a aba
     case "port_edgo":
@@ -253,7 +261,7 @@ async function handlePortariaSelect(interaction) {
 
   // Seletor de parte do editor da mensagem
   if (action === "port_edpart") {
-    if (!ALL_KINDS.includes(key)) return;
+    if (!ALL_KINDS.includes(key) || !PART_ORDER.includes(interaction.values[0])) return;
     return interaction.update({ components: await screenFor(guild, key, interaction.values[0]) });
   }
 

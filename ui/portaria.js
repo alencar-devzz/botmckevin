@@ -16,7 +16,6 @@ const { VARIABLES } = require("../utils/formatMessage");
 const { TOKENS } = require("../utils/portariaTemplate");
 const { FIELDS, thumbLabel, resolveSettings } = require("../utils/portariaSettings");
 const { colorName } = require("../utils/ticketSettings");
-const { partSelect } = require("./portariaEditor");
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3500));
 
@@ -55,10 +54,24 @@ function channelSelect(customId, channelId, guild, placeholder) {
 const EMOJI = {
   search: { name: "search", id: "1576686122501808438" },
   more: { name: "more", id: "1576686110333992990" },
+  pencil: { name: "pencil4", id: "1579704719960580226" },
 };
 
 const iconButton = (customId, emoji) =>
   new ButtonBuilder().setCustomId(customId).setEmoji(emoji).setStyle(ButtonStyle.Secondary);
+
+// Linha que abre o editor da mensagem (a tela do editor abre direto, com o seletor, as setas e a prévia)
+function editSection(kind) {
+  return new SectionBuilder()
+    .addTextDisplayComponents(text("**Editar a mensagem**\n-# Texto, imagens e visual da mensagem."))
+    .setButtonAccessory(
+      new ButtonBuilder()
+        .setCustomId(`port_edopen:${kind}`)
+        .setLabel("Editar")
+        .setEmoji(EMOJI.pencil)
+        .setStyle(ButtonStyle.Primary)
+    );
+}
 
 // Prévia no mesmo estilo do /mensagem: texto à esquerda e, à direita, o botão cinza só com a lupa
 function previewSection(kind) {
@@ -245,11 +258,10 @@ function buildGreetingPanel(guild, config, kind) {
 
   const options = new ContainerBuilder()
     .addTextDisplayComponents(
-      text(`### Aparência da mensagem\n-# Escolha abaixo o que editar. Use a prévia para ver o resultado sem enviar nada.\n${appearanceSummary(kind, config)}`)
+      text(`### Aparência da mensagem\n-# Veja como está agora. Para mudar, abra o editor.\n${appearanceSummary(kind, config)}`)
     )
-    .addActionRowComponents(partSelect(kind, null))
     .addSeparatorComponents(new SeparatorBuilder())
-    .addSectionComponents(previewSection(kind));
+    .addSectionComponents(editSection(kind), previewSection(kind));
 
   const events = new ContainerBuilder().addTextDisplayComponents(
     text(
@@ -287,11 +299,10 @@ function buildDmPanel(guild, config) {
     )
     .addSeparatorComponents(new SeparatorBuilder())
     .addTextDisplayComponents(
-      text(`**Aparência da mensagem**\n-# Edite tudo o que aparece na DM.\n${appearanceSummary("dm", config)}`)
+      text(`**Aparência da mensagem**\n-# Veja como está agora. Para mudar, abra o editor.\n${appearanceSummary("dm", config)}`)
     )
-    .addActionRowComponents(partSelect("dm", null))
     .addSeparatorComponents(new SeparatorBuilder())
-    .addSectionComponents(previewSection("dm"))
+    .addSectionComponents(editSection("dm"), previewSection("dm"))
     .addActionRowComponents(
       new ActionRowBuilder().addComponents(button("port_test:dm", "Enviar teste para mim"))
     );

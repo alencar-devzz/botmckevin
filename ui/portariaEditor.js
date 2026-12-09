@@ -89,7 +89,7 @@ function addPartFooter(container, kind, part, sub) {
   container.addSeparatorComponents(divider());
   container.addActionRowComponents(
     new ActionRowBuilder().addComponents(
-      iconBtn(`port_edgo:${kind}:${PART_ORDER[at - 1] ?? part}`, E.left).setDisabled(at <= 0),
+      iconBtn(`port_edgo:${kind}:${PART_ORDER[at - 1] ?? "hub"}`, E.left),
       iconBtn(`port_edgo:${kind}:${PART_ORDER[at + 1] ?? part}`, E.right).setDisabled(at >= PART_ORDER.length - 1)
     )
   );
@@ -106,6 +106,50 @@ function addPartFooter(container, kind, part, sub) {
 const row = (...components) => new ActionRowBuilder().addComponents(...components);
 const section = (content, accessory) =>
   new SectionBuilder().addTextDisplayComponents(text(content)).setButtonAccessory(accessory);
+
+// Tela inicial do editor (é a que abre ao clicar em "Editar mensagem" na aba): igual ao "Editar o bloco" do /mensagem.
+// Seletor no topo, uma linha por parte com o ícone à direita, setas de navegação e a prévia no fim.
+function buildEditorHub(guild, config, kind) {
+  const f = FIELDS[kind];
+  const settings = resolveSettings(kind, config);
+  const isContainer = settings.style === "container";
+
+  const head = new ContainerBuilder().addTextDisplayComponents(
+    text(`## Mensagem · ${KIND_TITLES[kind]}`),
+    text("-# Edite o que aparece na mensagem. Nada é enviado até você usar o teste.")
+  );
+
+  const customText = [f.title, f.message, f.footer].some((field) => config[field] != null);
+  const textSub = customText ? `${(settings.message ?? "").length} caracteres na mensagem` : "Texto padrão em uso";
+  const mediaSub = settings.images.length
+    ? `${settings.images.length} de ${MAX_IMAGES} imagens · miniatura: ${thumbLabel(settings.thumb)}`
+    : `Nenhuma imagem enviada · miniatura: ${thumbLabel(settings.thumb)}`;
+  const lookSub = `${isContainer ? "Container" : "Texto"} · ${colorName(settings.color)}${
+    GREETING_KINDS.includes(kind) ? ` · apagar: ${formatDelay(config[f.delay])}` : ""
+  }`;
+
+  const hub = new ContainerBuilder()
+    .addTextDisplayComponents(text("### Editar a mensagem\n-# Escolha pelo seletor ou toque no ícone da linha que quer abrir."))
+    .addActionRowComponents(partSelect(kind, null))
+    .addSectionComponents(
+      section(`**Texto da mensagem**\n-# ${textSub}`, iconBtn(`port_edgo:${kind}:text`, E.pencil)),
+      section(`**Imagens**\n-# ${mediaSub}`, iconBtn(`port_edgo:${kind}:media`, E.gallery)),
+      section(`**Visual da mensagem**\n-# ${lookSub}`, iconBtn(`port_edgo:${kind}:look`, E.brush))
+    )
+    .addSeparatorComponents(divider())
+    .addActionRowComponents(
+      new ActionRowBuilder().addComponents(
+        iconBtn(`port_edgo:${kind}:hub`, E.left).setDisabled(true),
+        iconBtn(`port_edgo:${kind}:${PART_ORDER[0]}`, E.right)
+      )
+    )
+    .addSeparatorComponents(divider())
+    .addSectionComponents(
+      section("**Revisar a mensagem**\n-# Veja o resultado completo antes de publicar.", iconBtn(`port_prev:${kind}`, E.search))
+    );
+
+  return [head, hub, buildBackButton(`port_edback:${kind}`)];
+}
 
 function buildEditorPanel(guild, config, kind, part) {
   const current = PART_ORDER.includes(part) ? part : "text";
@@ -197,4 +241,4 @@ function buildEditorPanel(guild, config, kind, part) {
   return [head, ...body, buildBackButton(`port_edback:${kind}`)];
 }
 
-module.exports = { buildEditorPanel, partSelect, PART_ORDER, KIND_TITLES };
+module.exports = { buildEditorHub, buildEditorPanel, partSelect, PART_ORDER, KIND_TITLES };
