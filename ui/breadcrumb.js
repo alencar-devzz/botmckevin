@@ -38,7 +38,8 @@ const ROOTS = [
   { prefix: "ausentes_channel", trail: [COMUNIDADE, "Ausentes"], home: ["Canal de ausentes"], noList: true },
   { prefix: "ausentes_", trail: [COMUNIDADE, "Ausentes"], home: ["Canal de ausentes"] },
   { prefix: "tcfg_", trail: [MODERACAO, "Tickets"], home: ["Tickets"], noList: true },
-  { prefix: "logs_", trail: [MODERACAO, "Logs"], home: ["Logs e registros"] },
+  // noList: botões continuam como botões normais (igual às imagens de referência), só o Ativar/Desativar sobe para o título
+  { prefix: "logs_", trail: [MODERACAO, "Logs"], home: ["Logs e registros"], noList: true },
   // editor da aparência do painel de cargos (estilo /mensagem): ícones à direita e setas, não vira lista automática
   { prefix: "rmcfg_ed", trail: [MODERACAO, "Cargos"], home: ["Gerenciamento de cargos"], noArrows: true },
   { prefix: "rmcfg_", trail: [MODERACAO, "Cargos"], home: ["Gerenciamento de cargos"] },

@@ -24,6 +24,8 @@ const {
   buildLogsStructurePanel,
   buildLogsManualPanel,
   buildLogsAdvancedPanel,
+  buildLogsStatusPanel,
+  buildLogsTestPanel,
   buildLogCategoryPanel,
   buildLogsAllPanel,
 } = require("../ui/logs");
@@ -49,6 +51,29 @@ const warn = (interaction, content) =>
 
 async function mainPanel(guild) {
   return buildLogsPanel(guild, await getAllCategories(guild.id), await isLogsEnabled(guild.id));
+}
+
+// Envia o log de teste de uma categoria; devolve true se foi entregue
+function sendTest(guild, user, key, cfg) {
+  return deliver(guild, cfg, {
+    title: "Teste de log",
+    thumbnail: user.displayAvatarURL(),
+    items: [
+      group("Usuário", [userChip(user)]),
+      group("Detalhes", [
+        field("Categoria", LOG_CATEGORIES[key].label),
+        field("Resultado", "Se você está vendo esta mensagem, os logs desta categoria estão funcionando."),
+      ]),
+    ],
+  });
+}
+
+async function statusPanel(guild) {
+  return buildLogsStatusPanel(guild, await getAllCategories(guild.id), await isLogsEnabled(guild.id));
+}
+
+async function testPanel(guild) {
+  return buildLogsTestPanel(guild, await getAllCategories(guild.id));
 }
 
 async function manualPanel(guild) {
@@ -121,17 +146,7 @@ async function handleLogsButton(interaction) {
     case "logs_test": {
       await interaction.deferUpdate();
       const cfg = await getCategory(guild.id, key);
-      const sent = await deliver(guild, cfg, {
-        title: "Teste de log",
-        thumbnail: interaction.user.displayAvatarURL(),
-        items: [
-          group("Usuário", [userChip(interaction.user)]),
-          group("Detalhes", [
-            field("Categoria", LOG_CATEGORIES[key].label),
-            field("Resultado", "Se você está vendo esta mensagem, os logs desta categoria estão funcionando."),
-          ]),
-        ],
-      });
+      const sent = await sendTest(guild, interaction.user, key, cfg);
       await interaction.editReply({ components: await categoryPanel(guild, key) });
       if (!sent) {
         await warn(
@@ -177,6 +192,8 @@ async function handleLogsSelect(interaction) {
     const chosen = interaction.values[0];
     if (chosen === "auto") return interaction.update({ components: buildLogsStructurePanel() });
     if (chosen === "manual") return interaction.update({ components: await manualPanel(guild) });
+    if (chosen === "status") return interaction.update({ components: await statusPanel(guild) });
+    if (chosen === "test") return interaction.update({ components: await testPanel(guild) });
     if (chosen === "advanced") return interaction.update({ components: await advancedPanel(guild) });
     return;
   }
@@ -230,6 +247,34 @@ async function handleLogsSelect(interaction) {
     }
     await updateCategory(guild.id, key, { channelId: channel.id, enabled: true });
     return interaction.update({ components: await manualPanel(guild) });
+  }
+
+  // Enviar teste: um tipo de log ou todos os configurados
+  if (action === "logs_testsel") {
+    const chosen = interaction.values[0];
+    if (chosen !== "all" && !LOG_CATEGORIES[chosen]) return;
+    await interaction.deferUpdate();
+
+    const all = await getAllCategories(guild.id);
+    const keys = chosen === "all" ? Object.keys(all) : [chosen];
+    const ok = [];
+    const failed = [];
+    const skipped = [];
+    for (const k of keys) {
+      if (!all[k].channelId) {
+        skipped.push(LOG_CATEGORIES[k].label);
+        continue;
+      }
+      ((await sendTest(guild, interaction.user, k, all[k])) ? ok : failed).push(LOG_CATEGORIES[k].label);
+    }
+
+    await interaction.editReply({ components: await testPanel(guild) });
+    const lines = [];
+    if (ok.length) lines.push(`Teste enviado: ${ok.join(", ")}.`);
+    if (failed.length) lines.push(`Não consegui enviar: ${failed.join(", ")}. Confira se o canal existe e se eu tenho permissão para ver e enviar mensagens nele.`);
+    if (skipped.length && chosen !== "all") lines.push("Esse tipo de log ainda não tem canal definido.");
+    if (skipped.length && chosen === "all") lines.push(`Sem canal definido: ${skipped.join(", ")}.`);
+    return warn(interaction, lines.join("\n") || "Nenhum tipo de log tem canal definido ainda.");
   }
 
   // Escolheu a categoria no menu (ajustes por tipo)

@@ -48,16 +48,12 @@ function channelSelect(customId, cfg, guild, placeholder, { optional = false } =
 
 // ---------- Painel principal de logs ----------
 
-// Tela inicial: título, texto e o select com as formas de configurar
+// Tela inicial: título, subtítulo e o select com o que dá para fazer
 function buildLogsPanel(guild, all, enabled = true) {
   const header = new ContainerBuilder().addTextDisplayComponents(
     text("## Logs e registros"),
     text("-# Defina para onde vão os registros de mensagens, moderação, calls, canais e mais."),
-    text(
-      `Neste sistema você pode configurar manualmente os canais onde o bot irá registrar os eventos que acontecem no servidor (banimentos, manipulação de cargos e canais, mensagens editadas e apagadas, etc.) ou, se preferir, selecionar a opção de criar e definir esses canais **automaticamente (recomendado)**. Utilize o menu abaixo para configurar.${
-        enabled ? "" : "\n-# O sistema está **desativado**: nenhum log está sendo enviado."
-      }`
-    )
+    text(`-# Sistema: **${enabled ? "ativado" : "desativado"}**${enabled ? "" : " · nenhum log está sendo enviado"}`)
   );
 
   const select = new StringSelectMenuBuilder()
@@ -75,8 +71,18 @@ function buildLogsPanel(guild, all, enabled = true) {
         value: "manual",
       },
       {
+        label: "Situação atual.",
+        description: "Veja o canal e o estado de cada tipo de log.",
+        value: "status",
+      },
+      {
+        label: "Enviar teste.",
+        description: "Envie um log de teste para conferir se está funcionando.",
+        value: "test",
+      },
+      {
         label: "Ajustes por tipo de log.",
-        description: "Ativar, ignorar bots, testar e canal único.",
+        description: "Ativar, ignorar bots, remover canal e canal único.",
         value: "advanced",
       }
     );
@@ -98,34 +104,21 @@ function buildLogsPanel(guild, all, enabled = true) {
 
 // Escolha da estrutura (criação automática)
 function buildLogsStructurePanel() {
-  const header = new ContainerBuilder().addTextDisplayComponents(
-    text("## Escolha a estrutura"),
-    text("-# Como você quer organizar os registros?")
-  );
+  const header = tabHeader("Estrutura dos logs", "Estrutura dos logs");
 
   const info = new ContainerBuilder().addTextDisplayComponents(
-    text(
-      "**Categoria com canais**\nCada tipo de log tem seu próprio canal de texto dentro de uma categoria. Ex: `#mensagens`, `#cargos`, `#banimentos`.\n-# Mais simples, cada log separado."
-    ),
-    text(
-      "**Categoria com fórum (tópico)**\nUm canal de fórum dentro da categoria, e cada tipo de log vira um post/thread dentro dele.\n-# Mais organizado, tudo centralizado num fórum."
-    )
+    text("**Categoria com canais**"),
+    text("Cada tipo de log ganha um canal de texto próprio dentro da categoria Logs.\n-# Mais simples, cada log separado."),
+    text("**Categoria com fórum (tópico)**"),
+    text("A categoria Logs recebe um fórum e cada tipo de log vira um tópico dentro dele.\n-# Mais organizado, tudo centralizado num fórum.")
   );
 
   const select = new StringSelectMenuBuilder()
     .setCustomId("logs_structure")
     .setPlaceholder("Escolha a estrutura...")
     .addOptions(
-      {
-        label: "Categoria com canais",
-        description: "Canais de texto separados",
-        value: "channels",
-      },
-      {
-        label: "Categoria com fórum (tópico)",
-        description: "Fórum com threads de logs",
-        value: "forum",
-      }
+      { label: "Categoria com canais", description: "Canais de texto separados", value: "channels" },
+      { label: "Categoria com fórum (tópico)", description: "Fórum com threads de logs", value: "forum" }
     );
 
   const selectContainer = new ContainerBuilder().addActionRowComponents(
@@ -138,10 +131,8 @@ function buildLogsStructurePanel() {
 
 // Configuração manual: um select de canal para cada tipo de log (salva ao escolher)
 function buildLogsManualPanel(guild, all, structure = "channels") {
-  const header = new ContainerBuilder().addTextDisplayComponents(
-    text("## Configuração manual"),
-    text("-# Selecione os canais para cada tipo de log. Deixe em branco para desativar aquele tipo.")
-  );
+  const header = tabHeader("Configuração manual", "Configuração manual");
+  header.addTextDisplayComponents(text("-# Escolha o canal de cada tipo de log. Deixe em branco para desativar aquele tipo."));
 
   const selects = new ContainerBuilder();
   for (const key of LOG_KEYS) {
@@ -172,8 +163,8 @@ function buildLogsManualPanel(guild, all, structure = "channels") {
 
   const pref = new ContainerBuilder()
     .addTextDisplayComponents(
-      text("### Estrutura (opcional para auto)"),
-      text("-# Se criar automaticamente depois, qual estrutura usar?")
+      text("**Estrutura para criação automática**"),
+      text("-# Usada quando o bot criar os canais por você.")
     )
     .addActionRowComponents(new ActionRowBuilder().addComponents(structureSelect));
   addBackButton(pref, "logs_back");
@@ -181,12 +172,62 @@ function buildLogsManualPanel(guild, all, structure = "channels") {
   return [header, selects, pref];
 }
 
-// Ajustes por tipo de log (ativar, ignorar bots, testar) e canal único
-function buildLogsAdvancedPanel(guild, all) {
-  const header = new ContainerBuilder().addTextDisplayComponents(
-    text("## Ajustes por tipo de log"),
-    text("-# Escolha um tipo de log para ativar, ignorar bots, testar ou criar o canal.")
+// Situação atual: canal e estado de cada tipo de log
+function buildLogsStatusPanel(guild, all, enabled = true) {
+  const header = tabHeader("Situação atual", "Situação atual");
+  header.addTextDisplayComponents(
+    text(`-# Sistema: **${enabled ? "ativado" : "desativado"}**${enabled ? "" : " · nenhum log está sendo enviado"}`)
   );
+
+  const list = new ContainerBuilder().addTextDisplayComponents(
+    text(
+      LOG_KEYS.map((key) => {
+        const cfg = all[key];
+        const where = cfg.channelId ? `<#${cfg.channelId}>` : "`—`";
+        return `**${LOG_CATEGORIES[key].label}:** ${where} · ${stateOf(cfg)}`;
+      }).join("\n")
+    )
+  );
+  addBackButton(list, "logs_back");
+
+  return [header, list];
+}
+
+// Enviar teste: escolhe um tipo (ou todos) e o bot manda um log de teste
+function buildLogsTestPanel(guild, all) {
+  const header = tabHeader("Enviar teste", "Enviar teste");
+  header.addTextDisplayComponents(text("-# Escolha qual tipo de log testar. O teste é enviado no canal configurado."));
+
+  const select = new StringSelectMenuBuilder()
+    .setCustomId("logs_testsel")
+    .setPlaceholder("Selecione o que testar.")
+    .addOptions(
+      {
+        label: "Todos os tipos configurados",
+        description: "Envia um teste em cada canal definido.",
+        value: "all",
+      },
+      ...LOG_KEYS.map((key) => {
+        const cfg = all[key];
+        const channel = cfg.channelId ? guild.channels.cache.get(cfg.channelId) : null;
+        return {
+          label: LOG_CATEGORIES[key].label,
+          description: (channel ? `${stateOf(cfg)} em #${channel.name}` : stateOf(cfg)).slice(0, 100),
+          value: key,
+        };
+      })
+    );
+
+  const container = new ContainerBuilder().addActionRowComponents(new ActionRowBuilder().addComponents(select));
+  addBackButton(container, "logs_back");
+
+  return [header, container];
+}
+
+// Ajustes por tipo de log (ativar, ignorar bots, remover canal) e canal único
+function buildLogsAdvancedPanel(guild, all) {
+  const header = tabHeader("Ajustes por tipo de log", "Ajustes por tipo de log");
+  header.addTextDisplayComponents(text("-# Escolha um tipo de log para ativar, ignorar bots ou criar o canal."));
 
   const select = new StringSelectMenuBuilder()
     .setCustomId("logs_menu")
@@ -227,11 +268,10 @@ function buildLogCategoryPanel(guild, key, cfg) {
   const info = LOG_CATEGORIES[key];
 
   // Título, subtítulo e estado atual
-  const header = new ContainerBuilder().addTextDisplayComponents(
-    text(`## ${info.label}`),
-    text(`-# Você está na aba de configurações de **${info.label}** do bot.`),
+  const header = tabHeader(info.label, info.label);
+  header.addTextDisplayComponents(
     text(
-      `Escolha o canal onde este tipo de log será enviado. Ao escolher, a configuração já fica salva.\n-# Atual: ${
+      `-# Escolha o canal onde os registros serão enviados. Atual: ${
         cfg.channelId ? `<#${cfg.channelId}>` : "`Não definido`"
       } · Estado: \`${stateOf(cfg)}\``
     )
@@ -262,7 +302,7 @@ function buildLogCategoryPanel(guild, key, cfg) {
     );
 
   const events = new ContainerBuilder().addTextDisplayComponents(
-    text("### O que é registrado"),
+    text("**O que é registrado**"),
     text(info.events.map((line) => `• ${line}`).join("\n"))
   );
   if (!info.noIgnoreBots) events.addTextDisplayComponents(text(`-# Ignorar bots: ${info.botsHint}`));
@@ -274,11 +314,8 @@ function buildLogCategoryPanel(guild, key, cfg) {
 // ---------- Canal único para todos os logs ----------
 
 function buildLogsAllPanel(guild) {
-  const header = new ContainerBuilder().addTextDisplayComponents(
-    text("## Canal único"),
-    text("-# Você está na aba de configurações de **Canal único** do bot."),
-    text("Todas as categorias passam a enviar os logs para o canal escolhido e ficam ativas.")
-  );
+  const header = tabHeader("Canal único", "Canal único");
+  header.addTextDisplayComponents(text("-# Todas as categorias passam a enviar os logs para o canal escolhido e ficam ativas."));
 
   const container = new ContainerBuilder().addActionRowComponents(
     channelSelect("logs_all_channel", null, guild, "Todos os logs — escolha um canal")
@@ -293,6 +330,8 @@ module.exports = {
   buildLogsStructurePanel,
   buildLogsManualPanel,
   buildLogsAdvancedPanel,
+  buildLogsStatusPanel,
+  buildLogsTestPanel,
   buildLogCategoryPanel,
   buildLogsAllPanel,
 };
