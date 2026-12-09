@@ -12,7 +12,7 @@ const {
   ActionRowBuilder,
 } = require("discord.js");
 const { ui } = require("../antiraid");
-const { addEditorFooter, backRow, buildEditorOverview } = require("../msgEditorKit");
+const { addEditorFooter, backRow, buildEditorOverview, withAutoIcon } = require("../msgEditorKit");
 const { LAYOUTS, COLORS, BUTTON_STYLES, PLACES, colorLabel, parseHex, isStored } = require("../../utils/msgBuilder/store");
 const { textLength } = require("../../utils/msgBuilder/render");
 const { textLabel, selectLabel, uploadLabel, modal } = require("../modalHelpers");
@@ -22,12 +22,16 @@ const { KINDS, MODES, VAR_HELP, getResponse, isCustom } = require("../../utils/t
 
 // Painéis de configuração de "Cargos por tag" (Self). Tudo em Components V2.
 // Visual do Criador de mensagens (n!msg): um assunto por container, seletor para navegar entre as etapas
-// e botões com texto numa linha embaixo. Nada de emoji: nem os personalizados de seta, nem unicode.
+// e botões com texto e ícone numa linha embaixo (os mesmos ícones do /mensagem).
 // IDs: "tp_panel:<painel>:<ação>[:<arg>]" (botões e selects) e "tp_modal:<tipo>:<painel>[:<arg>]" (modais).
 
-const { text, clip, divider, btn, row, tag, box } = ui;
+const { text, clip, divider, row, tag, box } = ui;
 
-// Únicos emojis do editor: setas de Anterior e Próxima
+// Botões com texto E ícone (pincel, paleta, galeria, lixeira...), como no /mensagem.
+// Voltar, liga/desliga e "Nome: Sim/Não" ficam sem ícone de propósito (veja autoEmoji em msgEditorKit).
+const btn = (customId, label, style) => withAutoIcon(ui.btn(customId, label, style), label);
+
+// Setas de Anterior e Próxima
 const ARROW = {
   prev: { name: "left2", id: "1576686022643814480" },
   next: { name: "right2", id: "1576686028587012217" },

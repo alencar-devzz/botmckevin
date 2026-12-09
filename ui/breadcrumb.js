@@ -293,6 +293,8 @@ const ICON = {
   up: { name: "up", id: "1576685975084732557" },
   down: { name: "down", id: "1576685981011148913" },
   more: { name: "more", id: "1576686110333992990" },
+  left: { name: "left2", id: "1576686022643814480" },
+  right: { name: "right2", id: "1576686028587012217" },
 };
 
 // Descrição (e ícone) de cada botão de configuração, pelo custom_id. O título vem do próprio rótulo do botão.
@@ -368,12 +370,14 @@ const LABEL_ICONS = [
   [/restaurar|resetar/i, "reload"],
   [/remover|apagar|excluir|limpar/i, "trash"],
   [/pr[eé]-?visualiz|pr[eé]via|testar/i, "search"],
+  [/\banterior\b|\banteriores\b/i, "left"],
+  [/pr[oó]xim[oa]s?\b/i, "right"],
   [/imagem|imagens|miniatura|banner|m[ií]dia|capa|avatar|foto|galeria/i, "gallery"],
   [/\bcor\b|cores|apar[eê]ncia|visual|estilo|tema|paleta/i, "brush"],
   [/bot[oõ]es|intera[cç]/i, "touch"],
   [/vari[aá]veis|marcadores/i, "more"],
   [/enviar|publicar/i, "send"],
-  [/editar|texto|mensagem|t[ií]tulo|descri[cç][aã]o|embed/i, "pencil"],
+  [/editar|definir|trocar|texto|mensagem|t[ií]tulo|descri[cç][aã]o|embed/i, "pencil"],
 ];
 
 // Qual ícone vai à direita: chave on/off (estado), o do META, ou um pelo tipo do botão
@@ -503,6 +507,23 @@ function applyArrowRows(items, root = {}) {
   }
 }
 
+// Rede de segurança: botão à direita de uma seção que ficou só com texto (ex.: "Abrir") ganha o ícone.
+// Mantém o texto e o estilo. Não mexe em link, voltar/confirmar, liga/desliga nem em quem já tem emoji.
+function addMissingIcons(nodes) {
+  for (const node of nodes ?? []) {
+    if (!node || typeof node !== "object") continue;
+    const b = node.type === TYPE.Section ? node.accessory : null;
+    if (b?.type === TYPE.Button && b.style !== 5 && !b.url && !b.emoji && typeof b.label === "string") {
+      const label = cleanLabel(b.label);
+      if (label && !KEEP_AS_BUTTON.test(label) && !buttonState(b)) {
+        const hit = LABEL_ICONS.find(([re]) => re.test(label))?.[1] ?? (/^abrir\b/i.test(label) ? "gear" : null);
+        if (hit) b.emoji = { ...ICON[hit] };
+      }
+    }
+    if (Array.isArray(node.components)) addMissingIcons(node.components);
+  }
+}
+
 // Recebe os components de uma resposta (builders ou JSON) e devolve a versão final.
 // Telas que não são do /menu voltam exatamente como entraram.
 function decorateComponents(components) {
@@ -525,6 +546,7 @@ function decorateComponents(components) {
   if (back) result.push({ type: TYPE.ActionRow, components: [back] });
 
   if (!root.noArrows) applyArrowRows(result, root);
+  addMissingIcons(result);
   // applyArrowRows pode ter esvaziado um container (a linha do botão geral era a única opção dele)
   return result.filter((c) => c.type !== TYPE.Container || (c.components ?? []).length > 0);
 }

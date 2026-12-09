@@ -10,10 +10,59 @@ const { text, divider, box, row, btn } = ui;
 
 const EMOJI = {
   brush: { name: "brush", id: "1576685999700967456" },
+  palette: { name: "palette", id: "1579377343821254716" },
+  pencil: { name: "pencil4", id: "1579704719960580226" },
+  gallery: { name: "galery2", id: "1579704882741514280" },
+  touch: { name: "interaction", id: "1576686140130459881" },
+  gear: { name: "settings2", id: "1579714999436185761" },
+  send: { name: "send", id: "1576686091761885218" },
+  more: { name: "more", id: "1576686110333992990" },
+  trash: { name: "trash", id: "1576686145683718164" },
+  reload: { name: "reload2", id: "1576686116386381984" },
   left: { name: "left2", id: "1576686022643814480" },
   right: { name: "right2", id: "1576686028587012217" },
   search: { name: "search", id: "1576686122501808438" },
 };
+
+// Ícone de cada área do Resumo, pelo nome dela (Conteúdo = pincel, Aparência = paleta, Mídia = galeria...).
+// A primeira regra que combinar vale; sem combinação, a área leva a engrenagem.
+const ITEM_ICONS = [
+  [/m[ií]dia|imagem|imagens|miniatura/i, "gallery"],
+  [/apar[eê]ncia|visual|\bcor\b|cores|estilo|formato/i, "palette"],
+  [/bot[oõ]es|intera[cç]/i, "touch"],
+  [/publicar|envio|enviar/i, "send"],
+  [/respostas?|avisos?/i, "pencil"],
+  [/conte[uú]do|texto|mensagem|t[ií]tulo/i, "brush"],
+];
+const itemEmoji = (title) => EMOJI[ITEM_ICONS.find(([re]) => re.test(String(title ?? "")))?.[1] ?? "gear"];
+
+// Ícone de um botão de texto, pelo rótulo (usado nos editores que ainda têm botões com texto).
+// Botões de sair/confirmar, de liga/desliga e "Nome: Sim/Não" ficam sem ícone de propósito:
+// o /menu troca esses últimos pelo on4/off4 e o Voltar é movido para fora do container.
+const NO_ICON = /^(voltar|cancelar|confirmar|fechar|continuar|sim|n[aã]o|ativar|desativar|ligar|desligar)\b|:\s*(sim|n[aã]o)$/i;
+const LABEL_ICONS = [
+  [/pr[eé]-?visualiz|pr[eé]via/i, "search"],
+  [/restaurar|resetar/i, "reload"],
+  [/remover|apagar|excluir|limpar/i, "trash"],
+  [/\bcor\b|cores|paleta|apar[eê]ncia/i, "palette"],
+  [/imagem|imagens|miniatura|m[ií]dia/i, "gallery"],
+  [/adicionar|novo\b|nova\b/i, "more"],
+  [/link|bot[aã]o|bot[oõ]es/i, "touch"],
+  [/publicar|enviar/i, "send"],
+  [/editar|definir|trocar|texto|padr[aã]o|respostas?/i, "pencil"],
+];
+function autoEmoji(label) {
+  const clean = String(label ?? "").replace(/[*_~`|]/g, "").trim();
+  if (!clean || NO_ICON.test(clean)) return null;
+  const key = LABEL_ICONS.find(([re]) => re.test(clean))?.[1];
+  return key ? { ...EMOJI[key] } : null;
+}
+// Põe o ícone certo num botão que já tem texto (mantém o texto e o estilo)
+function withAutoIcon(button, label) {
+  const emoji = autoEmoji(label);
+  if (emoji) button.setEmoji(emoji);
+  return button;
+}
 
 const iconBtn = (id, emoji, style = ButtonStyle.Secondary) => new ButtonBuilder().setCustomId(id).setEmoji(emoji).setStyle(style);
 
@@ -62,11 +111,11 @@ function addFormatSelect(container, { customId, options, current, hint = "Como a
 
 // Tela inicial dos editores: cópia do Resumo do /mensagem (ui/mensagemPanels.js > buildOverview).
 // Cabeçalho com o seletor "Escolha o que configurar", container de informações, container com as áreas
-// (o primeiro item com o botão de pincel, os demais com "Abrir") e "Ver prévia", e a linha de baixo.
+// (cada uma com o ícone dela: pincel, galeria, paleta...) e a prévia com a lupa, e a linha de baixo.
 //   title / intro: cabeçalho  ·  select: StringSelectMenuBuilder (placeholder "Escolha o que configurar")
 //   infoTitle / infoLines: container de informações (igual ao "Rascunho")
 //   extra: containers opcionais entre as informações e as áreas (ex.: escolha de bloco)
-//   items: [{ title, sub, id, button? }]  ·  preview: { id, label? }  ·  footer: [ButtonBuilder] (linha solta embaixo)
+//   items: [{ title, sub, id, emoji?, button? }]  ·  preview: { id, label?, hint? }  ·  footer: [ButtonBuilder] (linha solta embaixo)
 function buildEditorOverview({ title, intro = "Escolha uma área para editar.", select, infoTitle = "Mensagem", infoLines = [], extra = [], items = [], preview, footer = [] }) {
   const head = editorHeader(title, select, { intro });
   const info = box().addTextDisplayComponents(text([`### ${infoTitle}`, ...infoLines].join("\n")));
@@ -76,10 +125,17 @@ function buildEditorOverview({ title, intro = "Escolha uma área para editar.", 
     areas.addSectionComponents(
       new SectionBuilder()
         .addTextDisplayComponents(text(`**${it.title}**\n-# ${it.sub}`))
-        .setButtonAccessory(it.button ?? (i === 0 ? iconBtn(it.id, EMOJI.brush) : btn(it.id, "Abrir")))
+        .setButtonAccessory(it.button ?? iconBtn(it.id, it.emoji ?? itemEmoji(it.title)))
     );
   });
-  if (preview) areas.addActionRowComponents(row(btn(preview.id, preview.label ?? "Ver prévia")));
+  // Prévia igual à do rodapé das partes: texto à esquerda e o botão cinza só com a lupa
+  if (preview) {
+    areas.addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(text(`**${preview.label ?? "Prévia da mensagem"}**\n-# ${preview.hint ?? "Veja o resultado completo antes de publicar."}`))
+        .setButtonAccessory(iconBtn(preview.id, EMOJI.search))
+    );
+  }
 
   const out = [head, info, ...extra, areas];
   if (footer.length) out.push(row(...footer));
@@ -98,4 +154,4 @@ function overviewSelect(customId, parts, current = "home") {
 // Linha de voltar, solta embaixo dos containers (igual ao /mensagem)
 const backRow = (id, label = "Voltar") => row(btn(id, label));
 
-module.exports = { EMOJI, iconBtn, editorHeader, addEditorFooter, addFormatSelect, backRow, buildEditorOverview, overviewSelect };
+module.exports = { EMOJI, autoEmoji, withAutoIcon, itemEmoji, iconBtn, editorHeader, addEditorFooter, addFormatSelect, backRow, buildEditorOverview, overviewSelect };
