@@ -15,6 +15,8 @@ const postSchema = new Schema({
   channelId: { type: String, required: true },
   messageId: { type: String, required: true, unique: true },
   authorId: { type: String, required: true },
+  feedId: { type: String, default: null },
+  template: { type: String, default: "container" },
   content: { type: String, default: "" },
   mediaFiles: { type: [String], default: [] },
   likes: { type: [String], default: [] },

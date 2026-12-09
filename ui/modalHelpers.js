@@ -6,6 +6,7 @@ const {
   FileUploadBuilder,
   StringSelectMenuBuilder,
   UserSelectMenuBuilder,
+  RoleSelectMenuBuilder,
 } = require("discord.js");
 
 // Helpers para montar modais no formato novo (Labels): campo de texto, select e upload
@@ -71,6 +72,38 @@ function userSelectLabel({ id, label, description, min = 0, max = 25, required =
   return wrapper;
 }
 
+// Select de cargos dentro do modal (cai para um select comum se o discord.js não tiver o de cargos)
+function roleSelectLabel({ id, label, description, guild, defaults = [], min = 0, max = 10, placeholder }) {
+  const known = defaults.filter((roleId) => guild?.roles?.cache?.has(roleId));
+  let wrapper;
+  if (typeof LabelBuilder.prototype.setRoleSelectMenuComponent === "function") {
+    const menu = new RoleSelectMenuBuilder().setCustomId(id).setMinValues(min).setMaxValues(max);
+    if (placeholder) menu.setPlaceholder(clip(placeholder, 100));
+    if (known.length) menu.setDefaultRoles(...known);
+    if (typeof menu.setRequired === "function") menu.setRequired(false);
+    wrapper = new LabelBuilder().setLabel(clip(label, 45)).setRoleSelectMenuComponent(menu);
+  } else {
+    const roles = [...(guild?.roles?.cache?.values() ?? [])]
+      .filter((role) => !role.managed && role.id !== guild.id)
+      .sort((a, b) => b.position - a.position)
+      .slice(0, 25);
+    const menu = new StringSelectMenuBuilder()
+      .setCustomId(id)
+      .setMinValues(min)
+      .setMaxValues(Math.max(1, Math.min(max, roles.length || 1)))
+      .addOptions(
+        roles.length
+          ? roles.map((role) => ({ label: clip(role.name, 100) || "Cargo", value: role.id, default: known.includes(role.id) }))
+          : [{ label: "Nenhum cargo disponível", value: "none" }]
+      );
+    if (placeholder) menu.setPlaceholder(clip(placeholder, 100));
+    if (typeof menu.setRequired === "function") menu.setRequired(false);
+    wrapper = new LabelBuilder().setLabel(clip(label, 45)).setStringSelectMenuComponent(menu);
+  }
+  if (description) wrapper.setDescription(clip(description, 100));
+  return wrapper;
+}
+
 function uploadLabel({ id, label, description, min = 0, max = 1, required = false }) {
   const upload = new FileUploadBuilder()
     .setCustomId(id)
@@ -88,4 +121,4 @@ function modal(customId, title, ...labels) {
   return new ModalBuilder().setCustomId(customId).setTitle(title).addLabelComponents(...labels);
 }
 
-module.exports = { clip, textLabel, selectLabel, userSelectLabel, uploadLabel, modal };
+module.exports = { clip, textLabel, selectLabel, userSelectLabel, roleSelectLabel, uploadLabel, modal };

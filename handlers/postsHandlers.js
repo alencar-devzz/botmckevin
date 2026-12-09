@@ -5,21 +5,31 @@ const {
   TextInputStyle,
 } = require("discord.js");
 const Post = require("../database/models/Post");
+const PostPending = require("../database/models/PostPending");
 const { ALL_STAFF_ROLE_IDS } = require("../utils/staffRoles");
 const {
   KEYS,
   STYLES,
   POSITIONS,
+  MAX_FEEDS,
   getPostConfig,
   updatePostConfig,
   resetPostConfig,
+  getFeed,
+  createFeed,
+  updateFeed,
+  deleteFeed,
 } = require("../utils/post/store");
+const { publishPost } = require("../utils/post/publish");
 const { parseEmojiInput } = require("../utils/post/emojis");
-const { textLabel, modal } = require("../ui/modalHelpers");
+const { textLabel, selectLabel, roleSelectLabel, modal } = require("../ui/modalHelpers");
 const {
-  buildPostsPanel,
+  buildFeedsPanel,
+  buildFeedPanel,
+  buildFeedDeleteConfirm,
   buildPostButtonPanel,
-  buildPostContainer,
+  buildPostComponents,
+  buildApprovalResult,
   buildInteractionsView,
   buildPostMissing,
   paginate,
@@ -45,12 +55,28 @@ async function guard(interaction) {
   return false;
 }
 
-async function panel(guild) {
-  return buildPostsPanel(guild, await getPostConfig(guild.id));
+// Lista de feeds (tela inicial)
+async function listPanel(guild) {
+  return buildFeedsPanel(guild, await getPostConfig(guild.id), MAX_FEEDS);
+}
+
+// Painel de um feed (se ele não existir mais, volta para a lista)
+async function feedPanel(guild, feedId) {
+  const feed = getFeed(await getPostConfig(guild.id), feedId);
+  if (!feed) return listPanel(guild);
+  return buildFeedPanel(guild, feed);
 }
 
 async function buttonPanel(guild, key) {
   return buildPostButtonPanel(await getPostConfig(guild.id), key);
+}
+
+// Responde com a tela: atualiza a mensagem (botão/select/modal vindo dela) ou abre uma nova
+async function show(interaction, components) {
+  if (interaction.isFromMessage?.() || interaction.isMessageComponent?.()) {
+    return interaction.update({ components });
+  }
+  return interaction.reply({ components, flags: V2 | EPHEMERAL });
 }
 
 const BUTTON_TITLES = {
@@ -62,16 +88,90 @@ const BUTTON_TITLES = {
 
 async function openPostsPanel(interaction) {
   if (!(await guard(interaction))) return;
-  return interaction.update({ components: await panel(interaction.guild) });
+  return interaction.update({ components: await listPanel(interaction.guild) });
 }
 
-const NEEDED_PERMS = [
+const FEED_PERMS = [
   [PermissionFlagsBits.ViewChannel, "Ver canal"],
   [PermissionFlagsBits.SendMessages, "Enviar mensagens"],
   [PermissionFlagsBits.ManageWebhooks, "Gerenciar webhooks"],
   [PermissionFlagsBits.ManageMessages, "Gerenciar mensagens"],
   [PermissionFlagsBits.AttachFiles, "Anexar arquivos"],
 ];
+const MOD_PERMS = [
+  [PermissionFlagsBits.ViewChannel, "Ver canal"],
+  [PermissionFlagsBits.SendMessages, "Enviar mensagens"],
+  [PermissionFlagsBits.AttachFiles, "Anexar arquivos"],
+];
+
+function missingPerms(guild, channel, list) {
+  const perms = channel?.permissionsFor(guild.members.me);
+  return list.filter(([flag]) => !perms?.has(flag)).map(([, name]) => name);
+}
+
+const createModal = () =>
+  modal(
+    "pcfg_modal:create",
+    "Criar feed",
+    textLabel({
+      id: "name",
+      label: "Nome do feed",
+      max: 40,
+      required: true,
+      placeholder: "Ex.: Feed principal",
+    })
+  );
+
+const renameModal = (feed) =>
+  modal(
+    `pcfg_modal:rename:${feed.id}`,
+    "Renomear feed",
+    textLabel({ id: "name", label: "Nome do feed", max: 40, required: true, value: feed.name })
+  );
+
+function rulesModal(guild, feed) {
+  return modal(
+    `pcfg_modal:rules:${feed.id}`,
+    "Regras do feed",
+    selectLabel({
+      id: "acts",
+      label: "Ativações",
+      description: "Marque o que quiser ligar.",
+      options: [
+        {
+          label: "Aprovação 2FA (exige canal de moderação)",
+          value: "approval",
+          default: feed.approval,
+        },
+      ],
+      min: 0,
+      max: 1,
+      required: false,
+    }),
+    selectLabel({
+      id: "tpl",
+      label: "Modelo da publicação",
+      options: [
+        { label: "Container", description: "Modelo atual em card", value: "container", default: feed.template !== "text" },
+        {
+          label: "Texto",
+          description: "Mensagem sem container, com mídia, separador e botões",
+          value: "text",
+          default: feed.template === "text",
+        },
+      ],
+      required: true,
+    }),
+    roleSelectLabel({
+      id: "roles",
+      label: "Cargos de moderação",
+      description: "Podem apagar posts de outros membros (além do autor e admins).",
+      guild,
+      defaults: feed.modRoleIds,
+      placeholder: "Faça uma seleção",
+    })
+  );
+}
 
 function cdelModal(cfg) {
   return modal(
@@ -110,42 +210,27 @@ function cdelModal(cfg) {
 async function handlePostsConfigSelect(interaction) {
   if (!(await guard(interaction))) return;
   const { guild } = interaction;
-
-  if (interaction.customId === "pcfg_channel") {
-    if (!interaction.values.length) {
-      await updatePostConfig(guild.id, { channelId: null });
-      return interaction.update({ components: await panel(guild) });
-    }
-    const channel = guild.channels.cache.get(interaction.values[0]);
-    const perms = channel?.permissionsFor(guild.members.me);
-    const missing = NEEDED_PERMS.filter(([flag]) => !perms?.has(flag)).map(([, name]) => name);
-    if (missing.length) {
-      return interaction.reply({
-        content: `Eu preciso das seguintes permissões nesse canal: **${missing.join(", ")}**. Ajuste e tente de novo.`,
-        flags: EPHEMERAL,
-      });
-    }
-    await updatePostConfig(guild.id, { channelId: channel.id, enabled: true });
-    return interaction.update({ components: await panel(guild) });
-  }
-
   const [action, key] = interaction.customId.split(":");
 
-  // Posição da linha de botões (acima / abaixo da mídia)
-  if (action === "pcfg_rowsel") {
-    const next = interaction.values[0] === "above" ? "above" : "below";
-    await updatePostConfig(guild.id, { rowPosition: next });
-    return interaction.update({ components: await panel(guild) });
+  // Lista: escolheu um feed
+  if (action === "pcfg_feed") {
+    return interaction.update({ components: await feedPanel(guild, interaction.values[0]) });
   }
 
-  // Menu de remover comentário: personalizar ou restaurar
-  if (action === "pcfg_cdel_sel") {
-    if (interaction.values[0] === "reset") {
-      await resetPostConfig(guild.id, ["commentDelete"]);
-      return interaction.update({ components: await panel(guild) });
-    }
+  // Aparência (vale para todos os feeds)
+  if (action === "pcfg_look") {
+    const value = interaction.values[0];
     const cfg = await getPostConfig(guild.id);
-    return interaction.showModal(cdelModal(cfg));
+    if (value === "row") {
+      await updatePostConfig(guild.id, { rowPosition: cfg.rowPosition === "above" ? "below" : "above" });
+    } else if (value === "cdel_toggle") {
+      await updatePostConfig(guild.id, { "commentDelete.enabled": !cfg.commentDelete.enabled });
+    } else if (value === "cdel_edit") {
+      return interaction.showModal(cdelModal(cfg));
+    } else if (value === "reset") {
+      await resetPostConfig(guild.id, ["buttons", "order", "rowPosition", "commentDelete"]);
+    }
+    return interaction.update({ components: await listPanel(guild) });
   }
 
   // Escolheu qual botão editar
@@ -153,6 +238,71 @@ async function handlePostsConfigSelect(interaction) {
     const picked = interaction.values[0];
     if (!KEYS.includes(picked)) return;
     return interaction.update({ components: await buttonPanel(guild, picked) });
+  }
+
+  // Painel do feed: seletor de cima
+  if (action === "pcfg_fnav") {
+    if (interaction.values[0] === "list") return interaction.update({ components: await listPanel(guild) });
+    return interaction.update({ components: await feedPanel(guild, key) });
+  }
+
+  // Painel do feed: canal do feed (esvaziar a seleção remove o canal)
+  if (action === "pcfg_fchan") {
+    const cfg = await getPostConfig(guild.id);
+    const feed = getFeed(cfg, key);
+    if (!feed) return interaction.update({ components: await listPanel(guild) });
+
+    if (!interaction.values.length) {
+      await updateFeed(guild.id, key, { channelId: null, enabled: false });
+      return interaction.update({ components: await feedPanel(guild, key) });
+    }
+
+    const channel = guild.channels.cache.get(interaction.values[0]);
+    const taken = cfg.feeds.find((item) => item.id !== key && item.channelId === channel?.id);
+    if (taken) {
+      return interaction.reply({
+        content: `Esse canal já é o destino do feed **${taken.name}**. Cada feed precisa de um canal próprio.`,
+        flags: EPHEMERAL,
+      });
+    }
+    const missing = missingPerms(guild, channel, FEED_PERMS);
+    if (missing.length) {
+      return interaction.reply({
+        content: `Eu preciso das seguintes permissões nesse canal: **${missing.join(", ")}**. Ajuste e tente de novo.`,
+        flags: EPHEMERAL,
+      });
+    }
+    await updateFeed(guild.id, key, { channelId: channel.id });
+    return interaction.update({ components: await feedPanel(guild, key) });
+  }
+
+  // Painel do feed: canal de moderação
+  if (action === "pcfg_fmod") {
+    if (!interaction.values.length) {
+      await updateFeed(guild.id, key, { moderationChannelId: null, approval: false });
+      return interaction.update({ components: await feedPanel(guild, key) });
+    }
+    const channel = guild.channels.cache.get(interaction.values[0]);
+    const missing = missingPerms(guild, channel, MOD_PERMS);
+    if (missing.length) {
+      return interaction.reply({
+        content: `Eu preciso das seguintes permissões no canal de moderação: **${missing.join(", ")}**.`,
+        flags: EPHEMERAL,
+      });
+    }
+    await updateFeed(guild.id, key, { moderationChannelId: channel.id });
+    return interaction.update({ components: await feedPanel(guild, key) });
+  }
+
+  // Painel do feed: "Gerenciar este feed..."
+  if (action === "pcfg_fmanage") {
+    const feed = getFeed(await getPostConfig(guild.id), key);
+    if (!feed) return interaction.update({ components: await listPanel(guild) });
+    const value = interaction.values[0];
+    if (value === "rules") return interaction.showModal(rulesModal(guild, feed));
+    if (value === "rename") return interaction.showModal(renameModal(feed));
+    if (value === "delete") return interaction.update({ components: buildFeedDeleteConfirm(feed) });
+    return;
   }
 
   if (!KEYS.includes(key)) return;
@@ -188,50 +338,42 @@ async function handlePostsConfigButton(interaction) {
   const [action, key] = interaction.customId.split(":");
 
   switch (action) {
-    case "pcfg_toggle": {
+    case "pcfg_create": {
       const cfg = await getPostConfig(guild.id);
-      await updatePostConfig(guild.id, { enabled: !cfg.enabled });
-      return interaction.update({ components: await panel(guild) });
-    }
-    case "pcfg_clear": {
-      await updatePostConfig(guild.id, { channelId: null });
-      return interaction.update({ components: await panel(guild) });
-    }
-    case "pcfg_back": {
-      return interaction.update({ components: await panel(guild) });
+      if (cfg.feeds.length >= MAX_FEEDS) {
+        return interaction.reply({ content: `O limite é de ${MAX_FEEDS} feeds por servidor.`, flags: EPHEMERAL });
+      }
+      return interaction.showModal(createModal());
     }
 
-    // Linha de botões acima/abaixo da mídia
-    case "pcfg_rowpos": {
-      // :up = acima da mídia · :down = abaixo · sem nada (botão antigo) = alterna
-      const cfg = await getPostConfig(guild.id);
-      const next = key === "up" ? "above" : key === "down" ? "below" : cfg.rowPosition === "above" ? "below" : "above";
-      await updatePostConfig(guild.id, { rowPosition: next });
-      return interaction.update({ components: await panel(guild) });
-    }
-
-    // Volta tudo (emojis, cores, posições, ordem e menu de remover comentário) ao padrão
-    case "pcfg_reset_all": {
-      await resetPostConfig(guild.id, ["buttons", "order", "rowPosition", "commentDelete"]);
-      return interaction.update({ components: await panel(guild) });
-    }
-
-    // Menu de remover o próprio comentário: ativar/desativar, personalizar e restaurar
-    case "pcfg_cdel_toggle": {
-      const cfg = await getPostConfig(guild.id);
-      await updatePostConfig(guild.id, { "commentDelete.enabled": !cfg.commentDelete.enabled });
-      return interaction.update({ components: await panel(guild) });
-    }
-    case "pcfg_cdel_edit": {
-      const cfg = await getPostConfig(guild.id);
-      return interaction.showModal(cdelModal(cfg));
-    }
+    case "pcfg_list":
+    case "pcfg_back":
     case "pcfg_refresh": {
-      return interaction.update({ components: await panel(guild) });
+      return interaction.update({ components: await listPanel(guild) });
     }
-    case "pcfg_cdel_reset": {
-      await resetPostConfig(guild.id, ["commentDelete"]);
-      return interaction.update({ components: await panel(guild) });
+
+    case "pcfg_frefresh": {
+      return interaction.update({ components: await feedPanel(guild, key) });
+    }
+
+    case "pcfg_ftoggle": {
+      const feed = getFeed(await getPostConfig(guild.id), key);
+      if (feed?.channelId) await updateFeed(guild.id, key, { enabled: !feed.enabled });
+      return interaction.update({ components: await feedPanel(guild, key) });
+    }
+
+    case "pcfg_frules": {
+      const feed = getFeed(await getPostConfig(guild.id), key);
+      if (!feed) return interaction.update({ components: await listPanel(guild) });
+      return interaction.showModal(rulesModal(guild, feed));
+    }
+
+    case "pcfg_fdel_yes": {
+      await deleteFeed(guild.id, key);
+      return interaction.update({ components: await listPanel(guild) });
+    }
+    case "pcfg_fdel_no": {
+      return interaction.update({ components: await feedPanel(guild, key) });
     }
 
     case "pcfg_emoji": {
@@ -284,11 +426,56 @@ async function handlePostsConfigButton(interaction) {
   }
 }
 
-// Modal de emoji do botão
+// Modais: criar / renomear / regras do feed, menu de comentário e emoji do botão
 async function handlePostsConfigModal(interaction) {
   if (!(await guard(interaction))) return;
   const { guild } = interaction;
   const [, field, key] = interaction.customId.split(":");
+
+  if (field === "create") {
+    const name = interaction.fields.getTextInputValue("name").trim().slice(0, 40);
+    if (!name) return interaction.reply({ content: "Dê um nome ao feed.", flags: EPHEMERAL });
+    const feed = await createFeed(guild.id, name);
+    if (!feed) {
+      return interaction.reply({ content: `O limite é de ${MAX_FEEDS} feeds por servidor.`, flags: EPHEMERAL });
+    }
+    return show(interaction, await feedPanel(guild, feed.id));
+  }
+
+  if (field === "rename") {
+    const name = interaction.fields.getTextInputValue("name").trim().slice(0, 40);
+    if (!name) return interaction.reply({ content: "Dê um nome ao feed.", flags: EPHEMERAL });
+    await updateFeed(guild.id, key, { name });
+    return show(interaction, await feedPanel(guild, key));
+  }
+
+  if (field === "rules") {
+    const feed = getFeed(await getPostConfig(guild.id), key);
+    if (!feed) return show(interaction, await listPanel(guild));
+
+    const acts = interaction.fields.getStringSelectValues("acts") ?? [];
+    const template = interaction.fields.getStringSelectValues("tpl")?.[0] === "text" ? "text" : "container";
+
+    let roleIds = [];
+    try {
+      const roles = interaction.fields.getSelectedRoles?.("roles", false);
+      if (roles?.size) roleIds = [...roles.keys()];
+    } catch {
+      try {
+        roleIds = (interaction.fields.getStringSelectValues("roles") ?? []).filter((id) => id !== "none");
+      } catch {}
+    }
+
+    const approval = acts.includes("approval");
+    if (approval && !feed.moderationChannelId) {
+      return interaction.reply({
+        content: "Para ligar a aprovação, escolha antes um **canal de moderação** no painel do feed.",
+        flags: EPHEMERAL,
+      });
+    }
+    await updateFeed(guild.id, key, { approval, template, modRoleIds: roleIds });
+    return show(interaction, await feedPanel(guild, key));
+  }
 
   // Personalização do menu de remover comentário
   if (field === "cdel") {
@@ -308,9 +495,7 @@ async function handlePostsConfigModal(interaction) {
       "commentDelete.text": aboveText || null,
       "commentDelete.emoji": emoji,
     });
-    const components = await panel(guild);
-    if (interaction.isFromMessage()) return interaction.update({ components });
-    return interaction.reply({ components, flags: V2 | EPHEMERAL });
+    return show(interaction, await listPanel(guild));
   }
 
   if (field !== "emoji" || !KEYS.includes(key)) return;
@@ -326,9 +511,7 @@ async function handlePostsConfigModal(interaction) {
   }
 
   await updatePostConfig(guild.id, { [`buttons.${key}.emoji`]: value });
-  const components = await buttonPanel(guild, key);
-  if (interaction.isFromMessage()) return interaction.update({ components });
-  return interaction.reply({ components, flags: V2 | EPHEMERAL });
+  return show(interaction, await buttonPanel(guild, key));
 }
 
 // ======================= Interações com o post =======================
@@ -354,7 +537,7 @@ async function postComponents(message, post) {
   const cfg = await getPostConfig(message.guildId);
   const urls = extractMediaUrls(message);
   const media = urls.length ? urls : post.mediaFiles.map((name) => `attachment://${name}`);
-  return [buildPostContainer(post, media, cfg)];
+  return buildPostComponents(post, media, cfg, post.template ?? "container");
 }
 
 async function resolveAvatars(guild, ids) {
@@ -466,9 +649,16 @@ async function handlePostButton(interaction) {
       const post = await Post.findOne({ messageId: interaction.message.id }).lean();
       if (!post) return notFound(interaction);
 
-      if (post.authorId !== interaction.user.id) {
+      const cfg = await getPostConfig(interaction.guildId);
+      const feed = getFeed(cfg, post.feedId) ?? cfg.feeds.find((item) => item.channelId === post.channelId);
+      const member = interaction.member;
+      const isMod =
+        member?.permissions?.has(PermissionFlagsBits.Administrator) ||
+        Boolean(feed?.modRoleIds?.some((id) => member?.roles?.cache?.has(id)));
+
+      if (post.authorId !== interaction.user.id && !isMod) {
         return interaction.reply({
-          content: "Apenas o autor do post pode excluí-lo.",
+          content: "Apenas o autor, administradores e cargos de moderação podem excluir este post.",
           flags: EPHEMERAL,
         });
       }
@@ -476,6 +666,77 @@ async function handlePostButton(interaction) {
       await interaction.deferUpdate();
       await Post.deleteOne({ messageId: post.messageId });
       await interaction.deleteReply().catch(() => interaction.message.delete().catch(() => {}));
+      return;
+    }
+
+    // Aprovação no canal de moderação
+    case "post_approve":
+    case "post_reject": {
+      const pending = await PostPending.findOne({ messageId: interaction.message.id }).lean();
+      if (!pending) {
+        return interaction.reply({ content: "Este post não está mais pendente.", flags: EPHEMERAL });
+      }
+      const cfg = await getPostConfig(interaction.guildId);
+      const feed = getFeed(cfg, pending.feedId);
+
+      const member = interaction.member;
+      const allowed =
+        member?.permissions?.has(PermissionFlagsBits.Administrator) ||
+        member?.permissions?.has(PermissionFlagsBits.ManageMessages) ||
+        Boolean(feed?.modRoleIds?.some((id) => member?.roles?.cache?.has(id)));
+      if (!allowed) {
+        return interaction.reply({
+          content: "Só administradores e cargos de moderação do feed podem aprovar ou recusar posts.",
+          flags: EPHEMERAL,
+        });
+      }
+
+      await interaction.deferUpdate();
+      const approved = action === "post_approve";
+
+      if (approved) {
+        const channel =
+          interaction.guild.channels.cache.get(pending.channelId) ??
+          (await interaction.guild.channels.fetch(pending.channelId).catch(() => null));
+        if (!feed || !channel) {
+          return interaction.followUp({
+            content: "O feed ou o canal deste post não existe mais.",
+            flags: EPHEMERAL,
+          });
+        }
+        try {
+          const files = [];
+          for (const attachment of interaction.message.attachments.values()) {
+            const response = await fetch(attachment.url);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            files.push({ name: attachment.name, buffer: Buffer.from(await response.arrayBuffer()) });
+          }
+          await publishPost({
+            guild: interaction.guild,
+            channel,
+            authorId: pending.authorId,
+            content: pending.content,
+            files,
+            feed,
+            cfg,
+          });
+        } catch (err) {
+          console.error("[POSTS] Erro ao publicar o post aprovado:", err);
+          return interaction.followUp({
+            content: "Não consegui publicar o post. Confira as permissões do canal do feed.",
+            flags: EPHEMERAL,
+          });
+        }
+      }
+
+      await PostPending.deleteOne({ messageId: pending.messageId });
+      await interaction.editReply({
+        components: [
+          buildApprovalResult({ approved, userId: interaction.user.id, authorId: pending.authorId, feed }),
+        ],
+        files: [],
+        attachments: [],
+      });
       return;
     }
 

@@ -1,14 +1,13 @@
-const path = require("node:path");
 const { AttachmentBuilder, MessageFlags, PermissionFlagsBits } = require("discord.js");
+const path = require("node:path");
 const Post = require("../database/models/Post");
+const PostPending = require("../database/models/PostPending");
 const { getPostConfig } = require("../utils/post/store");
-const { buildPostContainer } = require("../ui/posts");
+const { publishPost } = require("../utils/post/publish");
+const { buildApprovalContainer } = require("../ui/posts");
 
-const WEBHOOK_NAME = "Posts";
 const MAX_MEDIA = 10; // limite de itens de uma galeria
 const MEDIA_EXT = /\.(png|jpe?g|gif|webp|avif|bmp|mp4|mov|webm|mkv|m4v)$/i;
-
-const webhookCache = new Map(); // channelId -> Webhook
 
 function isMedia(attachment) {
   const type = attachment.contentType ?? "";
@@ -16,59 +15,51 @@ function isMedia(attachment) {
   return MEDIA_EXT.test(attachment.name ?? "");
 }
 
-// Webhooks não aceitam "clyde" nem "discord" no nome
-function safeName(name) {
-  const clean = String(name ?? "")
-    .replace(/clyde|discord/gi, (m) => `${m[0]}\u200b${m.slice(1)}`)
-    .trim()
-    .slice(0, 80);
-  return clean || "Usuário";
-}
+// Manda o post para o canal de moderação, com Aprovar / Recusar
+async function sendForApproval({ guild, message, feed, files }) {
+  const modChannel =
+    guild.channels.cache.get(feed.moderationChannelId) ??
+    (await guild.channels.fetch(feed.moderationChannelId).catch(() => null));
+  if (!modChannel?.isTextBased()) throw new Error("Canal de moderação indisponível");
 
-// Reaproveita o webhook criado pelo próprio bot (só webhooks do bot aceitam botões)
-async function getPostWebhook(channel, force = false) {
-  if (!force && webhookCache.has(channel.id)) return webhookCache.get(channel.id);
+  const names = [];
+  const attachments = files.map((file, index) => {
+    const name = `pending_${message.id}_${index}${path.extname(file.name ?? "") || ""}`;
+    names.push(name);
+    return new AttachmentBuilder(file.buffer, { name });
+  });
 
-  const botId = channel.client.user.id;
-  const hooks = await channel.fetchWebhooks();
-  let hook = hooks.find(
-    (h) => (h.owner?.id === botId || h.applicationId === botId) && h.name === WEBHOOK_NAME
-  );
-  if (!hook) {
-    hook = await channel.createWebhook({
-      name: WEBHOOK_NAME,
-      reason: "Sistema de Posts e Instagram",
-    });
-  }
-  webhookCache.set(channel.id, hook);
-  return hook;
-}
+  const sent = await modChannel.send({
+    components: [
+      buildApprovalContainer({
+        feed,
+        authorId: message.author.id,
+        channelId: message.channelId,
+        content: message.content ?? "",
+        mediaUrls: names.map((name) => `attachment://${name}`),
+      }),
+    ],
+    files: attachments,
+    flags: MessageFlags.IsComponentsV2,
+    allowedMentions: { parse: [] },
+  });
 
-async function sendPost(channel, payload) {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const webhook = await getPostWebhook(channel, attempt > 0);
-    try {
-      return await webhook.send(payload);
-    } catch (err) {
-      if (err.code === 10015 && attempt === 0) {
-        // Webhook apagado: busca/cria outro e tenta de novo
-        webhookCache.delete(channel.id);
-        continue;
-      }
-      if (err.code === 50035 && payload.username !== "Usuário") {
-        payload = { ...payload, username: "Usuário" };
-        continue;
-      }
-      throw err;
-    }
-  }
+  await PostPending.create({
+    guildId: guild.id,
+    feedId: feed.id,
+    messageId: sent.id,
+    channelId: message.channelId,
+    authorId: message.author.id,
+    content: message.content ?? "",
+  });
 }
 
 async function handlePostMessage(message) {
   if (!message.guild || message.author.bot || message.webhookId || message.system) return;
 
   const cfg = await getPostConfig(message.guild.id);
-  if (!cfg.enabled || !cfg.channelId || cfg.channelId !== message.channelId) return;
+  const feed = cfg.feeds.find((item) => item.enabled && item.channelId === message.channelId);
+  if (!feed) return;
 
   const media = [...message.attachments.values()].filter(isMedia).slice(0, MAX_MEDIA);
   if (!media.length) return; // mensagem sem foto/vídeo: segue normal
@@ -92,52 +83,25 @@ async function handlePostMessage(message) {
   try {
     // Baixa a mídia: a mensagem original será apagada, então o arquivo é reenviado junto do post
     const files = [];
-    const names = [];
-    for (const [index, attachment] of media.entries()) {
+    for (const attachment of media) {
       const response = await fetch(attachment.url);
       if (!response.ok) throw new Error(`Falha ao baixar o anexo (HTTP ${response.status})`);
-      const buffer = Buffer.from(await response.arrayBuffer());
-      const extension = path.extname(attachment.name ?? "") || "";
-      const name = `post_${message.id}_${index}${extension}`;
-      files.push(new AttachmentBuilder(buffer, { name }));
-      names.push(name);
+      files.push({ name: attachment.name, buffer: Buffer.from(await response.arrayBuffer()) });
     }
 
-    const member =
-      message.member ?? (await guild.members.fetch(message.author.id).catch(() => null));
-    const displayName = member?.displayName ?? message.author.username;
-    const avatarURL = (member ?? message.author).displayAvatarURL({ extension: "png", size: 256 });
-
-    const draft = {
-      authorId: message.author.id,
-      content: message.content ?? "",
-      likes: [],
-      comments: [],
-    };
-    const container = buildPostContainer(
-      draft,
-      names.map((name) => `attachment://${name}`),
-      cfg
-    );
-
-    const sent = await sendPost(channel, {
-      username: safeName(displayName),
-      avatarURL,
-      components: [container],
-      files,
-      flags: MessageFlags.IsComponentsV2,
-      allowedMentions: { parse: [] },
-      withComponents: true,
-    });
-
-    await Post.create({
-      guildId: guild.id,
-      channelId: channel.id,
-      messageId: sent.id,
-      authorId: message.author.id,
-      content: draft.content,
-      mediaFiles: names,
-    });
+    if (feed.approval && feed.moderationChannelId) {
+      await sendForApproval({ guild, message, feed, files });
+    } else {
+      await publishPost({
+        guild,
+        channel,
+        authorId: message.author.id,
+        content: message.content ?? "",
+        files,
+        feed,
+        cfg,
+      });
+    }
 
     await message.delete().catch(() => {});
   } catch (err) {
@@ -163,6 +127,7 @@ module.exports = [
     async execute(message) {
       if (!message.guildId) return;
       await Post.deleteOne({ messageId: message.id }).catch(() => {});
+      await PostPending.deleteOne({ messageId: message.id }).catch(() => {});
     },
   },
 ];

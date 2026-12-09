@@ -65,102 +65,79 @@ const ON = { name: "on4", id: "1579996428456034514" };
 const OFF = { name: "off4", id: "1579996465475100862" };
 const GEAR = { name: "settings2", id: "1579714999436185761" };
 const RELOAD = { name: "reload2", id: "1576686116386381984" };
+const TRASH = { name: "trash", id: "1576686145683718164" };
 const mk = (e) => `<:${e.name}:${e.id}>`;
 const dot = (on) => mk(on ? ON : OFF);
 
-function stateOf(cfg) {
-  if (!cfg.channelId) return "Sem canal";
-  return cfg.enabled ? "Ativo" : "Desativado";
+const TEMPLATE_LABELS = { container: "container", text: "texto" };
+
+function feedState(feed) {
+  if (!feed.channelId) return "Sem canal";
+  return feed.enabled ? "Ativo" : "Desativado";
 }
 
-// Mesmo desenho do painel de referência: cada container tem título, descrição em cinza e os seletores
-function buildPostsPanel(guild, cfg) {
-  const del = cfg.commentDelete;
-  const ready = Boolean(cfg.channelId);
-  const active = ready && cfg.enabled;
+function navRow(backId, refreshId) {
+  return new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId(backId).setLabel("Voltar").setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId(refreshId).setEmoji({ ...RELOAD }).setStyle(ButtonStyle.Secondary)
+  );
+}
 
-  // 1) Cabeçalho: título + caminho (entra sozinho) + liga/desliga no canto
+// ---------- Tela 1: Feeds do Instagram (lista) ----------
+
+function buildFeedsPanel(guild, cfg, maxFeeds = 10) {
+  const count = cfg.feeds.length;
+
   const header = new ContainerBuilder()
-    .addSectionComponents(
-      new SectionBuilder()
-        .addTextDisplayComponents(text("## Posts e Instagram"))
-        .setButtonAccessory(
-          new ButtonBuilder()
-            .setCustomId("pcfg_toggle")
-            .setEmoji({ ...(active ? ON : OFF) })
-            .setStyle(ButtonStyle.Secondary)
-            .setDisabled(!ready)
-        )
-    )
+    .addTextDisplayComponents(text("## Feeds do Instagram"))
     .addSeparatorComponents(new SeparatorBuilder())
     .addTextDisplayComponents(
-      text("**1 canal** · fotos e vídeos enviados nele viram posts com curtidas e comentários.")
+      text(`**${count} feed(s)** · cada painel possui canal, regras e publicação próprios.`)
     );
 
-  // 2) Estado
-  const state = new ContainerBuilder().addTextDisplayComponents(
-    text(
-      [
-        "### Estado dos posts",
-        `• ${dot(active)} **Posts** · ${active ? "ativado" : "desativado"}`,
-        `• ${dot(ready)} **Canal** · ${ready ? `<#${cfg.channelId}>` : "pendente"}`,
-        `• ${mk(GEAR)} **Linha de botões** · ${cfg.rowPosition === "above" ? "acima" : "abaixo"} da mídia`,
-        `• ${dot(del.enabled)} **Menu de remover comentário** · ${del.enabled ? "ativo" : "desativado"}`,
-      ].join("\n")
-    )
-  );
-
-  // 3) Canal (esvaziar o seletor remove o canal) + posição da linha de botões
-  const channelSelect = new ChannelSelectMenuBuilder()
-    .setCustomId("pcfg_channel")
-    .setPlaceholder("Canal de posts")
-    .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
-    .setMinValues(0)
-    .setMaxValues(1);
-  if (cfg.channelId && guild.channels.cache.has(cfg.channelId)) {
-    channelSelect.setDefaultChannels(cfg.channelId);
-  }
-
-  const channels = new ContainerBuilder()
-    .addTextDisplayComponents(
-      text(
-        "### Canal dos posts\nUm destino só; o bot reposta as fotos e vídeos nele. Limpe a seleção para remover o canal."
+  const mine = new ContainerBuilder().addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(text("### Seus feeds\nEscolha um painel ou crie outro feed independente."))
+      .setButtonAccessory(
+        new ButtonBuilder()
+          .setCustomId("pcfg_create")
+          .setLabel("Criar")
+          .setStyle(ButtonStyle.Success)
+          .setDisabled(count >= maxFeeds)
       )
-    )
-    .addActionRowComponents(new ActionRowBuilder().addComponents(channelSelect))
-    .addSeparatorComponents(new SeparatorBuilder())
-    .addTextDisplayComponents(text("**Linha de botões**\nPosição dos botões em relação à mídia."))
-    .addActionRowComponents(
+  );
+  if (count) {
+    mine.addActionRowComponents(
       new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder()
-          .setCustomId("pcfg_rowsel")
-          .setPlaceholder("Posição da linha de botões")
+          .setCustomId("pcfg_feed")
+          .setPlaceholder("Escolha um feed para gerenciar...")
           .addOptions(
-            { label: "Abaixo da mídia", value: "below", default: cfg.rowPosition !== "above" },
-            { label: "Acima da mídia", value: "above", default: cfg.rowPosition === "above" }
+            cfg.feeds.slice(0, 25).map((feed) => {
+              const channel = feed.channelId ? guild.channels.cache.get(feed.channelId) : null;
+              return {
+                label: clip(feed.name, 100),
+                description: clip(`${feedState(feed)}${channel ? ` · #${channel.name}` : ""}`, 100),
+                value: feed.id,
+              };
+            })
           )
       )
     );
+  } else {
+    mine.addTextDisplayComponents(text("-# Nenhum feed criado ainda. Toque em Criar para começar."));
+  }
 
-  // 4) Botões do post (restaurar tudo no canto)
-  const buttonsPanel = new ContainerBuilder()
-    .addSectionComponents(
-      new SectionBuilder()
-        .addTextDisplayComponents(
-          text("### Botões do post\nEmoji, cor e posição de cada botão.")
-        )
-        .setButtonAccessory(
-          new ButtonBuilder()
-            .setCustomId("pcfg_reset_all")
-            .setEmoji({ ...RELOAD })
-            .setStyle(ButtonStyle.Secondary)
-        )
+  const del = cfg.commentDelete;
+  const look = new ContainerBuilder()
+    .addTextDisplayComponents(
+      text("### Aparência dos posts\nBotões e menu de comentário. Vale para todos os feeds.")
     )
     .addActionRowComponents(
       new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder()
           .setCustomId("pcfg_pick")
-          .setPlaceholder("Escolha um botão para editar...")
+          .setPlaceholder("Editar um botão do post...")
           .addOptions(
             KEYS.map((key) => ({
               label: BUTTON_LABELS[key],
@@ -171,54 +148,153 @@ function buildPostsPanel(guild, cfg) {
             }))
           )
       )
-    );
-
-  // 5) Menu de remover comentário (liga/desliga no canto)
-  const delPanel = new ContainerBuilder()
-    .addSectionComponents(
-      new SectionBuilder()
-        .addTextDisplayComponents(
-          text(
-            [
-              "### Menu de remover comentário",
-              "Quem comentou vê um menu só para ele, na aba de comentários, para apagar o próprio comentário.",
-            ].join("\n")
-          )
-        )
-        .setButtonAccessory(
-          new ButtonBuilder()
-            .setCustomId("pcfg_cdel_toggle")
-            .setEmoji({ ...(del.enabled ? ON : OFF) })
-            .setStyle(ButtonStyle.Secondary)
-        )
-    )
-    .addTextDisplayComponents(
-      text(
-        [
-          `• **Texto do menu** · ${clip(del.placeholder || DEFAULT_COMMENT_DELETE_PLACEHOLDER, 80)}`,
-          `• **Emoji** · ${del.emoji ? emojiMarkup(resolveEmoji(del.emoji)).trim() : "nenhum"}`,
-        ].join("\n")
-      )
     )
     .addActionRowComponents(
       new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder()
-          .setCustomId("pcfg_cdel_sel")
-          .setPlaceholder("Gerenciar o menu...")
+          .setCustomId("pcfg_look")
+          .setPlaceholder("Ajustar linha de botões e menu...")
           .addOptions(
-            { label: "Personalizar", description: "Texto do menu, aviso e emoji.", value: "edit" },
-            { label: "Restaurar padrão", description: "Volta o menu ao original.", value: "reset" }
+            {
+              label: `Linha de botões: ${cfg.rowPosition === "above" ? "acima" : "abaixo"} da mídia`,
+              description: "Toque para mover a linha para o outro lado.",
+              value: "row",
+            },
+            {
+              label: `Menu de remover comentário: ${del.enabled ? "ativo" : "desativado"}`,
+              description: del.enabled ? "Toque para desativar." : "Toque para ativar.",
+              value: "cdel_toggle",
+            },
+            { label: "Personalizar menu de comentário", description: "Texto do menu, aviso e emoji.", value: "cdel_edit" },
+            { label: "Restaurar aparência padrão", description: "Botões, posição e menu de comentário.", value: "reset" }
           )
       )
     );
 
-  // Linha de baixo (fora dos containers)
-  const nav = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId("back_comunidade").setLabel("Voltar").setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId("pcfg_refresh").setEmoji({ ...RELOAD }).setStyle(ButtonStyle.Secondary)
+  return [header, mine, look, navRow("back_comunidade", "pcfg_refresh")];
+}
+
+// ---------- Tela 2: painel de um feed ----------
+
+function buildFeedPanel(guild, feed) {
+  const ready = Boolean(feed.channelId);
+  const active = ready && feed.enabled;
+
+  const header = new ContainerBuilder()
+    .addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(text(`## ${clip(feed.name, 60)}`))
+        .setButtonAccessory(
+          new ButtonBuilder()
+            .setCustomId(`pcfg_ftoggle:${feed.id}`)
+            .setEmoji({ ...(active ? ON : OFF) })
+            .setStyle(ButtonStyle.Secondary)
+            .setDisabled(!ready)
+        )
+    )
+    .addSeparatorComponents(new SeparatorBuilder())
+    .addActionRowComponents(
+      new ActionRowBuilder().addComponents(
+        new StringSelectMenuBuilder()
+          .setCustomId(`pcfg_fnav:${feed.id}`)
+          .setPlaceholder("Visão geral")
+          .addOptions(
+            { label: "Visão geral", value: "overview", default: true },
+            { label: "Voltar aos feeds", value: "list" }
+          )
+      )
+    );
+
+  const roles = feed.modRoleIds.length;
+  const state = new ContainerBuilder().addTextDisplayComponents(
+    text(
+      [
+        "### Estado do feed",
+        `• ${dot(active)} **Feed** · ${active ? "ativado" : "desativado"}`,
+        `• ${dot(ready)} **Destino** · ${ready ? `<#${feed.channelId}>` : "pendente"}`,
+        `• ${dot(feed.approval)} **Aprovação** · ${feed.approval ? "ligada" : "desligada"}`,
+        `• ${mk(GEAR)} **Formato** · ${TEMPLATE_LABELS[feed.template] ?? "container"}`,
+        `• ${dot(roles > 0)} **Cargos de moderação** · ${roles ? `${roles} cargo(s)` : "nenhum"}`,
+      ].join("\n")
+    )
   );
 
-  return [header, state, channels, buttonsPanel, delPanel, nav];
+  const channelSelect = new ChannelSelectMenuBuilder()
+    .setCustomId(`pcfg_fchan:${feed.id}`)
+    .setPlaceholder("Canal do feed")
+    .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
+    .setMinValues(0)
+    .setMaxValues(1);
+  if (feed.channelId && guild.channels.cache.has(feed.channelId)) channelSelect.setDefaultChannels(feed.channelId);
+
+  const modSelect = new ChannelSelectMenuBuilder()
+    .setCustomId(`pcfg_fmod:${feed.id}`)
+    .setPlaceholder("Canal de moderação (opcional)")
+    .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
+    .setMinValues(0)
+    .setMaxValues(1);
+  if (feed.moderationChannelId && guild.channels.cache.has(feed.moderationChannelId)) {
+    modSelect.setDefaultChannels(feed.moderationChannelId);
+  }
+
+  const channels = new ContainerBuilder()
+    .addTextDisplayComponents(
+      text("### Canais deste feed\nUm destino por painel; as fotos e vídeos enviados nele viram posts.")
+    )
+    .addActionRowComponents(new ActionRowBuilder().addComponents(channelSelect))
+    .addSeparatorComponents(new SeparatorBuilder())
+    .addTextDisplayComponents(text("**Moderação**\nDestino das aprovações deste painel."))
+    .addActionRowComponents(new ActionRowBuilder().addComponents(modSelect));
+
+  const rules = new ContainerBuilder()
+    .addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(text("**Regras do feed**\nAprovação, formato e cargos moderadores."))
+        .setButtonAccessory(
+          new ButtonBuilder()
+            .setCustomId(`pcfg_frules:${feed.id}`)
+            .setEmoji({ ...GEAR })
+            .setStyle(ButtonStyle.Secondary)
+        )
+    )
+    .addActionRowComponents(
+      new ActionRowBuilder().addComponents(
+        new StringSelectMenuBuilder()
+          .setCustomId(`pcfg_fmanage:${feed.id}`)
+          .setPlaceholder("Gerenciar este feed...")
+          .addOptions(
+            { label: "Regras do feed", description: "Aprovação, formato e cargos de moderação.", value: "rules" },
+            { label: "Renomear feed", description: "Muda o nome deste painel.", value: "rename" },
+            { label: "Excluir feed", description: "Apaga a configuração deste painel.", value: "delete" }
+          )
+      )
+    );
+
+  return [header, state, channels, rules, navRow("pcfg_list", `pcfg_frefresh:${feed.id}`)];
+}
+
+// ---------- Confirmação de exclusão ----------
+
+function buildFeedDeleteConfirm(feed) {
+  return [
+    new ContainerBuilder()
+      .addTextDisplayComponents(
+        text(`### Excluir ${clip(feed.name, 60)}?\nApaga a configuração deste feed. Os posts já publicados continuam no canal.`)
+      )
+      .addActionRowComponents(
+        new ActionRowBuilder().addComponents(
+          new ButtonBuilder()
+            .setCustomId(`pcfg_fdel_yes:${feed.id}`)
+            .setLabel("Excluir")
+            .setEmoji({ ...TRASH })
+            .setStyle(ButtonStyle.Danger),
+          new ButtonBuilder()
+            .setCustomId(`pcfg_fdel_no:${feed.id}`)
+            .setLabel("Cancelar")
+            .setStyle(ButtonStyle.Secondary)
+        )
+      ),
+  ];
 }
 
 // ---------- Painel de um botão (emoji / cor / posição) ----------
@@ -379,6 +455,81 @@ function buildPostContainer(post, mediaUrls, cfg = FALLBACK_CFG) {
   return container;
 }
 
+// ---------- O post no formato "Texto" (sem container) ----------
+
+function buildPostText(post, mediaUrls, cfg = FALLBACK_CFG) {
+  const out = [];
+  const authorLine = text(`${emojiMarkup(EMOJIS.instagram)}<@${post.authorId}>`);
+
+  const topKey = KEYS.find((key) => cfg.buttons[key].position === "top");
+  if (topKey) {
+    out.push(
+      new SectionBuilder()
+        .addTextDisplayComponents(authorLine)
+        .setButtonAccessory(buildPostButton(topKey, post, cfg))
+    );
+  } else {
+    out.push(authorLine);
+  }
+
+  if (post.content && post.content.trim()) out.push(text(clip(post.content, 3500)));
+
+  const rowKeys = cfg.order.filter((key) => cfg.buttons[key].position === "bottom");
+  const row = rowKeys.length
+    ? new ActionRowBuilder().addComponents(rowKeys.map((key) => buildPostButton(key, post, cfg)))
+    : null;
+
+  out.push(new SeparatorBuilder());
+  if (row && cfg.rowPosition === "above") out.push(row);
+  out.push(
+    new MediaGalleryBuilder().addItems(mediaUrls.map((url) => new MediaGalleryItemBuilder().setURL(url)))
+  );
+  if (row && cfg.rowPosition !== "above") {
+    out.push(new SeparatorBuilder());
+    out.push(row);
+  }
+  return out;
+}
+
+// Escolhe o formato do feed: "container" (padrão) ou "text"
+function buildPostComponents(post, mediaUrls, cfg, template = "container") {
+  if (template === "text") return buildPostText(post, mediaUrls, cfg);
+  return [buildPostContainer(post, mediaUrls, cfg)];
+}
+
+// ---------- Aprovação no canal de moderação ----------
+
+function buildApprovalContainer({ feed, authorId, channelId, content, mediaUrls }) {
+  const container = new ContainerBuilder().addTextDisplayComponents(
+    text(
+      `### Aprovação de post\n-# Feed: **${clip(feed.name, 60)}** · Autor: <@${authorId}> · Canal: <#${channelId}>`
+    )
+  );
+  if (content && content.trim()) container.addTextDisplayComponents(text(clip(content, 1500)));
+  container.addMediaGalleryComponents(
+    new MediaGalleryBuilder().addItems(mediaUrls.map((url) => new MediaGalleryItemBuilder().setURL(url)))
+  );
+  container
+    .addSeparatorComponents(new SeparatorBuilder())
+    .addActionRowComponents(
+      new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("post_approve").setLabel("Aprovar").setStyle(ButtonStyle.Success),
+        new ButtonBuilder().setCustomId("post_reject").setLabel("Recusar").setStyle(ButtonStyle.Danger)
+      )
+    );
+  return container;
+}
+
+function buildApprovalResult({ approved, userId, authorId, feed }) {
+  return new ContainerBuilder().addTextDisplayComponents(
+    text(
+      `### ${approved ? "Post aprovado" : "Post recusado"}\n-# Feed: **${clip(feed?.name ?? "Feed", 60)}** · Autor: <@${authorId}> · ${
+        approved ? "Aprovado" : "Recusado"
+      } por <@${userId}>`
+    )
+  );
+}
+
 // ---------- Comentários / Curtidas (resposta efêmera) ----------
 
 function paginate(list, page) {
@@ -525,7 +676,12 @@ function buildPostMissing() {
 }
 
 module.exports = {
-  buildPostsPanel,
+  buildFeedsPanel,
+  buildFeedPanel,
+  buildFeedDeleteConfirm,
+  buildPostComponents,
+  buildApprovalContainer,
+  buildApprovalResult,
   buildPostButtonPanel,
   buildPostContainer,
   buildInteractionsView,
