@@ -73,11 +73,49 @@ const NEEDED_PERMS = [
   [PermissionFlagsBits.AttachFiles, "Anexar arquivos"],
 ];
 
+function cdelModal(cfg) {
+  return modal(
+    "pcfg_modal:cdel",
+    "Menu de remover comentário",
+    textLabel({
+      id: "placeholder",
+      label: "Texto do menu",
+      description: "Texto que aparece no menu fechado. Vazio = padrão.",
+      max: 100,
+      required: false,
+      value: cfg.commentDelete.placeholder ?? undefined,
+      placeholder: "Remover meu comentário",
+    }),
+    textLabel({
+      id: "text",
+      label: "Texto acima do menu",
+      description: "Aviso que aparece em cima do menu. Vazio = padrão.",
+      max: 200,
+      required: false,
+      value: cfg.commentDelete.text ?? undefined,
+      placeholder: "Só você vê este menu, porque você comentou neste post.",
+    }),
+    textLabel({
+      id: "emoji",
+      label: "Emoji das opções",
+      description: "Emoji normal ou personalizado. Vazio = sem emoji.",
+      max: 60,
+      required: false,
+      value: cfg.commentDelete.emoji ?? undefined,
+      placeholder: "Ex.: <:nome:123456789012345678>",
+    })
+  );
+}
+
 async function handlePostsConfigSelect(interaction) {
   if (!(await guard(interaction))) return;
   const { guild } = interaction;
 
   if (interaction.customId === "pcfg_channel") {
+    if (!interaction.values.length) {
+      await updatePostConfig(guild.id, { channelId: null });
+      return interaction.update({ components: await panel(guild) });
+    }
     const channel = guild.channels.cache.get(interaction.values[0]);
     const perms = channel?.permissionsFor(guild.members.me);
     const missing = NEEDED_PERMS.filter(([flag]) => !perms?.has(flag)).map(([, name]) => name);
@@ -92,6 +130,23 @@ async function handlePostsConfigSelect(interaction) {
   }
 
   const [action, key] = interaction.customId.split(":");
+
+  // Posição da linha de botões (acima / abaixo da mídia)
+  if (action === "pcfg_rowsel") {
+    const next = interaction.values[0] === "above" ? "above" : "below";
+    await updatePostConfig(guild.id, { rowPosition: next });
+    return interaction.update({ components: await panel(guild) });
+  }
+
+  // Menu de remover comentário: personalizar ou restaurar
+  if (action === "pcfg_cdel_sel") {
+    if (interaction.values[0] === "reset") {
+      await resetPostConfig(guild.id, ["commentDelete"]);
+      return interaction.update({ components: await panel(guild) });
+    }
+    const cfg = await getPostConfig(guild.id);
+    return interaction.showModal(cdelModal(cfg));
+  }
 
   // Escolheu qual botão editar
   if (action === "pcfg_pick") {
@@ -169,39 +224,10 @@ async function handlePostsConfigButton(interaction) {
     }
     case "pcfg_cdel_edit": {
       const cfg = await getPostConfig(guild.id);
-      return interaction.showModal(
-        modal(
-          "pcfg_modal:cdel",
-          "Menu de remover comentário",
-          textLabel({
-            id: "placeholder",
-            label: "Texto do menu",
-            description: "Texto que aparece no menu fechado. Vazio = padrão.",
-            max: 100,
-            required: false,
-            value: cfg.commentDelete.placeholder ?? undefined,
-            placeholder: "Remover meu comentário",
-          }),
-          textLabel({
-            id: "text",
-            label: "Texto acima do menu",
-            description: "Aviso que aparece em cima do menu. Vazio = padrão.",
-            max: 200,
-            required: false,
-            value: cfg.commentDelete.text ?? undefined,
-            placeholder: "Só você vê este menu, porque você comentou neste post.",
-          }),
-          textLabel({
-            id: "emoji",
-            label: "Emoji das opções",
-            description: "Emoji normal ou personalizado. Vazio = sem emoji.",
-            max: 60,
-            required: false,
-            value: cfg.commentDelete.emoji ?? undefined,
-            placeholder: "Ex.: <:nome:123456789012345678>",
-          })
-        )
-      );
+      return interaction.showModal(cdelModal(cfg));
+    }
+    case "pcfg_refresh": {
+      return interaction.update({ components: await panel(guild) });
     }
     case "pcfg_cdel_reset": {
       await resetPostConfig(guild.id, ["commentDelete"]);
@@ -222,7 +248,7 @@ async function handlePostsConfigButton(interaction) {
             max: 60,
             required: false,
             value: cfg.buttons[key].emoji ?? undefined,
-            placeholder: "Ex.: ❤️ ou <:nome:123456789012345678>",
+            placeholder: "Ex.: <:nome:123456789012345678>",
           })
         )
       );

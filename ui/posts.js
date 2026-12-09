@@ -63,13 +63,8 @@ const clip = (value, max) => String(value ?? "").slice(0, max);
 
 const ON = { name: "on4", id: "1579996428456034514" };
 const OFF = { name: "off4", id: "1579996465475100862" };
-const ICO = {
-  channel: { name: "hashtag", id: "1576686055740932290" },
-  touch: { name: "interaction", id: "1576686140130459881" },
-  note: { name: "pencil4", id: "1579704719960580226" },
-  reload: { name: "reload2", id: "1576686116386381984" },
-  gear: { name: "settings2", id: "1579714999436185761" },
-};
+const GEAR = { name: "settings2", id: "1579714999436185761" };
+const RELOAD = { name: "reload2", id: "1576686116386381984" };
 const mk = (e) => `<:${e.name}:${e.id}>`;
 const dot = (on) => mk(on ? ON : OFF);
 
@@ -78,12 +73,13 @@ function stateOf(cfg) {
   return cfg.enabled ? "Ativo" : "Desativado";
 }
 
+// Mesmo desenho do painel de referência: cada container tem título, descrição em cinza e os seletores
 function buildPostsPanel(guild, cfg) {
   const del = cfg.commentDelete;
   const ready = Boolean(cfg.channelId);
   const active = ready && cfg.enabled;
 
-  // Cabeçalho: título + caminho (entra sozinho) + liga/desliga no canto, resumo embaixo
+  // 1) Cabeçalho: título + caminho (entra sozinho) + liga/desliga no canto
   const header = new ContainerBuilder()
     .addSectionComponents(
       new SectionBuilder()
@@ -98,65 +94,65 @@ function buildPostsPanel(guild, cfg) {
     )
     .addSeparatorComponents(new SeparatorBuilder())
     .addTextDisplayComponents(
-      text("**1 canal** · cada foto ou vídeo enviado nele vira um post com curtidas e comentários.")
+      text("**1 canal** · fotos e vídeos enviados nele viram posts com curtidas e comentários.")
     );
 
-  // Estado: lista com marcador e ícone em todas as linhas
+  // 2) Estado
   const state = new ContainerBuilder().addTextDisplayComponents(
     text(
       [
         "### Estado dos posts",
         `• ${dot(active)} **Posts** · ${active ? "ativado" : "desativado"}`,
-        `• ${mk(ICO.channel)} **Canal** · ${ready ? `<#${cfg.channelId}>` : "pendente"}`,
-        `• ${mk(ICO.touch)} **Linha de botões** · ${cfg.rowPosition === "above" ? "acima" : "abaixo"} da mídia`,
+        `• ${dot(ready)} **Canal** · ${ready ? `<#${cfg.channelId}>` : "pendente"}`,
+        `• ${mk(GEAR)} **Linha de botões** · ${cfg.rowPosition === "above" ? "acima" : "abaixo"} da mídia`,
         `• ${dot(del.enabled)} **Menu de remover comentário** · ${del.enabled ? "ativo" : "desativado"}`,
       ].join("\n")
     )
   );
 
-  // Canal
-  const select = new ChannelSelectMenuBuilder()
+  // 3) Canal (esvaziar o seletor remove o canal) + posição da linha de botões
+  const channelSelect = new ChannelSelectMenuBuilder()
     .setCustomId("pcfg_channel")
     .setPlaceholder("Canal de posts")
     .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
-    .setMinValues(1)
+    .setMinValues(0)
     .setMaxValues(1);
   if (cfg.channelId && guild.channels.cache.has(cfg.channelId)) {
-    select.setDefaultChannels(cfg.channelId);
+    channelSelect.setDefaultChannels(cfg.channelId);
   }
 
-  const config = new ContainerBuilder()
+  const channels = new ContainerBuilder()
     .addTextDisplayComponents(
-      text("### Canal de posts\n-# Um destino por painel; os posts sempre saem nele.")
+      text(
+        "### Canal dos posts\nUm destino só; o bot reposta as fotos e vídeos nele. Limpe a seleção para remover o canal."
+      )
     )
-    .addActionRowComponents(new ActionRowBuilder().addComponents(select))
-    .addSectionComponents(
-      new SectionBuilder()
-        .addTextDisplayComponents(
-          text(`**Remover canal**\n-# Desliga os posts até você escolher outro canal.`)
-        )
-        .setButtonAccessory(
-          new ButtonBuilder()
-            .setCustomId("pcfg_clear")
-            .setLabel("Remover")
-            .setStyle(ButtonStyle.Danger)
-            .setDisabled(!ready)
-        )
+    .addActionRowComponents(new ActionRowBuilder().addComponents(channelSelect))
+    .addSeparatorComponents(new SeparatorBuilder())
+    .addTextDisplayComponents(text("**Linha de botões**\nPosição dos botões em relação à mídia."))
+    .addActionRowComponents(
+      new ActionRowBuilder().addComponents(
+        new StringSelectMenuBuilder()
+          .setCustomId("pcfg_rowsel")
+          .setPlaceholder("Posição da linha de botões")
+          .addOptions(
+            { label: "Abaixo da mídia", value: "below", default: cfg.rowPosition !== "above" },
+            { label: "Acima da mídia", value: "above", default: cfg.rowPosition === "above" }
+          )
+      )
     );
 
-  // Botões do post: título à esquerda, restaurar no canto direito, seletor logo abaixo
+  // 4) Botões do post (restaurar tudo no canto)
   const buttonsPanel = new ContainerBuilder()
     .addSectionComponents(
       new SectionBuilder()
         .addTextDisplayComponents(
-          text(
-            "### Botões do post\n-# Emoji, cor e posição de cada botão. Restaurar volta tudo ao padrão."
-          )
+          text("### Botões do post\nEmoji, cor e posição de cada botão.")
         )
         .setButtonAccessory(
           new ButtonBuilder()
             .setCustomId("pcfg_reset_all")
-            .setEmoji({ ...ICO.reload })
+            .setEmoji({ ...RELOAD })
             .setStyle(ButtonStyle.Secondary)
         )
     )
@@ -175,32 +171,18 @@ function buildPostsPanel(guild, cfg) {
             }))
           )
       )
-    )
-    .addTextDisplayComponents(
-      text(`-# Linha de botões **${cfg.rowPosition === "above" ? "acima" : "abaixo"} da mídia** · use as setas para mover.`)
-    )
-    .addActionRowComponents(
-      new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-          .setCustomId("pcfg_rowpos:up")
-          .setEmoji({ name: "up", id: "1576685975084732557" })
-          .setStyle(ButtonStyle.Secondary)
-          .setDisabled(cfg.rowPosition === "above"),
-        new ButtonBuilder()
-          .setCustomId("pcfg_rowpos:down")
-          .setEmoji({ name: "down", id: "1576685981011148913" })
-          .setStyle(ButtonStyle.Secondary)
-          .setDisabled(cfg.rowPosition !== "above")
-      )
     );
 
-  // Menu de remover comentário: liga/desliga no canto, textos embaixo
+  // 5) Menu de remover comentário (liga/desliga no canto)
   const delPanel = new ContainerBuilder()
     .addSectionComponents(
       new SectionBuilder()
         .addTextDisplayComponents(
           text(
-            "### Menu de remover comentário\n-# Quem comentou vê um menu só para ele, na aba de comentários, para apagar o próprio comentário."
+            [
+              "### Menu de remover comentário",
+              "Quem comentou vê um menu só para ele, na aba de comentários, para apagar o próprio comentário.",
+            ].join("\n")
           )
         )
         .setButtonAccessory(
@@ -213,43 +195,30 @@ function buildPostsPanel(guild, cfg) {
     .addTextDisplayComponents(
       text(
         [
-          `• **Texto do menu** · \`${clip(del.placeholder || DEFAULT_COMMENT_DELETE_PLACEHOLDER, 80)}\``,
+          `• **Texto do menu** · ${clip(del.placeholder || DEFAULT_COMMENT_DELETE_PLACEHOLDER, 80)}`,
           `• **Emoji** · ${del.emoji ? emojiMarkup(resolveEmoji(del.emoji)).trim() : "nenhum"}`,
-          `• **Texto acima do menu** · \`${clip(
-            (del.text || DEFAULT_COMMENT_DELETE_TEXT).replace(/`/g, "'").replace(/\s+/g, " "),
-            100
-          )}\``,
         ].join("\n")
       )
     )
     .addActionRowComponents(
       new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-          .setCustomId("pcfg_cdel_edit")
-          .setLabel("Personalizar")
-          .setStyle(ButtonStyle.Primary),
-        new ButtonBuilder()
-          .setCustomId("pcfg_cdel_reset")
-          .setLabel("Restaurar")
-          .setStyle(ButtonStyle.Secondary)
+        new StringSelectMenuBuilder()
+          .setCustomId("pcfg_cdel_sel")
+          .setPlaceholder("Gerenciar o menu...")
+          .addOptions(
+            { label: "Personalizar", description: "Texto do menu, aviso e emoji.", value: "edit" },
+            { label: "Restaurar padrão", description: "Volta o menu ao original.", value: "reset" }
+          )
       )
     );
 
-  const info = new ContainerBuilder().addTextDisplayComponents(
-    text(
-      [
-        "### Como funciona",
-        "-# O bot reposta fotos e vídeos via webhook com o nome e a foto de quem enviou, com botões de curtir, comentar e excluir.",
-        "-# Precisa de Gerenciar Webhooks, Gerenciar Mensagens e Anexar Arquivos no canal.",
-      ].join("\n")
-    )
-  );
-
+  // Linha de baixo (fora dos containers)
   const nav = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId("back_comunidade").setLabel("Voltar").setStyle(ButtonStyle.Secondary)
+    new ButtonBuilder().setCustomId("back_comunidade").setLabel("Voltar").setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId("pcfg_refresh").setEmoji({ ...RELOAD }).setStyle(ButtonStyle.Secondary)
   );
 
-  return [header, state, config, buttonsPanel, delPanel, info, nav];
+  return [header, state, channels, buttonsPanel, delPanel, nav];
 }
 
 // ---------- Painel de um botão (emoji / cor / posição) ----------
