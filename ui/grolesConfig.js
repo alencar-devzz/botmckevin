@@ -49,7 +49,7 @@ function thumbLabel(value) {
 
 // ---------- Painel principal ----------
 
-function buildRoleManageHome(guild, cfg, prefix) {
+function buildRoleManageHome(guild, cfg, prefix, tab) {
   const header = new ContainerBuilder().addTextDisplayComponents(
     text("### Gerenciamento de cargos"),
     text(`-# Define quem pode gerenciar quais cargos com o comando \`${prefix}groles\` e como o painel aparece.`),
@@ -116,9 +116,22 @@ function buildRoleManageHome(guild, cfg, prefix) {
     )
     .addTextDisplayComponents(text("-# Variáveis nos textos: `{executor}` `{target}` `{role}` `{server}`"))
     .addActionRowComponents(new ActionRowBuilder().addComponents(btn("rmcfg_reset_ui", "Restaurar aparência", ButtonStyle.Danger)));
-  addBackButton(look, "back_moderacao");
+  const onLook = tab === "painel";
+  const tabs = new ContainerBuilder().addActionRowComponents(
+    new ActionRowBuilder().addComponents(
+      new StringSelectMenuBuilder()
+        .setCustomId("rmcfg_tab")
+        .setPlaceholder("Escolha uma seção")
+        .addOptions(
+          { label: "Regras", description: "Quem gerencia quais cargos.", value: "regras", default: !onLook },
+          { label: "Avisos e aparência do painel", description: "Editor de mensagem: textos, botões, cor e miniatura.", value: "painel", default: onLook }
+        )
+    )
+  );
+  const shown = onLook ? look : rules;
+  addBackButton(shown, "back_moderacao");
 
-  return [header, rules, look];
+  return [header, tabs, shown];
 }
 
 
@@ -148,7 +161,7 @@ const shown = (cfg, key, fallback = "Sem texto") => {
 const hexOf = (color) => (color === null ? "sem cor" : `#${color.toString(16).padStart(6, "0").toUpperCase()}`);
 
 // Tela inicial do editor: o Editor do /mensagem
-function buildRoleManageHome(cfg) {
+function buildRoleManageEditorHome(cfg) {
   return buildEditorHub({
     name: "Painel de cargos",
     trail: ["Gerenciamento de cargos", "Painel de cargos"],
@@ -163,13 +176,13 @@ function buildRoleManageHome(cfg) {
     ],
     previewId: "rmcfg_edprev",
     previewHint: "Veja o painel como ele aparece, antes de usar.",
-    backId: "rmcfg_home",
+    backId: "rmcfg_home:painel",
   });
 }
 
 function buildRoleManageEditor(cfg, part = "home") {
   const current = ED_KEYS.includes(part) ? part : "home";
-  if (current === "home") return buildRoleManageHome(cfg);
+  if (current === "home") return buildRoleManageEditorHome(cfg);
   const at = ED_KEYS.indexOf(current);
 
   const head = editorHeader(

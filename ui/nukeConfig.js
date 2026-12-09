@@ -82,13 +82,6 @@ function buildNukeHome(guild, cfg, tab) {
   addSetting(quick, "Comando nuke", `Agora: ${stateTag(cfg.enabled)}. Liga ou desliga o comando no servidor.`, btn("nukecfg_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success));
   addSetting(quick, "Quem pode usar", `Agora: **${ACCESS_SHORT[cfg.access]}**. Define quem consegue executar o comando.`, btn("nukecfg_access", "Alterar"));
 
-  // Acesso ao editor de mensagem: container próprio com resumo e botão de destaque
-  const message = new ContainerBuilder().addSectionComponents(
-    new SectionBuilder()
-      .addTextDisplayComponents(text(`**Mensagem do nnuke**\n-# ${MODE_SHORT[cfg.mode]} · enviada no canal novo. Abre o editor (texto, mídia e aparência).`))
-      .setButtonAccessory(btn("nukecfg_page:msg", "Editar", ButtonStyle.Primary))
-  );
-
   const [tabsPicker, tabsContent] = tabsGroup("nukecfg_tab", [
     {
       key: "opcoes",
@@ -97,6 +90,20 @@ function buildNukeHome(guild, cfg, tab) {
       buttons: [
         stateBtn(btn("nukecfg_log", "Log"), cfg.sendLog),
         stateBtn(btn("nukecfg_migrate", "Atualizar IDs"), cfg.migrate),
+      ],
+    },
+    {
+      key: "aviso",
+      title: "Avisos e mensagem",
+      desc: "O aviso enviado no canal novo: editor de mensagem, fixar e notificar.",
+      sections: [
+        {
+          title: "Editor · Mensagem do nnuke",
+          desc: `${MODE_SHORT[cfg.mode]} · enviada no canal novo. Abre o editor (texto, mídia e aparência).`,
+          button: btn("nukecfg_page:msg", "Editar", ButtonStyle.Primary),
+        },
+      ],
+      buttons: [
         stateBtn(btn("nukecfg_pin", "Fixar"), cfg.pin),
         stateBtn(btn("nukecfg_ping", "Notificar"), cfg.pingExecutor),
       ],
@@ -115,7 +122,7 @@ function buildNukeHome(guild, cfg, tab) {
   ], tab, 4);
   addBackButton(tabsContent, "back_moderacao");
 
-  return [header, status, quick, message, tabsPicker, tabsContent];
+  return [header, status, quick, tabsPicker, tabsContent];
 }
 
 // ---------- Mensagem ----------
@@ -179,7 +186,7 @@ function buildNukeMessageHome(cfg) {
     ],
     reset: { id: "nukecfg_resetmsg", hint: "As opções abaixo editam esta mensagem. A lixeira restaura o padrão." },
     previewId: "nukecfg_preview",
-    backId: "nukecfg_home",
+    backId: "nukecfg_home:aviso",
   });
 }
 

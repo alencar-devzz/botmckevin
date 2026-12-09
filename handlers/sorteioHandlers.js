@@ -195,7 +195,7 @@ async function handleSorteioButton(interaction) {
 
   switch (action) {
     case "home":
-      return show(interaction, ui.homeView(guild, doc));
+      return show(interaction, ui.homeView(guild, doc, a));
 
     case "prev": {
       const built = await buildMessage(doc, { preview: true });
@@ -494,6 +494,10 @@ async function handleSorteioSelect(interaction) {
   const blockNo = ui.blockIndex(doc, a);
 
   switch (action) {
+    // Troca de seção da home (Montagem / Avisos e mensagens)
+    case "tab":
+      return show(interaction, ui.homeView(guild, doc, values[0]));
+
     case "ch": {
       if (doc.status !== "draft") return show(interaction, ui.homeView(guild, doc));
       const updated = await save(interaction, id, { channelId: values[0] ?? "" });

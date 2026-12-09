@@ -76,8 +76,8 @@ const deny = (interaction, content) => {
   return interaction.replied || interaction.deferred ? interaction.followUp(payload) : interaction.reply(payload);
 };
 
-const homePanel = async (guild) =>
-  buildCallHubHome(guild, await getCallHubConfig(guild.id), await getPrefix(guild.id));
+const homePanel = async (guild, tab) =>
+  buildCallHubHome(guild, await getCallHubConfig(guild.id), await getPrefix(guild.id), tab);
 const accessPanel = async (guild) => buildCallHubAccess(guild, await getCallHubConfig(guild.id));
 const buttonsPanel = async (guild) => lookPanel(guild, "btns");
 const messagesPanel = async (guild) => lookPanel(guild, "msgs");
@@ -178,7 +178,7 @@ async function handleCallHubConfigButton(interaction) {
       return interaction.update({ components: await buttonsPanel(guild) });
 
     case "chcfg_home":
-      return interaction.update({ components: await homePanel(guild) });
+      return interaction.update({ components: await homePanel(guild, arg) });
 
     case "chcfg_page":
       if (arg === "messages") return interaction.update({ components: await messagesPanel(guild) });
@@ -229,6 +229,11 @@ async function handleCallHubConfigButton(interaction) {
 async function handleCallHubConfigSelect(interaction) {
   if (!(await guard(interaction))) return;
   const { guild, customId, values } = interaction;
+
+  // Troca de seção da home (Avisos e mensagens / Acesso e comportamento)
+  if (customId === "chcfg_tab") {
+    return interaction.update({ components: await homePanel(guild, values[0]) });
+  }
 
   // Seletor de partes do editor
   if (customId === "chcfg_part") {

@@ -138,7 +138,7 @@ async function handleSpotifyConfigButton(interaction) {
 
   switch (action) {
     case "sptcfg_home":
-      return show("home", cfg);
+      return interaction.update({ components: buildSpotifyHome(guild, cfg, arg) });
 
     case "sptcfg_access": {
       const next = await updateSpotifyConfig(guild.id, { access: cfg.access === "roles" ? "everyone" : "roles" });
@@ -246,6 +246,11 @@ async function handleSpotifyConfigButton(interaction) {
 async function handleSpotifyConfigSelect(interaction) {
   if (!(await guard(interaction))) return;
   const { guild, customId, values } = interaction;
+
+  // Troca de seção da home (Avisos e textos / Mais configurações)
+  if (customId === "sptcfg_tab") {
+    return interaction.update({ components: buildSpotifyHome(guild, await getSpotifyConfig(guild.id), values[0]) });
+  }
 
   // [campo, tela, valores válidos (para menus de texto) ou null (cargos/canais, podem ficar vazios)]
   // Tema pronto: troca todo o visual (cores, vidro e formato) de uma vez

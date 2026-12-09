@@ -202,7 +202,8 @@ function describeEntry(doc) {
   return "botão";
 }
 
-function homeView(guild, doc) {
+function homeView(guild, doc, tab) {
+  const onAvisos = tab === "avisos";
   const id = String(doc._id);
   const draft = doc.status === "draft";
   const active = doc.status === "active";
@@ -232,16 +233,34 @@ function homeView(guild, doc) {
   if (doc.channelId && guild.channels.cache.has(doc.channelId)) channel.setDefaultChannels(doc.channelId);
 
   const montagem = box()
-    .addTextDisplayComponents(text(`### ${EMOJI.settings} Montagem\n-# Canal, regras, aparência e forma de entrada.`))
+    .addTextDisplayComponents(text(`### ${EMOJI.settings} Montagem\n-# Canal, regras e forma de entrada.`))
     .addActionRowComponents(row(channel))
     .addSectionComponents(
       section(btn(`sr:aj:${id}`, "Editar", ButtonStyle.Secondary, ended, EMOJI.pencil), "**Prêmio e prazo**\n-# Nome interno, prêmio, vencedores e duração."),
       section(btn(`sr:rq:${id}`, "Editar", ButtonStyle.Secondary, ended, EMOJI.pencil), "**Requisitos e chances**\n-# Quem pode participar e cargos com bônus."),
+      section(btn(`sr:en:${id}`, "Abrir", ButtonStyle.Secondary, false, EMOJI.pencil), `**Entrada e participantes**\n-# Participação por ${doc.entryMode === "reaction" ? "reação" : "botão"} e botão de participantes.`)
+    );
+
+  // Seção "Avisos e mensagens": o editor da mensagem publicada, o aviso ao vencedor e o anúncio do ganhador
+  const avisos = box()
+    .addTextDisplayComponents(text(`### ${EMOJI.pencil2 ?? ""} Avisos e mensagens\n-# Tudo o que o sorteio escreve: mensagem publicada, aviso por DM e anúncio do resultado.`))
+    .addSectionComponents(
       section(btn(`sr:ed:${id}:0`, "Editar", ButtonStyle.Primary, false, EMOJI.pencil), "**Editar mensagem**\n-# Texto, imagens e botões da mensagem publicada."),
-      section(btn(`sr:en:${id}`, "Abrir", ButtonStyle.Secondary, false, EMOJI.pencil), `**Entrada e participantes**\n-# Participação por ${doc.entryMode === "reaction" ? "reação" : "botão"} e botão de participantes.`),
       section(btn(`sr:en:${id}:dm`, "Abrir", ButtonStyle.Secondary, false, EMOJI.pencil), `**Aviso ao vencedor**\n-# Mensagem privada: ${onOff(doc.dm?.enabled)}.`),
       section(btn(`sr:wn:${id}`, "Abrir", ButtonStyle.Secondary, false, EMOJI.pencil), "**Mensagem do ganhador**\n-# Anúncio do resultado no canal: texto, cor, imagem e botão.")
     );
+
+  const tabsRow = box().addActionRowComponents(
+    row(
+      new StringSelectMenuBuilder()
+        .setCustomId(`sr:tab:${id}`)
+        .setPlaceholder("Escolha uma seção")
+        .addOptions(
+          { label: "Montagem", description: "Canal, prêmio, requisitos e entrada.", value: "montagem", default: !onAvisos },
+          { label: "Avisos e mensagens", description: "Editor da mensagem, aviso ao vencedor e anúncio.", value: "avisos", default: onAvisos }
+        )
+    )
+  );
 
   const acoes = box().addTextDisplayComponents(
     text(
@@ -264,7 +283,8 @@ function homeView(guild, doc) {
 
   return [
     head,
-    montagem,
+    tabsRow,
+    onAvisos ? avisos : montagem,
     acoes,
     row(
       btn("sr:list", "Todos os sorteios", ButtonStyle.Secondary, false, EMOJI.back),
@@ -306,7 +326,7 @@ function entregaView(guild, doc) {
     section(btn(`sr:dmr:${id}`, "Restaurar", ButtonStyle.Secondary, false, EMOJI.reload), "**Texto padrão**\n-# Volta ao modelo original da DM.")
   );
 
-  return [head, entrada, entrega, row(btn(`sr:home:${id}`, "Voltar ao sorteio", ButtonStyle.Secondary, false, EMOJI.back))];
+  return [head, entrada, entrega, row(btn(`sr:home:${id}:avisos`, "Voltar ao sorteio", ButtonStyle.Secondary, false, EMOJI.back))];
 }
 
 
@@ -339,7 +359,7 @@ function winnerHubView(guild, doc) {
     ],
     preview: { id: `sr:wnp:${id}:n` },
     footer: [
-      btn(`sr:home:${id}`, "Voltar ao sorteio", ButtonStyle.Secondary, false, EMOJI.back),
+      btn(`sr:home:${id}:avisos`, "Voltar ao sorteio", ButtonStyle.Secondary, false, EMOJI.back),
       btn(`sr:wnx:${id}`, "Restaurar padrão", ButtonStyle.Secondary, false, EMOJI.reload),
     ],
   });
@@ -640,7 +660,7 @@ function editorView(doc, b) {
       { title: "Botões", sub: "botão de entrada e de participantes", id: `sr:it:${id}:${i}` },
     ],
     preview: { id: `sr:prev:${id}` },
-    footer: [btn(`sr:home:${id}`, "Voltar ao sorteio", ButtonStyle.Secondary, false, EMOJI.back)],
+    footer: [btn(`sr:home:${id}:avisos`, "Voltar ao sorteio", ButtonStyle.Secondary, false, EMOJI.back)],
   });
 }
 

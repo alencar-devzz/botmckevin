@@ -50,8 +50,8 @@ const homePanel = async (guild, tab) => buildNukeHome(guild, await getNukeConfig
 const TAB_OF = {
   nukecfg_log: "opcoes",
   nukecfg_migrate: "opcoes",
-  nukecfg_pin: "opcoes",
-  nukecfg_ping: "opcoes",
+  nukecfg_pin: "aviso",
+  nukecfg_ping: "aviso",
 };
 const messagePanel = async (guild) => buildNukeMessagePanel(guild, await getNukeConfig(guild.id), getNukePart(guild.id));
 
@@ -82,7 +82,7 @@ async function handleNukeConfigButton(interaction) {
 
   switch (action) {
     case "nukecfg_home":
-      return interaction.update({ components: await homePanel(guild) });
+      return interaction.update({ components: await homePanel(guild, arg) });
 
     case "nukecfg_access":
       await updateNukeConfig(guild.id, { access: NEXT_ACCESS[cfg.access] });

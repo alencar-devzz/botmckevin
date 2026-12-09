@@ -122,7 +122,7 @@ async function handleBumpButton(interaction) {
 
   switch (action) {
     case "bumpcfg_home":
-      return interaction.update({ components: await homePanel(guild) });
+      return interaction.update({ components: await homePanel(guild, arg) });
 
     case "bumpcfg_toggle": {
       if (!TOGGLES.includes(arg)) return;

@@ -14,7 +14,7 @@ const {
 } = require("discord.js");
 const { stateBtn } = require("./stateBtn");
 const { addBackButton } = require("./backButton");
-const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
+const { group, addSetting, addSpreadRows, stateTag, tabsGroup } = require("./quickRows");
 const { textLabel, selectLabel, modal } = require("./modalHelpers");
 const { SECTIONS, DEFAULT_TEXTS, STYLE_LABELS } = require("../utils/callHubDefaults");
 const { GROUPS, MESSAGES, DEFAULT_MESSAGES } = require("../utils/callHubMessages");
@@ -57,7 +57,7 @@ function thumbLabel(value) {
 
 // ---------- Painel principal ----------
 
-function buildCallHubHome(guild, cfg, prefix) {
+function buildCallHubHome(guild, cfg, prefix, tab) {
   const ignored = cfg.ignoredChannels.filter((id) => guild.channels.cache.has(id));
   const missing = missingPerms(guild);
 
@@ -91,15 +91,34 @@ function buildCallHubHome(guild, cfg, prefix) {
   const ignoredBox = group("Calls ignoradas", "O painel não funciona nas calls escolhidas. Deixe vazio para valer em todas.");
   ignoredBox.addActionRowComponents(row(ignoredSelect));
 
-  const controls = group("Ajustes rápidos", "Os controles principais do painel, cada um na sua linha.");
+  const controls = group("Ajustes rápidos", "O controle principal do painel.");
   addSetting(controls, "Painel de calls", `Agora: ${stateTag(cfg.enabled)}. Liga ou desliga o painel em todas as calls.`, btn("chcfg_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success));
-  addSetting(controls, "Quem pode usar", "Cargos liberados, bloqueados e da moderação.", btn("chcfg_page:access", "Abrir"));
-  addSetting(controls, "Painel da call", "Visual e mensagens do painel que aparece na call.", btn("chcfg_page:look", "Abrir"));
-  addSetting(controls, "Comportamento", "Painel automático, limpeza e restauração ao esvaziar.", btn("chcfg_page:behavior", "Abrir"));
-  addSetting(controls, "Restaurar tudo", "Volta todas as configurações do painel para o padrão.", btn("chcfg_reset", "Restaurar", ButtonStyle.Danger));
-  addBackButton(controls, "back_comunidade");
 
-  return [header, status, ignoredBox, controls];
+  const changed = Object.keys(MESSAGES).filter((k) => cfg.msgs[k] !== DEFAULT_MESSAGES[k]).length;
+  const [tabsPicker, tabsContent] = tabsGroup("chcfg_tab", [
+    {
+      key: "mensagens",
+      title: "Avisos e mensagens",
+      desc: "Editor do painel da call e das respostas e avisos que ele envia.",
+      sections: [
+        { title: "Editor · Painel da call", desc: "Texto, mídia, aparência, botões e respostas do painel.", button: btn("chcfg_page:look", "Editar", ButtonStyle.Primary) },
+        { title: "Avisos e respostas", desc: `${changed} de ${Object.keys(MESSAGES).length} mensagens editadas (avisos, bloqueios e erros).`, button: btn("chcfg_page:messages", "Abrir") },
+      ],
+    },
+    {
+      key: "geral",
+      title: "Acesso e comportamento",
+      desc: "Quem usa, painel automático, limpeza e restauração.",
+      buttons: [
+        btn("chcfg_page:access", "Quem pode usar"),
+        btn("chcfg_page:behavior", "Comportamento"),
+        btn("chcfg_reset", "Restaurar tudo", ButtonStyle.Danger),
+      ],
+    },
+  ], tab, 3);
+  addBackButton(tabsContent, "back_comunidade");
+
+  return [header, status, ignoredBox, controls, tabsPicker, tabsContent];
 }
 
 // ---------- Cargos e acesso ----------
@@ -173,7 +192,7 @@ function buildCallHubLook(guild, cfg, prefix, part = "home") {
         { part: "msgs", sub: `${changed} de ${total} mensagens editadas`, id: callGo("msgs") },
       ],
       previewId: "chcfg_preview",
-      backId: "chcfg_home",
+      backId: "chcfg_home:mensagens",
       previewHint: `Confira o painel antes de enviar. Para fixar um painel em um canal use ${prefix}painel.`,
     });
   }

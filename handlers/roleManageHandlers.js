@@ -267,9 +267,9 @@ async function guardConfig(interaction) {
   return null;
 }
 
-async function homePanel(guild) {
+async function homePanel(guild, tab) {
   const [cfg, prefix] = await Promise.all([getRoleManageConfig(guild.id), getPrefix(guild.id)]);
-  return buildRoleManageHome(guild, cfg, prefix);
+  return buildRoleManageHome(guild, cfg, prefix, tab);
 }
 
 async function openRoleManagePanel(interaction) {
@@ -308,6 +308,11 @@ async function handleRoleManageConfigSelect(interaction) {
     if (picked === undefined) return;
     await updateRoleManageConfig(guild.id, { color: picked });
     return interaction.update({ components: buildRoleManageEditor(await getRoleManageConfig(guild.id), "look") });
+  }
+
+  // Troca de seção da home (Regras / Avisos e aparência do painel)
+  if (action === "rmcfg_tab") {
+    return interaction.update({ components: await homePanel(guild, interaction.values[0]) });
   }
 
   // Seletor de parte do editor da aparência do painel
@@ -376,7 +381,7 @@ async function handleRoleManageConfigButton(interaction) {
     }
 
     case "rmcfg_home":
-      return interaction.update({ components: await homePanel(guild) });
+      return interaction.update({ components: await homePanel(guild, key) });
 
     case "rmcfg_toggle":
       await updateRoleManageConfig(guild.id, { enabled: !cfg.enabled });
@@ -393,7 +398,7 @@ async function handleRoleManageConfigButton(interaction) {
         "thumbnail",
         "perPage",
       ]);
-      return interaction.update({ components: await homePanel(guild) });
+      return interaction.update({ components: await homePanel(guild, "painel") });
 
     case "rmcfg_perpage": {
       const next = cfg.perPage >= 5 ? 3 : cfg.perPage + 1;

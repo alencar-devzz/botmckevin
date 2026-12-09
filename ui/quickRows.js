@@ -53,10 +53,10 @@ const stateTag = (v) => (v ? "**ativado**" : "**desativado**");
 
 // Em vez de um container por grupo (tudo empilhado na mesma mensagem), isto junta os grupos
 // numa aba só: um select pra escolher o assunto + um container com só os botões da aba escolhida.
-// groups: [{ key, title, desc, buttons: [...ButtonBuilder] }] · current: key da aba ativa (padrão: a 1ª)
+// groups: [{ key, title, desc, sections?: [{ title, desc, button }], buttons?: [...ButtonBuilder] }] · current: key da aba ativa (padrão: a 1ª)
 // Retorna [containerDoSelect, containerDaAbaAtiva] — sempre 2 containers, não importa quantos grupos existam.
 function tabsGroup(customId, groups, current, perRow = 2) {
-  const list = groups.filter((g) => g?.buttons?.length);
+  const list = groups.filter((g) => g?.buttons?.length || g?.sections?.length);
   const active = list.find((g) => g.key === current) ?? list[0];
 
   const picker = new ContainerBuilder().addActionRowComponents(
@@ -76,7 +76,11 @@ function tabsGroup(customId, groups, current, perRow = 2) {
   );
 
   const content = group(active?.title, active?.desc);
-  if (active) addSpreadRows(content, active.buttons, perRow);
+  // sections: linhas "título + descrição + botão" (ex.: o botão que abre o editor de mensagem), antes dos botões soltos
+  if (active?.sections?.length) {
+    for (const s of active.sections) addSetting(content, s.title, s.desc, s.button);
+  }
+  if (active?.buttons?.length) addSpreadRows(content, active.buttons, perRow);
 
   return [picker, content];
 }

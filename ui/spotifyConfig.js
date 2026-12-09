@@ -14,7 +14,7 @@ const {
 } = require("discord.js");
 const { stateBtn } = require("./stateBtn");
 const { addBackButton } = require("./backButton");
-const { group, addSetting, addSpreadRows, stateTag } = require("./quickRows");
+const { group, addSetting, addSpreadRows, stateTag, tabsGroup } = require("./quickRows");
 const { textLabel, modal } = require("./modalHelpers");
 const { vagalumeAvailable } = require("../utils/spotify/lyrics");
 const { DEFAULT_LABELS, DEFAULT_INFO_LABELS, INFO_OFFSET_STEP, INFO_OFFSET_MAX, PILL_OFFSET_STEP } = require("../utils/spotify/store");
@@ -53,7 +53,7 @@ const lyricsText = (cfg) =>
 
 // ---------- Painel principal ----------
 
-function buildSpotifyHome(guild, cfg) {
+function buildSpotifyHome(guild, cfg, tab) {
   const header = new ContainerBuilder().addTextDisplayComponents(
     text("### Comando spotify"),
     text("-# Card com a música que a pessoa está ouvindo no Spotify. Defina quem usa, onde, o visual e o comportamento."),
@@ -81,17 +81,32 @@ function buildSpotifyHome(guild, cfg) {
   addSetting(quick, "Quem pode usar", `Agora: **${cfg.access === "roles" ? "Só cargos escolhidos" : "Todos"}**.`, btn("sptcfg_access", "Alterar"));
   addSetting(quick, "Outras pessoas", `Agora: **${yesNo(cfg.allowOthers)}**. Permite ver o Spotify de outros membros.`, btn("sptcfg_others", "Alterar"));
 
-  const more = group("Mais configurações", "Canais, visual do card, botões e comportamento.");
-  addSpreadRows(more, [
-    btn("sptcfg_page:use", "Uso e canais"),
-    btn("sptcfg_page:look", "Aparência"),
-    btn("sptcfg_page:buttons", "Botões e letra"),
-    btn("sptcfg_page:behavior", "Comportamento"),
-    btn("sptcfg_reset", "Restaurar padrão", ButtonStyle.Danger),
-  ], 3);
-  addBackButton(more, "back_comunidade");
+  const [tabsPicker, tabsContent] = tabsGroup("sptcfg_tab", [
+    {
+      key: "textos",
+      title: "Avisos e textos",
+      desc: "Textos do card, nomes dos botões e a mensagem de \"não está ouvindo\".",
+      sections: [
+        { title: "Textos e ícones", desc: "Textos da imagem do card e do painel de informações.", button: btn("sptcfg_page:texts", "Editar", ButtonStyle.Primary) },
+        { title: "Textos dos botões", desc: "Nome e emoji dos botões, fonte da letra.", button: btn("sptcfg_page:buttons", "Abrir") },
+        { title: "Aviso \"não está ouvindo\"", desc: cfg.notListeningMessage ? "Mensagem personalizada." : "Usando a mensagem padrão.", button: btn("sptcfg_page:behavior", "Abrir") },
+      ],
+    },
+    {
+      key: "mais",
+      title: "Mais configurações",
+      desc: "Canais, visual do card e restauração.",
+      buttons: [
+        btn("sptcfg_page:use", "Uso e canais"),
+        btn("sptcfg_page:look", "Aparência"),
+        btn("sptcfg_page:behavior", "Comportamento"),
+        btn("sptcfg_reset", "Restaurar padrão", ButtonStyle.Danger),
+      ],
+    },
+  ], tab, 3);
+  addBackButton(tabsContent, "back_comunidade");
 
-  return [header, status, quick, more];
+  return [header, status, quick, tabsPicker, tabsContent];
 }
 
 // ---------- Uso e canais ----------
@@ -402,7 +417,7 @@ function buildSpotifyTexts(cfg) {
     .addActionRowComponents(
       row(btn("sptcfg_preview", "Pré-visualizar", ButtonStyle.Primary), btn("sptcfg_resettexts", "Restaurar textos", ButtonStyle.Danger))
     );
-  addBackButton(container, "sptcfg_page:look");
+  addBackButton(container, "sptcfg_home:textos");
 
   return [header, container];
 }
@@ -460,7 +475,7 @@ function buildSpotifyButtons(cfg) {
         `Link: ${[cfg.linkEmoji, inline(cfg.linkLabel, 40)].filter(Boolean).join(" ")} · Informações: ${[cfg.infoEmoji, inline(cfg.infoLabel, 40)].filter(Boolean).join(" ")} · Atualizar: ${[cfg.refreshEmoji, inline(cfg.refreshLabel, 40)].filter(Boolean).join(" ")}`
       )
     );
-  addBackButton(container, "sptcfg_home");
+  addBackButton(container, "sptcfg_home:textos");
 
   return [header, container];
 }
@@ -494,7 +509,7 @@ function buildSpotifyBehavior(cfg) {
         btn("sptcfg_resetmsg", "Mensagem padrão", ButtonStyle.Secondary)
       )
     );
-  addBackButton(container, "sptcfg_home");
+  addBackButton(container, "sptcfg_home:textos");
 
   return [header, container];
 }

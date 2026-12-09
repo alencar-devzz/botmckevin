@@ -92,22 +92,16 @@ function buildBumpHome(guild, cfg, state, tab) {
   const quick = group("Ajustes rápidos", "Os controles principais do sistema, cada um na sua linha.");
   addSetting(quick, "Sistema de bump", `Agora: ${stateTag(cfg.enabled)}. Liga ou desliga tudo de uma vez.`, btn("bumpcfg_toggle:enabled", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success));
 
-  // Acesso ao editor de mensagem: container próprio, uma linha por mensagem, botão de destaque ao lado
-  const messages = new ContainerBuilder().addTextDisplayComponents(text("**Mensagens do bump**\n-# Toque em Editar para abrir o editor (texto, mídia e aparência)."));
-  [["reminder", "Lembrete", cfg.remind, cfg.reminder.mode], ["thanks", "Agradecimento", cfg.thank, cfg.thanks.mode]].forEach(([kind, label, on, mode], i) => {
-    if (i > 0) messages.addSeparatorComponents(new SeparatorBuilder().setDivider(false));
-    messages.addSectionComponents(
-      new SectionBuilder()
-        .addTextDisplayComponents(text(`**${label}**\n-# ${onOff(on)} · ${MODE_LABEL[mode]}`))
-        .setButtonAccessory(btn(`bumpcfg_page:${kind}`, "Editar", ButtonStyle.Primary))
-    );
-  });
-
   const [tabsPicker, tabsContent] = tabsGroup("bumpcfg_tab", [
     {
       key: "mensagens",
-      title: "Lembrete, agradecimento e marcações",
-      desc: "O ícone de cada botão mostra se a opção está ligada ou desligada.",
+      title: "Avisos e mensagens",
+      desc: "Lembrete e agradecimento: editor de mensagem, liga/desliga e marcações.",
+      sections: [["reminder", "Lembrete", cfg.remind, cfg.reminder.mode], ["thanks", "Agradecimento", cfg.thank, cfg.thanks.mode]].map(([kind, label, on, mode]) => ({
+        title: `Editor · ${label}`,
+        desc: `${onOff(on)} · ${MODE_LABEL[mode]}. Abre o editor (texto, mídia e aparência).`,
+        button: btn(`bumpcfg_page:${kind}`, "Editar", ButtonStyle.Primary),
+      })),
       buttons: [
         stateBtn(btn("bumpcfg_toggle:remind", "Lembrete"), cfg.remind),
         stateBtn(btn("bumpcfg_toggle:thank", "Agradecer"), cfg.thank),
@@ -131,7 +125,7 @@ function buildBumpHome(guild, cfg, state, tab) {
   ], tab, 3);
   addBackButton(tabsContent, "back_moderacao");
 
-  return [header, status, quick, messages, tabsPicker, tabsContent];
+  return [header, status, quick, tabsPicker, tabsContent];
 }
 
 // ---------- Confirmação de restaurar ----------
@@ -250,7 +244,7 @@ function buildBumpMessageHome(cfg, kind) {
     ],
     reset: { id: `bumpcfg_resetmsg:${kind}`, hint: "As opções abaixo editam esta mensagem. A lixeira restaura o padrão." },
     previewId: `bumpcfg_preview:${kind}`,
-    backId: "bumpcfg_home",
+    backId: "bumpcfg_home:mensagens",
   });
 }
 
