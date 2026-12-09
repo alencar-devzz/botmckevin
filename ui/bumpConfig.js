@@ -76,17 +76,13 @@ function buildBumpHome(guild, cfg, state, tab) {
     text("**Situação atual**"),
     text(
       [
-        `**Canal do lembrete:** ${channel}`,
-        `**Bot de bump:** \`${botLabel}\` · comando \`/${cfg.commandName}\``,
-        `**Tempo entre bumps:** \`${formatInterval(cfg.intervalMinutes)}\` · **Repetir lembrete:** ${cfg.repeatMinutes ? `a cada \`${formatInterval(cfg.repeatMinutes)}\`` : "`não`"}`,
-        `**Cargos marcados no lembrete:** ${mentionRoles(cfg.mentionRoles.filter((id) => guild.roles.cache.has(id)))}`,
-        `**Lembrete:** ${onOff(cfg.remind)} · formato \`${MODE_LABEL[cfg.reminder.mode]}\` · marca quem bumpou por último: ${yesNo(cfg.mentionLastBumper)}`,
-        `**Agradecimento:** ${onOff(cfg.thank)} · formato \`${MODE_LABEL[cfg.thanks.mode]}\` · marca quem bumpou: ${yesNo(cfg.thanksMention)}`,
-        `**Apagar lembrete antigo ao bumpar:** ${yesNo(cfg.deleteOldReminder)}`,
-        "",
-        `**Último bump:** ${lastLine}`,
-        `**Próximo lembrete:** ${nextLine} · **Total de bumps:** \`${state?.totalBumps ?? 0}\``,
-        cfg.enabled ? "" : "-# O sistema está desativado: nada será detectado até você ativar.",
+        `**Canal:** ${channel} · **Bot:** \`${botLabel}\` · \`/${cfg.commandName}\``,
+        `**Intervalo:** \`${formatInterval(cfg.intervalMinutes)}\` · **Repetir:** ${cfg.repeatMinutes ? `\`${formatInterval(cfg.repeatMinutes)}\`` : "`não`"} · **Cargos:** ${mentionRoles(cfg.mentionRoles.filter((id) => guild.roles.cache.has(id)))}`,
+        `**Lembrete:** ${onOff(cfg.remind)} \`${MODE_LABEL[cfg.reminder.mode]}\` · marca último: ${yesNo(cfg.mentionLastBumper)}`,
+        `**Agradecimento:** ${onOff(cfg.thank)} \`${MODE_LABEL[cfg.thanks.mode]}\` · marca quem bumpou: ${yesNo(cfg.thanksMention)}`,
+        `**Apagar lembrete antigo:** ${yesNo(cfg.deleteOldReminder)} · **Total:** \`${state?.totalBumps ?? 0}\``,
+        `**Último:** ${lastLine} · **Próximo:** ${nextLine}`,
+        cfg.enabled ? "" : "-# Desativado: nada será detectado.",
       ]
         .filter((line, i, arr) => line !== "" || (arr[i - 1] !== "" && i !== arr.length - 1))
         .join("\n")

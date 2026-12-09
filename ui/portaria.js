@@ -152,11 +152,10 @@ function buildPortariaPanel(guild, config) {
       [
         `**Boas-vindas:** ${where(config.welcomeChannel)} · ${stateOf(config.welcomeEnabled, welcomeReady)}`,
         `**Saídas:** ${where(config.leaveChannel)} · ${stateOf(config.leaveEnabled, leaveReady)}`,
-        `**DM de boas-vindas:** ${stateOf(config.dmEnabled)}`,
-        `**Cargos de bots:** ${config.botAutoRoles.length ? config.botAutoRoles.map((r) => `<@&${r}>`).join(", ") : "`Nenhum`"}`,
-        `**Filtro de contas novas:** ${
-          config.accountFilterEnabled ? `Ativo (mínimo de ${config.accountMinAgeDays} dia(s))` : "Desativado"
+        `**DM:** ${stateOf(config.dmEnabled)} · **Filtro de contas novas:** ${
+          config.accountFilterEnabled ? `${config.accountMinAgeDays} dia(s)` : "Desativado"
         }`,
+        `**Cargos de bots:** ${config.botAutoRoles.length ? config.botAutoRoles.map((r) => `<@&${r}>`).join(", ") : "`Nenhum`"}`,
       ].join("\n")
     )
   );

@@ -49,11 +49,9 @@ function buildInviteHome(guild, cfg, overview) {
     text("**Situação atual**"),
     text(
       [
-        `**Convites válidos:** ${num(overview.valid)} · **Convidadores ativos:** ${num(overview.inviters)}`,
-        `**Contas recentes:** ${num(overview.fake)} · **Saíram:** ${num(overview.left)}`,
-        `**Idade mínima da conta:** ${cfg.fakeDays > 0 ? `${cfg.fakeDays} dia(s)` : "detecção desligada"}`,
-        `**Cargos de recompensa:** ${cfg.rewards.length} configurado(s) · **Já entregues:** ${num(cfg.rewardsGranted)}`,
-        `**Canal de conquistas:** ${cfg.achievementsChannelId ? `<#${cfg.achievementsChannelId}>` : "nenhum"} · **Avisar conquistas:** ${yesNo(cfg.announceRewards)}`,
+        `**Válidos:** ${num(overview.valid)} · **Convidadores:** ${num(overview.inviters)} · **Recentes:** ${num(overview.fake)} · **Saíram:** ${num(overview.left)}`,
+        `**Idade mínima:** ${cfg.fakeDays > 0 ? `${cfg.fakeDays} dia(s)` : "desligada"} · **Recompensas:** ${cfg.rewards.length} (${num(cfg.rewardsGranted)} entregues)`,
+        `**Conquistas:** ${cfg.achievementsChannelId ? `<#${cfg.achievementsChannelId}>` : "nenhum canal"} · **Avisar:** ${yesNo(cfg.announceRewards)}`,
       ].join("\n")
     )
   );

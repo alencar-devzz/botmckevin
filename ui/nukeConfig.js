@@ -68,17 +68,12 @@ function buildNukeHome(guild, cfg, tab) {
     text("**Situação atual**"),
     text(
       [
-        `**Quem pode usar:** ${ACCESS_LABEL[cfg.access]}`,
-        `**Cargos extras:** ${mentionRoles(cfg.roles.filter((id) => guild.roles.cache.has(id)))}`,
-        `**Cargos bloqueados:** ${mentionRoles(cfg.blockedRoles.filter((id) => guild.roles.cache.has(id)))}`,
-        `**Pessoas extras:** ${mentionUsers(cfg.users)}`,
-        `**Canais permitidos:** ${cfg.allowedChannels.length ? mentionChannels(cfg.allowedChannels) : "`Todos`"}`,
-        `**Canais protegidos:** ${mentionChannels(cfg.protectedChannels)}`,
-        `**Espera entre usos:** ${cfg.cooldown ? `\`${cfg.cooldown}s\`` : "`nenhuma`"} · **Apagar o aviso depois de:** ${cfg.autoDeleteSeconds ? `\`${cfg.autoDeleteSeconds}s\`` : "`nunca`"}`,
+        `**Quem usa:** ${ACCESS_LABEL[cfg.access]} · **Pessoas extras:** ${mentionUsers(cfg.users)}`,
+        `**Cargos extras:** ${mentionRoles(cfg.roles.filter((id) => guild.roles.cache.has(id)))} · **Bloqueados:** ${mentionRoles(cfg.blockedRoles.filter((id) => guild.roles.cache.has(id)))}`,
+        `**Canais:** ${cfg.allowedChannels.length ? mentionChannels(cfg.allowedChannels) : "`Todos`"} · **Protegidos:** ${mentionChannels(cfg.protectedChannels)}`,
+        `**Espera:** ${cfg.cooldown ? `\`${cfg.cooldown}s\`` : "`nenhuma`"} · **Apagar aviso:** ${cfg.autoDeleteSeconds ? `\`${cfg.autoDeleteSeconds}s\`` : "`nunca`"} · **Fixar:** ${yesNo(cfg.pin)} · **Notificar:** ${yesNo(cfg.pingExecutor)}`,
         `**Mensagem:** ${MODE_SHORT[cfg.mode]} · cor ${cfg.color && parseColor(cfg.color) !== null ? code(cfg.color) : "`nenhuma`"} · miniatura: ${thumbLabel(cfg.thumbnail)}`,
-        `**Registrar no log de canais:** ${yesNo(cfg.sendLog)} · **Atualizar o ID nas configurações do bot:** ${yesNo(cfg.migrate)}`,
-        `**Fixar o aviso:** ${yesNo(cfg.pin)} · **Notificar quem usou:** ${yesNo(cfg.pingExecutor)}`,
-        "-# Administradores e o dono sempre podem usar (respeitando os canais protegidos).",
+        `**Log:** ${yesNo(cfg.sendLog)} · **Atualizar ID no bot:** ${yesNo(cfg.migrate)}`,
       ].join("\n")
     )
   );

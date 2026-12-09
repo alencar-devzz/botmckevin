@@ -60,7 +60,7 @@ function buildLogsPanel(guild, all, enabled = true) {
       text(
         LOG_KEYS.map((key) => {
           const cfg = all[key];
-          const where = cfg.channelId ? `<#${cfg.channelId}>` : "`Não definido`";
+          const where = cfg.channelId ? `<#${cfg.channelId}>` : "`—`";
           return `**${LOG_CATEGORIES[key].label}:** ${where} · ${stateOf(cfg)}`;
         }).join("\n")
       )

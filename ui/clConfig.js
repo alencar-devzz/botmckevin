@@ -46,18 +46,12 @@ function buildClHome(guild, cfg, tab) {
     text("**Situação atual**"),
     text(
       [
-        `**Quem pode usar:** ${ACCESS_LABEL[cfg.access]}`,
-        `**Cargos permitidos:** ${mentionRoles(cfg.roles.filter((id) => guild.roles.cache.has(id)))}`,
-        `**Cargos bloqueados:** ${mentionRoles(cfg.blockedRoles.filter((id) => guild.roles.cache.has(id)))}`,
-        `**Cargos sem espera:** ${mentionRoles(cfg.cooldownExemptRoles.filter((id) => guild.roles.cache.has(id)))}`,
-        `**Canais permitidos:** ${cfg.allowedChannels.length ? mentionChannels(cfg.allowedChannels) : "`Todos`"}`,
-        `**Canais bloqueados:** ${mentionChannels(cfg.blockedChannels)}`,
-        `**Alcance:** ${cfg.scope === "guild" ? "Todos os canais do servidor" : "Somente o canal em que foi usado"}`,
-        `**Quantidade:** ${cfg.amount ? `até \`${cfg.amount}\` mensagens` : "`todas`"} · busca nas últimas \`${cfg.scanLimit}\` de cada canal`,
-        `**Mensagens antigas (+14 dias):** ${yesNo(cfg.includeOld)} · **Manter fixadas:** ${yesNo(cfg.skipPinned)}`,
-        `**Apagar o próprio "cl":** ${yesNo(cfg.deleteTrigger)} · **Espera entre usos:** ${cfg.cooldown ? `\`${cfg.cooldown}s\`` : "`nenhuma`"}`,
-        `**Aviso no canal:** ${cfg.notice ? `Sim (some em \`${cfg.noticeSeconds}s\`)` : "Não"} · **Registrar no log de mensagens:** ${yesNo(cfg.sendLog)}`,
-        "-# Administradores e o dono sempre podem usar (respeitando os canais).",
+        `**Quem usa:** ${ACCESS_LABEL[cfg.access]} · **Alcance:** ${cfg.scope === "guild" ? "servidor todo" : "só o canal"}`,
+        `**Cargos:** ${mentionRoles(cfg.roles.filter((id) => guild.roles.cache.has(id)))} · **Bloqueados:** ${mentionRoles(cfg.blockedRoles.filter((id) => guild.roles.cache.has(id)))}`,
+        `**Sem espera:** ${mentionRoles(cfg.cooldownExemptRoles.filter((id) => guild.roles.cache.has(id)))}`,
+        `**Canais:** ${cfg.allowedChannels.length ? mentionChannels(cfg.allowedChannels) : "`Todos`"} · **Bloqueados:** ${mentionChannels(cfg.blockedChannels)}`,
+        `**Quantidade:** ${cfg.amount ? `até \`${cfg.amount}\`` : "`todas`"} (últimas \`${cfg.scanLimit}\`) · **Antigas:** ${yesNo(cfg.includeOld)} · **Fixadas:** ${yesNo(cfg.skipPinned)}`,
+        `**Apagar "cl":** ${yesNo(cfg.deleteTrigger)} · **Espera:** ${cfg.cooldown ? `\`${cfg.cooldown}s\`` : "`nenhuma`"} · **Aviso:** ${cfg.notice ? `\`${cfg.noticeSeconds}s\`` : "Não"} · **Log:** ${yesNo(cfg.sendLog)}`,
       ].join("\n")
     )
   );

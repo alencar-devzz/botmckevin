@@ -136,11 +136,8 @@ function buildAparenciaPanel({ prefix, name, statusText, avatarURL, hasAvatar, h
 
 function buildAvatarBannerPanel({ hasAvatar, hasBanner, avatarURL, bannerURL }) {
   const overview = new ContainerBuilder().addTextDisplayComponents(
-    text("**Situação atual**"),
-    text(`**Avatar:** \`${yesNo(hasAvatar)}\` · **Banner:** \`${yesNo(hasBanner)}\``),
-    text(
-      "-# Formatos aceitos: png, jpg, gif ou webp. Envie um arquivo ou o link de uma imagem. O Discord limita trocas frequentes."
-    )
+    text(`**Situação atual:** Avatar \`${yesNo(hasAvatar)}\` · Banner \`${yesNo(hasBanner)}\``),
+    text("-# png, jpg, gif ou webp (arquivo ou link). O Discord limita trocas frequentes.")
   );
 
   const avatar = new ContainerBuilder()

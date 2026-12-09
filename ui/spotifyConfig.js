@@ -64,18 +64,14 @@ function buildSpotifyHome(guild, cfg) {
     text("**Situação atual**"),
     text(
       [
-        `**Canais permitidos:** ${mentionChannels(cfg.allowedChannels.filter((id) => guild.channels.cache.has(id)))}`,
-        `**Quem pode usar:** ${ACCESS_LABEL[cfg.access]}${
+        `**Canais:** ${mentionChannels(cfg.allowedChannels.filter((id) => guild.channels.cache.has(id)))}`,
+        `**Quem usa:** ${ACCESS_LABEL[cfg.access]}${
           cfg.access === "roles" ? ` · ${mentionRoles(cfg.roles.filter((id) => guild.roles.cache.has(id)))}` : ""
         }`,
-        `**Ver a música de outra pessoa (\`@pessoa\`):** ${yesNo(cfg.allowOthers)} · **Espera por pessoa:** ${cfg.cooldown ? `\`${cfg.cooldown}s\`` : "`nenhuma`"}`,
-        `**Barra de progresso:** ${BAR_LABEL[cfg.barColor]} · **Vidro:** ${GLASS_LABEL[cfg.glass]}`,
-        `**Pílula do Spotify:** ${yesNo(cfg.showPill)} · **Faixa "Ouvindo agora":** ${yesNo(cfg.showNowPlaying)}`,
-        `**Visual personalizado:** ${visualCustomCount(cfg) ? `${visualCustomCount(cfg)} ajuste(s) em cores e formato` : "padrão"}`,
+        `**Outras pessoas:** ${yesNo(cfg.allowOthers)} · **Espera:** ${cfg.cooldown ? `\`${cfg.cooldown}s\`` : "`nenhuma`"} · **Apagar card:** ${minutes(cfg.autoDeleteMinutes)}`,
+        `**Barra:** ${BAR_LABEL[cfg.barColor]} · **Vidro:** ${GLASS_LABEL[cfg.glass]} · **Pílula:** ${yesNo(cfg.showPill)} · **Ouvindo agora:** ${yesNo(cfg.showNowPlaying)}`,
+        `**Visual:** ${visualCustomCount(cfg) ? `${visualCustomCount(cfg)} ajuste(s)` : "padrão"} · **Letra:** ${lyricsText(cfg)}`,
         `**Botões:** ${[cfg.infoLabel, cfg.refreshLabel].filter((_, i) => (i === 0 ? cfg.showInfoButton : cfg.showRefreshButton)).map((l) => inline(l, 30)).join(" ") || "`só o link`"}`,
-        `**Fonte da letra:** ${lyricsText(cfg)}`,
-        `**Apagar o card sozinho:** ${minutes(cfg.autoDeleteMinutes)} · **Mensagem de "não está ouvindo":** ${cfg.notListeningMessage ? inline(cfg.notListeningMessage, 50) : "`padrão`"}`,
-        "-# Administradores e o dono ignoram cargos, \"outras pessoas\" e espera (os canais valem para todos).",
       ].join("\n")
     )
   );

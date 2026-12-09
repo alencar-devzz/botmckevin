@@ -71,12 +71,11 @@ function buildCallHubHome(guild, cfg, prefix) {
     text("**Situação atual**"),
     text(
       [
-        "**Funciona em:** qualquer call de voz do servidor, menos as ignoradas",
-        `**Calls ignoradas:** ${ignored.length ? ignored.map((id) => `<#${id}>`).join(" ") : "`Nenhuma`"}`,
-        `**Quem pode usar:** ${cfg.allowedRoles.length ? mentionRoles(guild, cfg.allowedRoles) : "todos"} · **Bloqueados:** ${mentionRoles(guild, cfg.blockedRoles)}`,
-        `**Comando do painel fixo:** \`${prefix}painel\` · **Moderação (envia o painel fixo):** ${mentionRoles(guild, cfg.staffRoles)}`,
-        `**Automático:** painel automático ${yesNo(cfg.autoPanel)} · apagar painel ao esvaziar ${yesNo(cfg.autoPanelClean)} · restaurar call ao esvaziar ${yesNo(cfg.resetOnEmpty)}`,
-        missing.length ? `**Permissões que faltam ao bot:** ${missing.join(", ")}` : "**Permissões do bot:** tudo certo",
+        `**Ignoradas:** ${ignored.length ? ignored.map((id) => `<#${id}>`).join(" ") : "`Nenhuma`"}`,
+        `**Quem usa:** ${cfg.allowedRoles.length ? mentionRoles(guild, cfg.allowedRoles) : "todos"} · **Bloqueados:** ${mentionRoles(guild, cfg.blockedRoles)}`,
+        `**Comando:** \`${prefix}painel\` · **Moderação:** ${mentionRoles(guild, cfg.staffRoles)}`,
+        `**Automático:** painel ${yesNo(cfg.autoPanel)} · apagar ${yesNo(cfg.autoPanelClean)} · restaurar ${yesNo(cfg.resetOnEmpty)}`,
+        missing.length ? `**Faltam ao bot:** ${missing.join(", ")}` : "**Permissões do bot:** tudo certo",
       ].join("\n")
     )
   );
@@ -311,13 +310,9 @@ function buildCallHubBehavior(guild, cfg, log = {}) {
     text("**Situação atual**"),
     text(
       [
-        `**Painel automático:** ${yesNo(cfg.autoPanel)} · envia o painel no chat da call quando a primeira pessoa entra`,
-        `**Apagar o painel ao esvaziar:** ${yesNo(cfg.autoPanelClean)} · apaga o painel enviado automaticamente quando ninguém mais está na call`,
-        `**Restaurar a call ao esvaziar:** ${yesNo(cfg.resetOnEmpty)} · volta ao padrão sozinha (pública, sem limite, sem acessos) só as calls mexidas pelo painel`,
-        `**Tempo vazia antes de apagar/restaurar:** ${secs(cfg.emptyDelay, "`na hora`")}`,
-        `**Intervalo entre ações:** ${secs(cfg.cooldown, "`nenhum`")} (moderação não espera)`,
-        `**Pessoas por seleção:** \`${cfg.pickerMax}\` · **Proteger administradores:** ${yesNo(cfg.protectAdmins)}`,
-        `**Registro das ações:** ${logChannel} · é o mesmo canal de Logs e registros → Painel de calls`,
+        `**Painel automático:** ${yesNo(cfg.autoPanel)} · **Apagar ao esvaziar:** ${yesNo(cfg.autoPanelClean)} · **Restaurar ao esvaziar:** ${yesNo(cfg.resetOnEmpty)}`,
+        `**Vazia antes de apagar/restaurar:** ${secs(cfg.emptyDelay, "`na hora`")} · **Intervalo entre ações:** ${secs(cfg.cooldown, "`nenhum`")}`,
+        `**Pessoas por seleção:** \`${cfg.pickerMax}\` · **Proteger admins:** ${yesNo(cfg.protectAdmins)} · **Registro:** ${logChannel}`,
       ].join("\n")
     )
   );

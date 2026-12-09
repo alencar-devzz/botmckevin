@@ -46,27 +46,20 @@ function buildAusentesHome(guild, cfg, info, tab) {
   );
 
   const lines = [
-    `**Canal de ausentes:** ${channel ? `<#${channel.id}>` : cfg.channelId ? "`Canal apagado`" : "`Não definido`"}`,
-    `**Microfone bloqueado:** ${yesNo(cfg.blockMic)} · **Áudio bloqueado:** ${yesNo(cfg.blockAudio)}`,
-    `**Desconectar após:** ${cfg.disconnectAfter ? `\`${cfg.disconnectAfter} min\`` : "`Nunca`"}`,
-    `**Cargos isentos:** ${mentionRoles(cfg.exemptRoles.filter((id) => guild.roles.cache.has(id)))}`,
-    `**Administradores isentos:** ${yesNo(cfg.exemptAdmins)}`,
-    `**Registrar entradas:** ${yesNo(cfg.logJoin)} · **Registrar saídas:** ${yesNo(cfg.logLeave)}`,
-    `**Canal dos logs:** ${info.log.channelId ? `<#${info.log.channelId}>` : "`Não definido`"} (em Logs e registros)`,
-    `**Pessoas no canal agora:** \`${info.inside}\``,
+    `**Canal:** ${channel ? `<#${channel.id}>` : cfg.channelId ? "`Canal apagado`" : "`Não definido`"} · **Dentro agora:** \`${info.inside}\``,
+    `**Mic bloqueado:** ${yesNo(cfg.blockMic)} · **Áudio bloqueado:** ${yesNo(cfg.blockAudio)} · **Desconectar após:** ${cfg.disconnectAfter ? `\`${cfg.disconnectAfter} min\`` : "`Nunca`"}`,
+    `**Isentos:** ${mentionRoles(cfg.exemptRoles.filter((id) => guild.roles.cache.has(id)))} · **Admins:** ${yesNo(cfg.exemptAdmins)}`,
+    `**Log:** entradas ${yesNo(cfg.logJoin)} · saídas ${yesNo(cfg.logLeave)} · ${info.log.channelId ? `<#${info.log.channelId}>` : "`sem canal`"}`,
     `**Permissões do bot:** ${info.issues.length ? `faltando **${info.issues.join(", ")}**` : "`Tudo certo`"}`,
   ];
 
   const notes = [];
-  if (!cfg.channelId) notes.push("-# Escolha o canal de voz abaixo para o sistema começar a funcionar.");
-  if (cfg.channelId && !cfg.blockMic && !cfg.blockAudio) {
-    notes.push("-# Microfone e áudio estão liberados: entrar no canal não bloqueia ninguém.");
-  }
-  if (!info.log.master) notes.push("-# Os logs estão desativados no painel Logs e registros (botão geral).");
+  if (!cfg.channelId) notes.push("-# Escolha o canal de voz abaixo para começar.");
+  if (cfg.channelId && !cfg.blockMic && !cfg.blockAudio) notes.push("-# Mic e áudio liberados: ninguém é bloqueado.");
+  if (!info.log.master) notes.push("-# Logs desativados em Logs e registros.");
   else if ((cfg.logJoin || cfg.logLeave) && (!info.log.channelId || !info.log.enabled)) {
-    notes.push("-# Para receber os registros, defina e ative o canal em Logs e registros › Logs de ausentes.");
+    notes.push("-# Defina e ative o canal em Logs e registros › Logs de ausentes.");
   }
-  notes.push("-# Bots não são bloqueados. O bloqueio é do servidor: a pessoa não consegue desfazer sozinha.");
 
   header.addTextDisplayComponents(text(["**Situação atual**", ...lines, ...notes].join("\n")));
 
