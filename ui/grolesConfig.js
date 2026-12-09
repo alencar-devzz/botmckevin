@@ -12,7 +12,7 @@ const {
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
 const { textLabel, modal } = require("./modalHelpers");
-const { editorHeader, addEditorFooter, backRow, iconBtn } = require("./msgEditorKit");
+const { editorHeader, addEditorFooter, backRow, iconBtn, buildEditorOverview, overviewSelect } = require("./msgEditorKit");
 const { DEFAULT_TEXTS } = require("../utils/roleManageDefaults");
 
 // Painéis do menu: Moderação → Gerenciamento de cargos
@@ -111,7 +111,7 @@ function buildRoleManageHome(guild, cfg, prefix) {
             `-# Cor: ${cfg.color === null ? "sem cor" : `\`#${cfg.color.toString(16).padStart(6, "0")}\``} · Miniatura: ${thumbLabel(cfg.thumbnail)} · Cargos por página: ${cfg.perPage}`
           )
         )
-        .setButtonAccessory(iconBtn("rmcfg_edgo:texts", E.pencil))
+        .setButtonAccessory(iconBtn("rmcfg_edgo:home", E.pencil))
     )
     .addTextDisplayComponents(text("-# Variáveis nos textos: `{executor}` `{target}` `{role}` `{server}`"))
     .addActionRowComponents(new ActionRowBuilder().addComponents(btn("rmcfg_reset_ui", "Restaurar aparência", ButtonStyle.Danger)));
@@ -126,6 +126,7 @@ function buildRoleManageHome(guild, cfg, prefix) {
 // Partes do editor: seletor principal no topo, setas entre as partes e a prévia logo abaixo delas.
 // IDs: rmcfg_edpart (seletor) · rmcfg_edgo:<parte> (setas) · rmcfg_edprev (prévia) · rmcfg_edit:<modal>:<parte>
 const ED_PARTS = [
+  { key: "home", label: "Resumo", desc: "Situação do painel" },
   { key: "texts", label: "Textos", desc: "Título, descrições, rodapé e avisos" },
   { key: "buttons", label: "Botões", desc: "Nome de cada botão do painel" },
   { key: "look", label: "Aparência", desc: "Cor, miniatura e cargos por página" },
@@ -145,8 +146,32 @@ const shown = (cfg, key, fallback = "Sem texto") => {
 
 const hexOf = (color) => (color === null ? "sem cor" : `#${color.toString(16).padStart(6, "0").toUpperCase()}`);
 
-function buildRoleManageEditor(cfg, part = "texts") {
-  const current = ED_KEYS.includes(part) ? part : "texts";
+// Tela inicial do editor: mesmo Resumo do /mensagem (seletor, informações, áreas e prévia)
+function buildRoleManageHome(cfg) {
+  return buildEditorOverview({
+    title: "Painel de cargos",
+    intro: "Escolha uma área para editar o painel.",
+    select: overviewSelect("rmcfg_edpart", ED_PARTS, "home"),
+    infoTitle: "Painel",
+    infoLines: [
+      `**Título**  ${shown(cfg, "title")}`,
+      `**Cor**  \`${hexOf(cfg.color)}\`  ·  **Miniatura**  \`${thumbLabel(cfg.thumbnail)}\``,
+      `**Cargos por página**  \`${cfg.perPage}\``,
+      "-# Como o painel do comando de cargos aparece para quem usa.",
+    ],
+    items: [
+      { title: "Textos", sub: "título, descrições, rodapé e avisos", id: "rmcfg_edgo:texts" },
+      { title: "Botões", sub: "nome de cada botão do painel", id: "rmcfg_edgo:buttons" },
+      { title: "Aparência", sub: "cor, miniatura e cargos por página", id: "rmcfg_edgo:look" },
+    ],
+    preview: { id: "rmcfg_edprev" },
+    footer: [btn("rmcfg_home", "Voltar")],
+  });
+}
+
+function buildRoleManageEditor(cfg, part = "home") {
+  const current = ED_KEYS.includes(part) ? part : "home";
+  if (current === "home") return buildRoleManageHome(cfg);
   const at = ED_KEYS.indexOf(current);
 
   const head = editorHeader(
@@ -241,7 +266,7 @@ function buildRoleManageEditor(cfg, part = "texts") {
     left: { id: `rmcfg_edgo:${ED_KEYS[at - 1] ?? current}`, disabled: at <= 0 },
     right: { id: `rmcfg_edgo:${ED_KEYS[at + 1] ?? current}`, disabled: at >= ED_KEYS.length - 1 },
     preview: { id: "rmcfg_edprev" },
-    info: `Parte ${at + 1} de ${ED_KEYS.length}  ·  ${info}`,
+    info: `Parte ${at} de ${ED_KEYS.length - 1}  ·  ${info}`,
     title: "Prévia do painel",
     hint: "Veja o painel como ele aparece, antes de usar.",
   });

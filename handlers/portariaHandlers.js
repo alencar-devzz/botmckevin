@@ -261,7 +261,7 @@ async function handlePortariaSelect(interaction) {
 
   // Seletor de parte do editor da mensagem
   if (action === "port_edpart") {
-    if (!ALL_KINDS.includes(key) || !PART_ORDER.includes(interaction.values[0])) return;
+    if (!ALL_KINDS.includes(key) || ![...PART_ORDER, "hub"].includes(interaction.values[0])) return;
     return interaction.update({ components: await screenFor(guild, key, interaction.values[0]) });
   }
 

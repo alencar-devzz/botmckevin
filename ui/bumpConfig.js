@@ -13,7 +13,7 @@ const {
 } = require("discord.js");
 const { stateBtn } = require("./stateBtn");
 const { addBackButton } = require("./backButton");
-const { editorHeader, addEditorFooter, addFormatSelect, backRow } = require("./msgEditorKit");
+const { editorHeader, addEditorFooter, addFormatSelect, backRow, buildEditorOverview, overviewSelect } = require("./msgEditorKit");
 const { group, addSetting, addSpreadRows, stateTag, tabsGroup } = require("./quickRows");
 const { textLabel, modal } = require("./modalHelpers");
 const { formatInterval } = require("../utils/bump/render");
@@ -190,24 +190,58 @@ function buildBumpChannels(guild, cfg) {
 // Partes do editor de mensagem (mesmo padrão do /mensagem): seletor principal no topo,
 // setas entre as partes e a prévia logo abaixo delas. A parte aberta fica em memória (por servidor e tipo).
 const MSG_PARTS = [
+  { key: "home", label: "Resumo", desc: "Situação da mensagem" },
   { key: "text", label: "Texto", desc: "Conteúdo e variáveis" },
   { key: "media", label: "Mídia", desc: "Imagens e imagem de canto" },
   { key: "look", label: "Aparência", desc: "Formato, cor e horário" },
 ];
 const openParts = new Map();
 const partKey = (guildId, kind) => `${guildId}:${kind}`;
-const getBumpPart = (guildId, kind) => openParts.get(partKey(guildId, kind)) ?? "text";
+const getBumpPart = (guildId, kind) => openParts.get(partKey(guildId, kind)) ?? "home";
 function setBumpPart(guildId, kind, part) {
-  const key = MSG_PARTS.some((p) => p.key === part) ? part : "text";
+  const key = MSG_PARTS.some((p) => p.key === part) ? part : "home";
   openParts.set(partKey(guildId, kind), key);
   return key;
 }
 
-function buildBumpMessagePage(cfg, kind, part = "text") {
+// Tela inicial da mensagem: mesmo Resumo do /mensagem (seletor, informações, áreas e prévia)
+function buildBumpMessageHome(cfg, kind) {
   const msg = cfg[kind];
   const isEmbed = msg.mode === "embed";
   const isContainer = msg.mode === "container";
-  const current = MSG_PARTS.some((p) => p.key === part) ? part : "text";
+  const body = isContainer ? msg.containerText : isEmbed ? msg.embedDescription : msg.text;
+  const color = isContainer ? msg.containerColor : msg.embedColor;
+  const image = isContainer ? msg.containerImage : msg.embedImage;
+  const thumb = msg.thumbnailServer || (isContainer ? msg.containerThumbnail : msg.embedThumbnail);
+  return buildEditorOverview({
+    title: KIND_LABEL[kind],
+    intro: "Escolha uma área para editar a mensagem.",
+    select: overviewSelect(`bumpcfg_part:${kind}`, MSG_PARTS, "home"),
+    infoTitle: "Mensagem",
+    infoLines: [
+      `**Formato**  \`${MODE_LABEL[msg.mode]}\``,
+      `**Texto**  ${String(body ?? "").trim() ? `\`${String(body).trim().length} caracteres\`` : "`vazio`"}`,
+      `**Imagens**  \`${(image ? 1 : 0) + (thumb ? 1 : 0)}\`  ·  **Cor**  ${color ? `\`${color}\`` : "`nenhuma`"}`,
+      kind === "reminder"
+        ? "-# Quem bumpou por último e os cargos escolhidos são marcados numa linha acima da mensagem."
+        : '-# Se "Marcar no agradecimento" estiver ligado, quem bumpou é marcado numa linha acima da mensagem.',
+    ],
+    items: [
+      { title: "Conteúdo", sub: "texto e variáveis da mensagem", id: `bumpcfg_go:${kind}:text` },
+      { title: "Mídia", sub: "imagens e imagem de canto", id: `bumpcfg_go:${kind}:media` },
+      { title: "Aparência", sub: "formato, cor e horário", id: `bumpcfg_go:${kind}:look` },
+    ],
+    preview: { id: `bumpcfg_preview:${kind}` },
+    footer: [btn("bumpcfg_home", "Voltar")],
+  });
+}
+
+function buildBumpMessagePage(cfg, kind, part = "home") {
+  const msg = cfg[kind];
+  const isEmbed = msg.mode === "embed";
+  const isContainer = msg.mode === "container";
+  const current = MSG_PARTS.some((p) => p.key === part) ? part : "home";
+  if (current === "home") return buildBumpMessageHome(cfg, kind);
   const at = MSG_PARTS.findIndex((p) => p.key === current);
 
   const header = editorHeader(
@@ -305,7 +339,7 @@ function buildBumpMessagePage(cfg, kind, part = "text") {
     left: { id: `bumpcfg_go:${kind}:${(MSG_PARTS[at - 1] ?? MSG_PARTS[at]).key}`, disabled: at <= 0 },
     right: { id: `bumpcfg_go:${kind}:${(MSG_PARTS[at + 1] ?? MSG_PARTS[at]).key}`, disabled: at >= MSG_PARTS.length - 1 },
     preview: { id: `bumpcfg_preview:${kind}` },
-    info: `${KIND_LABEL[kind]}  ·  Parte ${at + 1} de ${MSG_PARTS.length}  ·  ${MSG_PARTS[at].label}`,
+    info: `${KIND_LABEL[kind]}  ·  Parte ${at} de ${MSG_PARTS.length - 1}  ·  ${MSG_PARTS[at].label}`,
   });
 
   return [header, body, backRow("bumpcfg_home")];

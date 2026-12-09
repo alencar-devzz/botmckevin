@@ -15,7 +15,7 @@ const { getBlock } = require("../utils/eventoMoedas/store");
 const { LAYOUTS, COLORS, colorLabel, isStored } = require("../utils/msgBuilder/store");
 const { textLength } = require("../utils/msgBuilder/render");
 const { addBackButton } = require("./backButton");
-const { editorHeader: kitHeader, addEditorFooter, addFormatSelect, backRow } = require("./msgEditorKit");
+const { editorHeader: kitHeader, addEditorFooter, addFormatSelect, backRow, buildEditorOverview, overviewSelect } = require("./msgEditorKit");
 const { group, addSetting, addSpreadRows, stateTag, tabsGroup } = require("./quickRows");
 const { formatDuration } = require("../utils/eventoMoedas/time");
 
@@ -355,38 +355,37 @@ function editorFinish(containers, target, current, back) {
   return [...containers, backRow(back)];
 }
 
+// Tela inicial do editor: mesmo Resumo do /mensagem (seletor, informações, áreas e prévia)
 function editorHome(config, target) {
   const T = D.TARGETS[target];
   const b = getBlock(config, target);
   const len = textLength(b.text);
 
-  const resumo = box().addTextDisplayComponents(
-    text(
-      [
-        "### Resumo",
-        `**Texto**  ${len ? `\`${num(len)} caracteres\`` : "`padrão`"}`,
-        `**Tipo**  \`${b.mode === "embed" ? "Embed" : "Componentes V2"}\``,
-        b.mode === "embed" ? `**Cor**  \`${colorText(T, b)}\`` : `**Formato**  \`${LAYOUTS[b.layout]?.label ?? "Caixa"}\`  ·  **Cor**  \`${colorText(T, b)}\``,
-        `**Imagem**  ${sourceTag(b.image)}  ·  **Miniatura**  ${sourceTag(b.thumb)}`,
-        b.mode === "embed" ? "" : `**Espaçamento amplo**  \`${yesNo(b.wide)}\``,
-        "",
-        `-# Variáveis: ${T.variables.map(([v]) => `\`${v}\``).join("  ")}`,
-      ]
-        .filter((line, i, all) => line !== "" || all[i - 1] !== "")
-        .join("\n")
-    )
-  );
-
-  const acoes = box();
-  addFormatSelect(acoes, {
-    customId: `em:ed:${target}:layout_home`,
-    current: formatValue(b),
-    options: FORMAT_OPTIONS,
-    hint: "Como a mensagem aparece no canal.",
+  return buildEditorOverview({
+    title: T.title,
+    intro: `-# ${T.intro}`,
+    select: overviewSelect(
+      `em:ed:${target}:part_pick`,
+      Object.entries(PARTS).map(([key, [label, desc]]) => ({ key, label, desc })),
+      "home"
+    ),
+    infoTitle: "Mensagem",
+    infoLines: [
+      `**Texto**  ${len ? `\`${num(len)} caracteres\`` : "`padrão`"}`,
+      `**Tipo**  \`${b.mode === "embed" ? "Embed" : "Componentes V2"}\``,
+      b.mode === "embed" ? `**Cor**  \`${colorText(T, b)}\`` : `**Formato**  \`${LAYOUTS[b.layout]?.label ?? "Caixa"}\`  ·  **Cor**  \`${colorText(T, b)}\``,
+      `**Imagem**  ${sourceTag(b.image)}  ·  **Miniatura**  ${sourceTag(b.thumb)}`,
+      ...(b.mode === "embed" ? [] : [`**Espaçamento amplo**  \`${yesNo(b.wide)}\``]),
+      `-# Variáveis: ${T.variables.map(([v]) => `\`${v}\``).join("  ")}`,
+    ],
+    items: [
+      { title: "Conteúdo", sub: "texto, separadores e variáveis", id: `em:ed:${target}:text` },
+      { title: "Mídia", sub: "imagem principal e miniatura", id: `em:ed:${target}:media` },
+      { title: "Aparência", sub: "formato, cor e espaçamento", id: `em:ed:${target}:look` },
+    ],
+    preview: { id: `em:ed:${target}:prev` },
+    footer: [btn("em:home", "Voltar"), btn(`em:ed:${target}:reset`, "Restaurar padrão", ButtonStyle.Danger)],
   });
-  acoes.addActionRowComponents(row(btn(`em:ed:${target}:reset`, "Restaurar padrão", ButtonStyle.Danger)));
-
-  return editorFinish([editorHeader(T, target, "home"), resumo, acoes], target, "home", "em:home");
 }
 
 function editorText(config, target) {

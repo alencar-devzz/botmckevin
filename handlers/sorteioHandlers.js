@@ -557,6 +557,7 @@ async function handleSorteioSelect(interaction) {
 
     // seletor principal do editor da mensagem: abre a parte escolhida do bloco
     case "eds": {
+      if (values[0] === "home") return show(interaction, ui.editorView(doc, blockNo));
       const open = { text: ui.conteudoView, media: ui.midiaView, look: ui.aparenciaView, btns: ui.interacoesView }[values[0]];
       if (!open) return;
       return show(interaction, open(doc, blockNo));
@@ -564,6 +565,7 @@ async function handleSorteioSelect(interaction) {
 
     // seletor principal da mensagem do ganhador
     case "wns":
+      if (values[0] === "home") return show(interaction, ui.winnerHubView(guild, doc));
       if (values[0] === "text") return show(interaction, ui.winnerTextoView(doc));
       if (values[0] === "look") return show(interaction, ui.winnerAparenciaView(doc));
       if (values[0] === "send") return show(interaction, ui.winnerEnvioView(guild, doc));

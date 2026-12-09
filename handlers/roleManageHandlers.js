@@ -303,7 +303,7 @@ async function handleRoleManageConfigSelect(interaction) {
 
   // Seletor de parte do editor da aparência do painel
   if (action === "rmcfg_edpart") {
-    const part = ED_KEYS.includes(interaction.values[0]) ? interaction.values[0] : "texts";
+    const part = ED_KEYS.includes(interaction.values[0]) ? interaction.values[0] : "home";
     return interaction.update({ components: buildRoleManageEditor(cfg, part) });
   }
 

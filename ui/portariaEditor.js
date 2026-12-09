@@ -10,7 +10,7 @@ const {
   ActionRowBuilder,
 } = require("discord.js");
 const { buildBackButton } = require("./backButton");
-const { addFormatSelect } = require("./msgEditorKit");
+const { addFormatSelect, buildEditorOverview } = require("./msgEditorKit");
 const { FIELDS, GREETING_KINDS, thumbLabel, resolveSettings } = require("../utils/portariaSettings");
 const { colorName, MAX_IMAGES } = require("../utils/ticketSettings");
 
@@ -67,22 +67,25 @@ function formatDelay(seconds) {
   return rest ? `${min}min ${rest}s` : `${min}min`;
 }
 
-// Seletor da parte da mensagem (também aparece na tela da aba, para abrir o editor)
-function partSelect(kind, current) {
-  return new ActionRowBuilder().addComponents(
-    new StringSelectMenuBuilder()
-      .setCustomId(`port_edpart:${kind}`)
-      .setPlaceholder("Escolha a parte da mensagem para editar")
-      .addOptions(
-        PART_ORDER.map((value) => ({
-          label: PARTS[value][0],
-          description: PARTS[value][1](kind),
-          value,
-          default: value === current,
-        }))
-      )
-  );
+// Seletor da parte da mensagem (também aparece na tela da aba, para abrir o editor).
+// A primeira opção é o Resumo (tela inicial do editor, valor "hub")
+function partSelectMenu(kind, current) {
+  const at = current ?? "hub";
+  return new StringSelectMenuBuilder()
+    .setCustomId(`port_edpart:${kind}`)
+    .setPlaceholder("Escolha a parte da mensagem para editar")
+    .addOptions([
+      { label: "Resumo", description: "Situação da mensagem", value: "hub", default: at === "hub" },
+      ...PART_ORDER.map((value) => ({
+        label: PARTS[value][0],
+        description: PARTS[value][1](kind),
+        value,
+        default: value === at,
+      })),
+    ]);
 }
+
+const partSelect = (kind, current) => new ActionRowBuilder().addComponents(partSelectMenu(kind, current));
 
 // Rodapé: separadores, setas lado a lado e, logo abaixo, a prévia (igual ao /mensagem)
 function addPartFooter(container, kind, part, sub) {
@@ -116,12 +119,6 @@ function buildEditorHub(guild, config, kind) {
   const isContainer = settings.style === "container";
   const layout = isContainer ? "Container" : "Texto";
 
-  const head = new ContainerBuilder().addTextDisplayComponents(
-    text(`## Mensagem · ${KIND_TITLES[kind]}`),
-    text("-# Edite o que aparece na mensagem. Nada é enviado até você usar o teste."),
-    text(`-# Layout · **${layout}** · Cor · **${colorName(settings.color)}** · Imagem · **${settings.images.length ? "sim" : "não"}**`)
-  );
-
   const customText = [f.title, f.message, f.footer].some((field) => config[field] != null);
   const textSub = customText ? "Texto configurado" : "Texto padrão";
   const mediaSub = settings.images.length
@@ -131,22 +128,26 @@ function buildEditorHub(guild, config, kind) {
     GREETING_KINDS.includes(kind) ? ` · apagar: ${formatDelay(config[f.delay])}` : ""
   }`;
 
-  const hub = new ContainerBuilder()
-    .addTextDisplayComponents(text("### Editar mensagem\n-# Escolha o que quer mudar."))
-    .addSeparatorComponents(divider())
-    .addActionRowComponents(partSelect(kind, null))
-    .addSeparatorComponents(divider())
-    .addSectionComponents(
-      section(`**Conteúdo**\n-# ${textSub}`, iconBtn(`port_edgo:${kind}:text`, E.chat)),
-      section(`**Mídia**\n-# ${mediaSub}`, iconBtn(`port_edgo:${kind}:media`, E.gallery)),
-      section(`**Aparência**\n-# ${lookSub}`, iconBtn(`port_edgo:${kind}:look`, E.brush))
-    )
-    .addSeparatorComponents(divider())
-    .addSectionComponents(
-      section("**Prévia completa**\n-# Confira a mensagem inteira antes de publicar.", iconBtn(`port_prev:${kind}`, E.search))
-    );
-
-  return [head, hub, buildBackButton(`port_edback:${kind}`)];
+  // Tela inicial: mesmo Resumo do /mensagem (seletor, informações, áreas e prévia)
+  return buildEditorOverview({
+    title: `Mensagem · ${KIND_TITLES[kind]}`,
+    intro: "-# Edite o que aparece na mensagem. Nada é enviado até você usar o teste.",
+    select: partSelectMenu(kind, "hub").setPlaceholder("Escolha o que configurar"),
+    infoTitle: "Mensagem",
+    infoLines: [
+      `**Layout**  \`${layout}\`  ·  **Cor**  \`${colorName(settings.color)}\`  ·  **Imagem**  \`${settings.images.length ? "sim" : "não"}\``,
+      `**Texto**  \`${textSub}\``,
+      `**Imagens**  \`${mediaSub}\``,
+      `**Aparência**  \`${lookSub}\``,
+    ],
+    items: [
+      { title: "Conteúdo", sub: textSub, id: `port_edgo:${kind}:text` },
+      { title: "Mídia", sub: mediaSub, id: `port_edgo:${kind}:media` },
+      { title: "Aparência", sub: lookSub, id: `port_edgo:${kind}:look` },
+    ],
+    preview: { id: `port_prev:${kind}` },
+    footer: [new ButtonBuilder().setCustomId(`port_edback:${kind}`).setLabel("Voltar").setStyle(ButtonStyle.Secondary)],
+  });
 }
 
 function buildEditorPanel(guild, config, kind, part) {

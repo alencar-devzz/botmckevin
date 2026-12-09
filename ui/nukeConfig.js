@@ -14,7 +14,7 @@ const {
 } = require("discord.js");
 const { stateBtn } = require("./stateBtn");
 const { addBackButton } = require("./backButton");
-const { editorHeader, addEditorFooter, addFormatSelect, backRow } = require("./msgEditorKit");
+const { editorHeader, addEditorFooter, addFormatSelect, backRow, buildEditorOverview, overviewSelect } = require("./msgEditorKit");
 const { group, addSetting, addSpreadRows, stateTag, tabsGroup } = require("./quickRows");
 const { textLabel, uploadLabel, modal } = require("./modalHelpers");
 const { MODE_LABEL, MODE_SHORT, VARIABLES, TOKENS, DEFAULTS } = require("../utils/nuke/defaults");
@@ -127,20 +127,48 @@ const FORMAT_OPTIONS = [
 ];
 
 const MSG_PARTS = [
+  { key: "home", label: "Resumo", desc: "Situação da mensagem" },
   { key: "text", label: "Texto", desc: "Conteúdo e variáveis" },
   { key: "media", label: "Mídia", desc: "Miniatura e imagem grande" },
   { key: "look", label: "Aparência", desc: "Formato, cor e horário" },
 ];
 const openParts = new Map();
-const getNukePart = (guildId) => openParts.get(guildId) ?? "text";
+const getNukePart = (guildId) => openParts.get(guildId) ?? "home";
 function setNukePart(guildId, part) {
-  const key = MSG_PARTS.some((p) => p.key === part) ? part : "text";
+  const key = MSG_PARTS.some((p) => p.key === part) ? part : "home";
   openParts.set(guildId, key);
   return key;
 }
 
-function buildNukeMessagePanel(guild, cfg, part = "text") {
-  const current = MSG_PARTS.some((p) => p.key === part) ? part : "text";
+// Tela inicial da mensagem: mesmo Resumo do /mensagem (seletor, informações, áreas e prévia)
+function buildNukeMessageHome(cfg) {
+  const text_ = cfg.mode === "container" ? cfg.containerText : cfg.mode === "text" ? cfg.text : cfg.embedDescription;
+  const color = cfg.mode !== "text" && cfg.color && parseColor(cfg.color) !== null ? code(cfg.color) : cfg.mode === "embed" ? "`padrão (azul)`" : "`nenhuma`";
+  const images = (isUrl(cfg.image) ? 1 : 0) + (cfg.thumbnail && cfg.thumbnail !== "none" ? 1 : 0);
+  return buildEditorOverview({
+    title: "Mensagem do nnuke",
+    intro: "Escolha uma área para editar a mensagem.",
+    select: overviewSelect("nukecfg_part", MSG_PARTS, "home"),
+    infoTitle: "Mensagem",
+    infoLines: [
+      `**Formato**  ${code(MODE_LABEL[cfg.mode])}`,
+      `**Texto**  ${String(text_ ?? "").trim() ? `\`${String(text_).trim().length} caracteres\`` : "`padrão`"}`,
+      `**Imagens**  \`${images}\`  ·  **Cor**  ${color}`,
+      "-# Enviada no canal novo, logo depois de recriar. Use as variáveis.",
+    ],
+    items: [
+      { title: "Conteúdo", sub: "texto e variáveis da mensagem", id: "nukecfg_go:text" },
+      { title: "Mídia", sub: "miniatura e imagem grande", id: "nukecfg_go:media" },
+      { title: "Aparência", sub: "formato, cor e horário", id: "nukecfg_go:look" },
+    ],
+    preview: { id: "nukecfg_preview" },
+    footer: [btn("nukecfg_home", "Voltar")],
+  });
+}
+
+function buildNukeMessagePanel(guild, cfg, part = "home") {
+  const current = MSG_PARTS.some((p) => p.key === part) ? part : "home";
+  if (current === "home") return buildNukeMessageHome(cfg);
   const at = MSG_PARTS.findIndex((p) => p.key === current);
 
   const header = editorHeader(
@@ -219,7 +247,7 @@ function buildNukeMessagePanel(guild, cfg, part = "text") {
     left: { id: `nukecfg_go:${(MSG_PARTS[at - 1] ?? MSG_PARTS[at]).key}`, disabled: at <= 0 },
     right: { id: `nukecfg_go:${(MSG_PARTS[at + 1] ?? MSG_PARTS[at]).key}`, disabled: at >= MSG_PARTS.length - 1 },
     preview: { id: "nukecfg_preview" },
-    info: `Parte ${at + 1} de ${MSG_PARTS.length}  ·  ${MSG_PARTS[at].label}`,
+    info: `Parte ${at} de ${MSG_PARTS.length - 1}  ·  ${MSG_PARTS[at].label}`,
   });
 
   return [header, body, backRow("nukecfg_home")];

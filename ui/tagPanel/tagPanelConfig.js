@@ -12,7 +12,7 @@ const {
   ActionRowBuilder,
 } = require("discord.js");
 const { ui } = require("../antiraid");
-const { addEditorFooter, backRow } = require("../msgEditorKit");
+const { addEditorFooter, backRow, buildEditorOverview } = require("../msgEditorKit");
 const { LAYOUTS, COLORS, BUTTON_STYLES, PLACES, colorLabel, parseHex, isStored } = require("../../utils/msgBuilder/store");
 const { textLength } = require("../../utils/msgBuilder/render");
 const { textLabel, selectLabel, uploadLabel, modal } = require("../modalHelpers");
@@ -158,7 +158,7 @@ function buildTagPanelEdit(rawPanel, { report = null, note = null } = {}) {
   // ----- cabeçalho: nome, situação e seletor de etapas -----
   const nav = new StringSelectMenuBuilder()
     .setCustomId(id("nav"))
-    .setPlaceholder("Escolha a etapa do editor")
+    .setPlaceholder("Escolha o que configurar")
     .addOptions(SECTIONS.map((s) => ({ label: s.label, description: s.desc, value: s.key, default: s.key === view })));
 
   const head = box()
@@ -178,37 +178,48 @@ function buildTagPanelEdit(rawPanel, { report = null, note = null } = {}) {
   const cards = [head];
   if (note) cards.push(box().addTextDisplayComponents(text(note)));
 
-  // ── Resumo ──
+  // Tela inicial: mesmo Resumo do /mensagem (seletor, informações, áreas e prévia)
   if (view === "home") {
     const problems = report?.problems ?? [];
     const warnings = report?.warnings ?? [];
     const images = (panel.image ? 1 : 0) + (panel.thumb ? 1 : 0);
     const links = panel.extraButtons.filter((b) => b.url).length;
-    cards.push(
-      box()
-        .addTextDisplayComponents(
-          text(
-            [
-              title(),
-              `**Texto**  \`${num(textLength(panel.message))} de ${num(LIMITS.text)}\` caracteres  ·  **Imagens**  \`${images}\`  ·  **Links extras**  \`${links}\``,
-              `**Regra**  quem usa a tag deste servidor no perfil recebe o cargo`,
-              `**Cargos**  dar \`${panel.giveRoles.length}\`  ·  remover \`${panel.removeRoles.length}\``,
-              `**Respostas**  \`${Object.keys(KINDS).filter((k) => isCustom(panel, k)).length} de ${Object.keys(KINDS).length}\` personalizadas`,
-              `**Canal**  ${channel}`,
-              `**Situação**  ${report ? (report.ready ? "`Pronto para publicar`" : "`Incompleto`") : "`Sem checagem`"}`,
-              ...problems.map((p) => `-# ${p}`),
-              ...warnings.map((w) => `-# ${w}`),
-            ].join("\n")
-          )
-        )
-        .addActionRowComponents(
-          row(btn(id("go:text"), "Editar texto", ButtonStyle.Primary), btn(id("go:roles"), "Cargos"), btn(id("go:send"), "Publicar", ButtonStyle.Success))
-        )
-    );
+    const overview = buildEditorOverview({
+      title: "Editor do painel",
+      intro: [
+        `**Painel**  ${clip(panelName(rawPanel), 60)}`,
+        `**Estado**  ${published ? "`Publicado`" : "`Não publicado`"}  ·  **Formato**  \`${layoutName}\`  ·  **Cor**  \`${colorLabel(panel.color)}\`  ·  **Imagem**  \`${yes(panel.image)}\``,
+      ].join("\n"),
+      select: nav,
+      infoTitle: "Painel",
+      infoLines: [
+        `**Texto**  \`${num(textLength(panel.message))} de ${num(LIMITS.text)}\` caracteres  ·  **Imagens**  \`${images}\`  ·  **Links extras**  \`${links}\``,
+        "**Regra**  quem usa a tag deste servidor no perfil recebe o cargo",
+        `**Cargos**  dar \`${panel.giveRoles.length}\`  ·  remover \`${panel.removeRoles.length}\``,
+        `**Respostas**  \`${Object.keys(KINDS).filter((k) => isCustom(panel, k)).length} de ${Object.keys(KINDS).length}\` personalizadas`,
+        `**Canal**  ${channel}`,
+        `**Situação**  ${report ? (report.ready ? "`Pronto para publicar`" : "`Incompleto`") : "`Sem checagem`"}`,
+        ...problems.map((p) => `-# ${p}`),
+        ...warnings.map((w) => `-# ${w}`),
+      ],
+      items: [
+        { title: "Conteúdo", sub: "texto e markdown da mensagem", id: id("go:text") },
+        { title: "Mídia", sub: "imagem e miniatura", id: id("go:media") },
+        { title: "Aparência", sub: "formato, cor e espaçamento", id: id("go:look") },
+        { title: "Botões", sub: "botão do painel e links extras", id: id("go:btns") },
+        { title: "Cargos", sub: "entrega e remoção", id: id("go:roles") },
+        { title: "Respostas", sub: "mensagens do botão do painel", id: id("go:resp") },
+        { title: "Publicar", sub: "canal e publicação", id: id("go:send") },
+      ],
+      preview: { id: id("preview") },
+      footer: [btn("tp_home", "Voltar")],
+    });
+    if (note) overview.splice(1, 0, box().addTextDisplayComponents(text(note)));
+    return overview;
   }
 
   // ── Texto ──
-  else if (view === "text") {
+  if (view === "text") {
     cards.push(
       box()
         .addTextDisplayComponents(
