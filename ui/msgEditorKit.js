@@ -183,6 +183,7 @@ const PART_META = {
   media: { hub: "Mídia", label: "Mídia", desc: "Imagem principal e miniatura", emoji: "gallery" },
   look: { hub: "Aparência", label: "Aparência", desc: "Formato, cor e espaçamento", emoji: "brush" },
   btns: { hub: "Interações", label: "Botões", desc: "Botões e respostas", emoji: "touch" },
+  msgs: { hub: "Respostas", label: "Respostas", desc: "Mensagens que o painel envia", emoji: "pencil" },
 };
 
 const quote = (value, max = 600) =>
@@ -302,7 +303,8 @@ function thumbBox({ source, tagText, notes = [], setId, delId, disabled = false 
 }
 
 // Cor da barra (select) + Cor sob medida (hexadecimal) + Espaçamento amplo: o trio da Aparência do /mensagem
-function addColorPick(container, { selectId, options, label, hint, hexId, hex }) {
+function addColorPick(container, { selectId, options, label, hint, hexId, hex, divide = false }) {
+  if (divide) container.addSeparatorComponents(divider()); // linha entre o Formato e a Cor da barra, igual ao /mensagem
   container.addTextDisplayComponents(text(`**Cor da barra**  ·  \`${label}\`\n-# ${hint}`));
   container.addActionRowComponents(row(new StringSelectMenuBuilder().setCustomId(selectId).setPlaceholder("Escolha uma cor pronta").addOptions(options)));
   if (hexId) {

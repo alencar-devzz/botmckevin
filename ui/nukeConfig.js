@@ -236,6 +236,20 @@ function buildNukeMessagePanel(guild, cfg, part = "home") {
   if (current === "look") {
     const look = new ContainerBuilder();
     addFormatSelect(look, { customId: "nukecfg_format", current: cfg.mode, options: FORMAT_OPTIONS, hint: "O Embed não pode ser misturado com Container ou Apenas imagem na mesma mensagem." });
+    if (cfg.mode !== "text") {
+      addColorPick(look, {
+        divide: true,
+        selectId: "nukecfg_colorpick",
+        options: [
+          { label: "Sem cor", value: "none", default: !m.color },
+          ...Object.entries(COLORS).map(([value, c]) => ({ label: c.label, value, default: presetKeyOf(m.color) === value })),
+        ],
+        label: m.colorName,
+        hint: "Aparece na lateral da mensagem.",
+        hexId: "nukecfg_color",
+        hex: m.color || null,
+      });
+    }
     if (cfg.mode === "embed") {
       look.addSectionComponents(
         new SectionBuilder()

@@ -330,6 +330,20 @@ function buildBumpMessagePage(cfg, kind, part = "home") {
   if (current === "look") {
     const look = new ContainerBuilder();
     addFormatSelect(look, { customId: `bumpcfg_format:${kind}`, current: msg.mode, options: FORMAT_OPTIONS, hint: "O Embed não pode ser misturado com Container ou Apenas imagem na mesma mensagem." });
+    if (msg.mode !== "text") {
+      addColorPick(look, {
+        divide: true,
+        selectId: `bumpcfg_color:${kind}`,
+        options: [
+          { label: "Sem cor", value: "none", default: !m.color },
+          ...Object.entries(COLORS).map(([value, c]) => ({ label: c.label, value, default: PRESET_HEX[value] === String(m.color ?? "").toUpperCase() })),
+        ],
+        label: m.colorName,
+        hint: "Aparece na lateral da mensagem.",
+        hexId: `bumpcfg_hex:${kind}`,
+        hex: m.color ? String(m.color).toUpperCase() : null,
+      });
+    }
     if (m.isEmbed) {
       look.addSectionComponents(
         new SectionBuilder()

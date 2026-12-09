@@ -412,6 +412,19 @@ function editorLook(config, target) {
     options: FORMAT_OPTIONS,
     hint: "O Embed não pode ser misturado com Container ou Apenas imagem na mesma mensagem.",
   });
+  addColorPick(look, {
+    divide: true,
+    selectId: `em:ed:${target}:color_pick`,
+    options: [
+      ...(T.defaultColor ? [{ label: "Padrão", value: "default", default: !b.color }] : []),
+      { label: "Sem cor", value: "none", default: T.defaultColor ? b.color === "none" : !b.color },
+      ...Object.entries(COLORS).map(([value, c]) => ({ label: c.label, value, default: b.color === value })),
+    ],
+    label: colorText(T, b),
+    hint: "Aparece na lateral da mensagem.",
+    hexId: `em:ed:${target}:hex`,
+    hex: hexOf(b.color),
+  });
   if (!isEmbed) addWideToggle(look, { id: `em:ed:${target}:wide`, on: Boolean(b.wide) });
 
   return editorFinish([partHead("look", T.title, partPick(target, "look")), look], target, "look", formatLabel(b));
