@@ -238,27 +238,6 @@ function addPartFooter(container, draft, current) {
   return container;
 }
 
-// Tela de Blocos: o seletor continua no topo e as mesmas opções aparecem embaixo, uma por linha
-function buildPartsHub(draft) {
-  const hub = box()
-    .addTextDisplayComponents(text(`### Editar o bloco ${draft.cursor + 1}\n-# Escolha pelo seletor ou toque no ícone da linha que quer abrir.`))
-    .addActionRowComponents(partSelect(null));
-  for (const part of blockParts(currentBlock(draft))) {
-    hub.addSectionComponents(
-      new SectionBuilder()
-        .addTextDisplayComponents(text(`**${part.title}**\n-# ${part.sub}`))
-        .setButtonAccessory(iconBtn(`msg:go:${part.view}`, part.emoji))
-    );
-  }
-  hub.addSeparatorComponents(divider());
-  hub.addSectionComponents(
-    new SectionBuilder()
-      .addTextDisplayComponents(text("**Revisar a mensagem**\n-# Veja como todos os blocos, imagens e botões vão ficar."))
-      .setButtonAccessory(iconBtn("msg:prev", E.search))
-  );
-  return hub;
-}
-
 // Linha de navegação dos painéis de cada parte do bloco
 function partNav(draft, view) {
   return row(
@@ -270,20 +249,29 @@ function partNav(draft, view) {
 
 const partTitle = (draft, name) => header(`${name} do bloco ${draft.cursor + 1}`, { rows: [partSelect(null)] });
 
+// Tela inicial do editor, igual ao /mensagem de referência: um container só com o botão +, o seletor dos
+// blocos, a lixeira do bloco escolhido (quando há mais de um), as partes com ícone e a prévia completa.
+const PART_LABELS = { text: "Conteúdo", media: "Mídia", look: "Aparência", btns: "Interações" };
+
 function buildBlocks({ draft }) {
   const b = currentBlock(draft);
+  const total = draft.blocks.length;
+  const layoutName = (blk) => MSG_LAYOUTS[blk.layout]?.label ?? "Container";
+  const blockName = (blk, i) => `${layoutName(blk)} ${i + 1}`;
 
-  const lista = box()
-    .addTextDisplayComponents(
-      text(
-        [
-          `### Blocos da mensagem  (${draft.blocks.length} de ${LIMITS.blocks})`,
-          "-# Cada bloco vira uma caixa. A ordem aqui é a ordem no canal.",
-          ...draft.blocks.map(
-            (blk, i) => `**${i + 1}**  \`${MSG_LAYOUTS[blk.layout]?.label ?? "Container"}\`  ${blockSummary(blk)}${i === draft.cursor ? "  \`em edição\`" : ""}`
-          ),
-        ].join("\n")
-      )
+  const head = box().addTextDisplayComponents(
+    text("## Mensagem · Editor"),
+    text("-# Mensagem › **Editor**"),
+    text(`-# ${layoutName(b)} · **${draft.cursor + 1}/${total}** · Layout · **${layoutName(b)}** · Cor · **${colorLabel(b.color)}** · Imagem · **${b.image || b.thumb ? "sim" : "não"}**`)
+  );
+
+  const hub = box()
+    .addTextDisplayComponents(text("### Editar mensagem\n-# Escolha o que quer mudar."))
+    .addSeparatorComponents(divider())
+    .addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(text(`**Blocos da mensagem** · ${total}/${LIMITS.blocks}\n-# Selecione o bloco que quer editar.`))
+        .setButtonAccessory(iconBtn("msg:blk:add", E.more, ButtonStyle.Primary).setDisabled(total >= LIMITS.blocks))
     )
     .addActionRowComponents(
       row(
@@ -292,22 +280,46 @@ function buildBlocks({ draft }) {
           .setPlaceholder("Escolha o bloco para editar")
           .addOptions(
             draft.blocks.map((blk, i) => ({
-              label: `Bloco ${i + 1}`,
+              label: blockName(blk, i),
               description: clip(blockSummary(blk), 100),
               value: String(i),
               default: i === draft.cursor,
             }))
           )
-      ),
-      row(
-        btn("msg:blk:add", "Novo bloco", ButtonStyle.Primary).setEmoji(E.more).setDisabled(draft.blocks.length >= LIMITS.blocks),
-        btn("msg:blk:up", "Mover acima").setDisabled(draft.cursor === 0),
-        btn("msg:blk:down", "Mover abaixo").setDisabled(draft.cursor >= draft.blocks.length - 1),
-        btn("msg:blk:del", draft.blocks.length > 1 ? "Remover bloco" : "Limpar bloco", ButtonStyle.Danger)
       )
     );
 
-  return [header("Blocos"), lista, buildPartsHub(draft), row(btn("msg:go:content", "Voltar"))];
+  // Com mais de um bloco aparece a lixeira do bloco escolhido (e a ordem, em ícones pequenos)
+  if (total > 1) {
+    hub.addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(text(`**${blockName(b, draft.cursor)} selecionado**\n-# As opções abaixo editam este bloco.`))
+        .setButtonAccessory(iconBtn("msg:blk:del", E.trash, ButtonStyle.Danger))
+    );
+    hub.addActionRowComponents(
+      row(
+        iconBtn("msg:blk:up", E.up).setDisabled(draft.cursor === 0),
+        iconBtn("msg:blk:down", E.down).setDisabled(draft.cursor >= total - 1)
+      )
+    );
+  }
+
+  hub.addSeparatorComponents(divider());
+  for (const part of blockParts(b)) {
+    hub.addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(text(`**${PART_LABELS[part.view]}**\n-# ${part.sub}`))
+        .setButtonAccessory(iconBtn(`msg:go:${part.view}`, part.emoji))
+    );
+  }
+  hub.addSeparatorComponents(divider());
+  hub.addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(text("**Prévia completa**\n-# Confira todos os blocos, imagens e botões antes de publicar."))
+      .setButtonAccessory(iconBtn("msg:prev", E.search))
+  );
+
+  return [head, hub, row(btn("msg:go:content", "Voltar"))];
 }
 
 // ---------- texto ----------
