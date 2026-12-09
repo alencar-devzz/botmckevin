@@ -52,8 +52,8 @@ const labelButton = (customId, label, { style = ButtonStyle.Secondary, disabled 
 const row = (lines, accessory) =>
   new SectionBuilder().addTextDisplayComponents(text(lines.join("\n"))).setButtonAccessory(accessory);
 
-// Ícone de estado: ⛔ desligado · ⚠️ ligado mas faltando algo · ✅ funcionando
-const dot = (on, ready = true) => (!on ? "⛔" : ready ? "✅" : "⚠️");
+// Ícone de estado (emojis do próprio bot): ligado e funcionando = on4 · desligado ou sem canal = off4
+const dot = (on, ready = true) => (on && ready ? `<:${EMOJI.on.name}:${EMOJI.on.id}>` : `<:${EMOJI.off.name}:${EMOJI.off.id}>`);
 
 const where = (ids) => (ids.length ? ids.map((id) => `<#${id}>`).join(" ") : "*não definidos*");
 const whereOne = (id) => (id ? `<#${id}>` : "*não definido*");
@@ -125,10 +125,6 @@ const delaySection = (kind, seconds) =>
 const testSection = (kind, text_, disabled) =>
   row(["**Prévia no canal**", `-# ${text_}`], labelButton(`port_test:${kind}`, "Testar", { disabled }));
 
-// Linha que abre a tela de variáveis (botão só com o ícone, do lado direito)
-const variablesSection = (kind) =>
-  row(["**Variáveis**", "-# Veja o que pode usar no título, na mensagem e no rodapé."], iconButton(`port_vars:${kind}`, EMOJI.more));
-
 const KIND_TITLES = { welcome: "Boas-vindas", leave: "Saídas", dm: "DM de boas-vindas" };
 
 // Tela das variáveis (a embed é atualizada ao clicar no botão; "Voltar" volta para a aba)
@@ -159,7 +155,7 @@ function buildPortariaPanel(guild, config) {
   const leaveOn = Boolean(config.leaveEnabled) && leaveIds.length > 0;
   const active = Number(welcomeOn) + Number(leaveOn);
 
-  // Linha de cada mensagem: ⛔ desativada · ⚠️ ativada sem canal · ✅ funcionando
+  // Linha de cada mensagem: ícone ligado só quando está ativada e com canal
   const messageRow = (name, noun, enabledFlag, ids, ready) =>
     row(
       [
@@ -175,7 +171,8 @@ function buildPortariaPanel(guild, config) {
       iconButton(`port_open:${name === "Saída" ? "leave" : "welcome"}`, EMOJI.gear)
     );
 
-  const head = header("Portaria", "main", { id: "port_toggle:all", on: enabled });
+  // Como nas imagens, sem toggle no topo; ele só aparece se a portaria inteira estiver desligada (para religar)
+  const head = header("Portaria", "main", enabled ? undefined : { id: "port_toggle:all", on: false });
 
   const modules = box().addTextDisplayComponents(
     text(
@@ -194,36 +191,11 @@ function buildPortariaPanel(guild, config) {
       messageRow("Saída", "saída", Boolean(config.leaveEnabled), leaveIds, leaveOn)
     );
 
-  const members = box()
-    .addTextDisplayComponents(text("### Entrada de membros\n-# Extras da portaria, cada um na sua aba."))
-    .addSeparatorComponents(sep())
-    .addSectionComponents(
-      row(
-        [`${dot(config.dmEnabled)} **DM de boas-vindas**`, `-# ${config.dmEnabled ? "Mensagem privada ativa." : "Mensagem privada desativada."}`],
-        iconButton("port_open:dm", EMOJI.gear)
-      ),
-      row(
-        [
-          `${dot(config.accountFilterEnabled)} **Filtro de membros**`,
-          `-# ${
-            config.accountFilterEnabled
-              ? `Contas com menos de ${config.accountMinAgeDays} dia(s) recebem: ${config.accountFilterAction === "ban30" ? "banimento de 30 minutos" : "expulsão"}.`
-              : "Filtro de contas novas desligado."
-          }`,
-        ],
-        iconButton("port_open:filter", EMOJI.gear)
-      ),
-      row(
-        [`${dot(config.botGuardEnabled)} **Proteção contra bots**`, `-# ${config.botGuardEnabled ? "Aplicações adicionadas são expulsas." : "Bloqueio de aplicações desligado."}`],
-        iconButton("port_open:bots", EMOJI.gear)
-      )
-    );
-
   const how = box().addTextDisplayComponents(
     text("### Como funciona\n-# Boas-vindas pode enviar a mesma mensagem em até dois canais.")
   );
 
-  return [head, modules, messages, members, how, navRow("main")];
+  return [head, modules, messages, how, navRow("main")];
 }
 
 // ---------- Boas-vindas / Saída ----------
@@ -273,7 +245,7 @@ function buildGreetingPanel(guild, config, kind) {
     .addActionRowComponents(channelSelect(`port_channel:${kind}`, info.placeholder, guild, ids, info.max));
 
   const content = box()
-    .addSectionComponents(editSection(kind), delaySection(kind, delay), testSection(kind, info.test, ids.length === 0), variablesSection(kind));
+    .addSectionComponents(editSection(kind), delaySection(kind, delay), testSection(kind, info.test, ids.length === 0));
 
   return [head, channels, content, navRow(kind)];
 }
@@ -295,8 +267,7 @@ function buildDmPanel(guild, config) {
 
   const content = box().addSectionComponents(
     editSection("dm"),
-    testSection("dm", "Envia a DM de teste para você, sem alterar a configuração.", false),
-    variablesSection("dm")
+    testSection("dm", "Envia a DM de teste para você, sem alterar a configuração.", false)
   );
 
   const notes = box().addTextDisplayComponents(
@@ -406,17 +377,7 @@ function buildFilterPanel(guild, config) {
       channelSelect("port_alertch:filter", "Alertas anti-fake (limpe para remover)...", guild, config.accountAlertChannel ? [config.accountAlertChannel] : [])
     );
 
-  const notes = box().addTextDisplayComponents(
-    text(
-      [
-        "### Como funciona",
-        "-# O membro recebe uma DM e é barrado; pode voltar quando a conta atingir a idade mínima.",
-        "-# O bot precisa de Expulsar Membros (ou Banir Membros) e de um cargo acima dos membros.",
-      ].join("\n")
-    )
-  );
-
-  return [head, filter, notes, navRow("filter")];
+  return [head, filter, navRow("filter")];
 }
 
 module.exports = {

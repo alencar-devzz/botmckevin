@@ -1,5 +1,5 @@
 const { ContainerBuilder, ActionRowBuilder, SectionBuilder, SeparatorBuilder, SeparatorSpacingSize, TextDisplayBuilder } = require("discord.js");
-const { partSelectMenu, partHead, buildEditorHub: buildEditorHubKit, textBox, imageBox, thumbBox, addColorPick, addPartNav, addFormatSelect, iconBtn, backRow, EMOJI } = require("./msgEditorKit");
+const { partSelectMenu, partHead, addAction, buildEditorHub: buildEditorHubKit, textBox, imageBox, thumbBox, addColorPick, addPartNav, addFormatSelect, iconBtn, backRow, EMOJI } = require("./msgEditorKit");
 const { FIELDS, GREETING_KINDS, thumbLabel, resolveSettings } = require("../utils/portariaSettings");
 const { colorName, colorToHex, COLOR_PRESETS, MAX_IMAGES } = require("../utils/ticketSettings");
 
@@ -89,6 +89,13 @@ function buildEditorPanel(guild, config, kind, part) {
         editId: `port_msg:${kind}:text`,
       })
     );
+    // Variáveis: o botão + abre a lista e o Voltar dela retorna para esta parte
+    addAction(body[body.length - 1], {
+      title: "Variáveis",
+      desc: "Veja o que pode usar no título, na mensagem e no rodapé.",
+      id: `port_vars:${kind}:text`,
+      emoji: "more",
+    });
     sub = `${(settings.message ?? "").length} caracteres na mensagem`;
   }
 
