@@ -48,31 +48,175 @@ function tabHeader(title, tabName) {
   );
 }
 
-function channelSelect(customId, cfg, guild, placeholder) {
+const SELECT_TYPES = [ChannelType.GuildText, ChannelType.GuildAnnouncement, ChannelType.PublicThread];
+
+function channelSelect(customId, cfg, guild, placeholder, { optional = false } = {}) {
   const select = new ChannelSelectMenuBuilder()
     .setCustomId(customId)
     .setPlaceholder(placeholder)
-    .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
-    .setMinValues(1)
+    .setChannelTypes(...SELECT_TYPES)
+    .setMinValues(optional ? 0 : 1)
     .setMaxValues(1);
-  if (cfg?.channelId && guild.channels.cache.has(cfg.channelId)) {
-    select.setDefaultChannels(cfg.channelId);
-  }
+  const current = cfg?.channelId ? guild.channels.cache.get(cfg.channelId) : null;
+  if (current && SELECT_TYPES.includes(current.type)) select.setDefaultChannels(current.id);
   return new ActionRowBuilder().addComponents(select);
 }
 
 // ---------- Painel principal de logs ----------
 
+const ICON = {
+  auto: { name: "reload2", id: "1576686116386381984" },
+  manual: { name: "settings2", id: "1579714999436185761" },
+  advanced: { name: "pencil4", id: "1579704719960580226" },
+  channels: { name: "hashtag", id: "1576686055740932290" },
+  forum: { name: "note", id: "1576685963382489248" },
+};
+
+// Tela inicial: título, texto e o select com as formas de configurar
 function buildLogsPanel(guild, all, enabled = true) {
-  // Título, subtítulo e um texto curto (o caminho "Painel › Moderação › Logs" entra pelo ui/breadcrumb.js)
   const header = new ContainerBuilder().addTextDisplayComponents(
     text("## Logs e registros"),
     text("-# Defina para onde vão os registros de mensagens, moderação, calls, canais e mais."),
     text(
-      `Neste sistema você escolhe os canais onde o bot registra os eventos que acontecem no servidor (banimentos, cargos, canais, mensagens editadas e apagadas, calls e mais). Use o menu abaixo para configurar cada tipo de log.${
+      `Neste sistema você pode configurar manualmente os canais onde o bot irá registrar os eventos que acontecem no servidor (banimentos, manipulação de cargos e canais, mensagens editadas e apagadas, etc.) ou, se preferir, selecionar a opção de criar e definir esses canais **automaticamente (recomendado)**. Utilize o menu abaixo para configurar.${
         enabled ? "" : "\n-# O sistema está **desativado**: nenhum log está sendo enviado."
       }`
     )
+  );
+
+  const select = new StringSelectMenuBuilder()
+    .setCustomId("logs_home")
+    .setPlaceholder("Selecione uma opção.")
+    .addOptions(
+      {
+        label: "Criar canais e definir automaticamente. (Recomendado)",
+        description: "O bot irá configurar tudo automaticamente.",
+        value: "auto",
+        emoji: { ...ICON.auto },
+      },
+      {
+        label: "Configurar manualmente.",
+        description: "Configure você mesmo os canais desejados.",
+        value: "manual",
+        emoji: { ...ICON.manual },
+      },
+      {
+        label: "Ajustes por tipo de log.",
+        description: "Ativar, ignorar bots, testar e canal único.",
+        value: "advanced",
+        emoji: { ...ICON.advanced },
+      }
+    );
+
+  // Container só com o select. O botão Ativar/Desativar sobe para o canto do título (ui/breadcrumb.js)
+  const selectContainer = new ContainerBuilder()
+    .addActionRowComponents(new ActionRowBuilder().addComponents(select))
+    .addActionRowComponents(
+      new ActionRowBuilder().addComponents(
+        button("logs_master", enabled ? "Desativar" : "Ativar", {
+          style: enabled ? ButtonStyle.Danger : ButtonStyle.Success,
+        })
+      )
+    );
+  addBackButton(selectContainer, "back_moderacao");
+
+  return [header, selectContainer];
+}
+
+// Escolha da estrutura (criação automática)
+function buildLogsStructurePanel() {
+  const header = new ContainerBuilder().addTextDisplayComponents(
+    text("## Escolha a estrutura"),
+    text("-# Como você quer organizar os registros?")
+  );
+
+  const info = new ContainerBuilder().addTextDisplayComponents(
+    text(
+      "**Categoria com canais**\nCada tipo de log tem seu próprio canal de texto dentro de uma categoria. Ex: `#mensagens`, `#cargos`, `#banimentos`.\n-# Mais simples, cada log separado."
+    ),
+    text(
+      "**Categoria com fórum (tópico)**\nUm canal de fórum dentro da categoria, e cada tipo de log vira um post/thread dentro dele.\n-# Mais organizado, tudo centralizado num fórum."
+    )
+  );
+
+  const select = new StringSelectMenuBuilder()
+    .setCustomId("logs_structure")
+    .setPlaceholder("Escolha a estrutura...")
+    .addOptions(
+      {
+        label: "Categoria com canais",
+        description: "Canais de texto separados",
+        value: "channels",
+        emoji: { ...ICON.channels },
+      },
+      {
+        label: "Categoria com fórum (tópico)",
+        description: "Fórum com threads de logs",
+        value: "forum",
+        emoji: { ...ICON.forum },
+      }
+    );
+
+  const selectContainer = new ContainerBuilder().addActionRowComponents(
+    new ActionRowBuilder().addComponents(select)
+  );
+  addBackButton(selectContainer, "logs_back");
+
+  return [header, info, selectContainer];
+}
+
+// Configuração manual: um select de canal para cada tipo de log (salva ao escolher)
+function buildLogsManualPanel(guild, all, structure = "channels") {
+  const header = new ContainerBuilder().addTextDisplayComponents(
+    text("## Configuração manual"),
+    text("-# Selecione os canais para cada tipo de log. Deixe em branco para desativar aquele tipo.")
+  );
+
+  const selects = new ContainerBuilder();
+  for (const key of LOG_KEYS) {
+    selects.addActionRowComponents(
+      channelSelect(`logs_manual:${key}`, all[key], guild, `${LOG_CATEGORIES[key].label} — escolha um canal`, {
+        optional: true,
+      })
+    );
+  }
+
+  const structureSelect = new StringSelectMenuBuilder()
+    .setCustomId("logs_pref")
+    .setPlaceholder("Estrutura para auto...")
+    .addOptions(
+      {
+        label: "Categoria com canais",
+        description: "Canais de texto separados",
+        value: "channels",
+        emoji: { ...ICON.channels },
+        default: structure !== "forum",
+      },
+      {
+        label: "Categoria com fórum (tópico)",
+        description: "Fórum com threads de logs",
+        value: "forum",
+        emoji: { ...ICON.forum },
+        default: structure === "forum",
+      }
+    );
+
+  const pref = new ContainerBuilder()
+    .addTextDisplayComponents(
+      text("### Estrutura (opcional para auto)"),
+      text("-# Se criar automaticamente depois, qual estrutura usar?")
+    )
+    .addActionRowComponents(new ActionRowBuilder().addComponents(structureSelect));
+  addBackButton(pref, "logs_back");
+
+  return [header, selects, pref];
+}
+
+// Ajustes por tipo de log (ativar, ignorar bots, testar) e canal único
+function buildLogsAdvancedPanel(guild, all) {
+  const header = new ContainerBuilder().addTextDisplayComponents(
+    text("## Ajustes por tipo de log"),
+    text("-# Escolha um tipo de log para ativar, ignorar bots, testar ou criar o canal.")
   );
 
   const select = new StringSelectMenuBuilder()
@@ -92,29 +236,19 @@ function buildLogsPanel(guild, all, enabled = true) {
       })
     );
 
-  // Container só com o select, igual às imagens de referência
   const selectContainer = new ContainerBuilder().addActionRowComponents(
     new ActionRowBuilder().addComponents(select)
   );
 
-  const extras = new ContainerBuilder()
-    .addSectionComponents(
-      new SectionBuilder()
-        .addTextDisplayComponents(
-          text("**Canal único**"),
-          text("-# Envie todos os logs para o mesmo canal.")
-        )
-        .setButtonAccessory(button("logs_all", "Definir"))
-    )
-    // O botão "Ativar"/"Desativar" vira o toggle do canto do título (ícones on4/off4) pelo ui/breadcrumb.js
-    .addActionRowComponents(
-      new ActionRowBuilder().addComponents(
-        button("logs_master", enabled ? "Desativar" : "Ativar", {
-          style: enabled ? ButtonStyle.Danger : ButtonStyle.Success,
-        })
+  const extras = new ContainerBuilder().addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(
+        text("**Canal único**"),
+        text("-# Envie todos os logs para o mesmo canal.")
       )
-    );
-  addBackButton(extras, "back_moderacao");
+      .setButtonAccessory(button("logs_all", "Definir"))
+  );
+  addBackButton(extras, "logs_back");
 
   return [header, selectContainer, extras];
 }
@@ -164,7 +298,7 @@ function buildLogCategoryPanel(guild, key, cfg) {
     text(info.events.map((line) => `• ${line}`).join("\n"))
   );
   if (!info.noIgnoreBots) events.addTextDisplayComponents(text(`-# Ignorar bots: ${info.botsHint}`));
-  addBackButton(events, "logs_back");
+  addBackButton(events, "logs_adv");
 
   return [header, selectContainer, actions, events];
 }
@@ -181,9 +315,16 @@ function buildLogsAllPanel(guild) {
   const container = new ContainerBuilder().addActionRowComponents(
     channelSelect("logs_all_channel", null, guild, "Todos os logs — escolha um canal")
   );
-  addBackButton(container, "logs_back");
+  addBackButton(container, "logs_adv");
 
   return [header, container];
 }
 
-module.exports = { buildLogsPanel, buildLogCategoryPanel, buildLogsAllPanel };
+module.exports = {
+  buildLogsPanel,
+  buildLogsStructurePanel,
+  buildLogsManualPanel,
+  buildLogsAdvancedPanel,
+  buildLogCategoryPanel,
+  buildLogsAllPanel,
+};

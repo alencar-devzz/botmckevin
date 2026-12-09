@@ -12,10 +12,21 @@ const {
   setAllChannels,
   isLogsEnabled,
   setLogsEnabled,
+  getStructure,
+  setStructure,
+  setChannels,
 } = require("../utils/logs/store");
+const { createAll, createOne } = require("../utils/logs/autoSetup");
 const { deliver } = require("../utils/logs/send");
 const { userChip, field, group } = require("../utils/logs/format");
-const { buildLogsPanel, buildLogCategoryPanel, buildLogsAllPanel } = require("../ui/logs");
+const {
+  buildLogsPanel,
+  buildLogsStructurePanel,
+  buildLogsManualPanel,
+  buildLogsAdvancedPanel,
+  buildLogCategoryPanel,
+  buildLogsAllPanel,
+} = require("../ui/logs");
 
 const EPHEMERAL = MessageFlags.Ephemeral;
 
@@ -40,6 +51,14 @@ async function mainPanel(guild) {
   return buildLogsPanel(guild, await getAllCategories(guild.id), await isLogsEnabled(guild.id));
 }
 
+async function manualPanel(guild) {
+  return buildLogsManualPanel(guild, await getAllCategories(guild.id), await getStructure(guild.id));
+}
+
+async function advancedPanel(guild) {
+  return buildLogsAdvancedPanel(guild, await getAllCategories(guild.id));
+}
+
 async function categoryPanel(guild, key) {
   return buildLogCategoryPanel(guild, key, await getCategory(guild.id, key));
 }
@@ -58,37 +77,6 @@ function canSend(channel, guild) {
   ]);
 }
 
-async function createLogChannel(interaction, key) {
-  const { guild } = interaction;
-  const me = guild.members.me;
-
-  const overwrites = [
-    { id: guild.id, deny: [PermissionFlagsBits.ViewChannel] },
-    {
-      id: me.id,
-      allow: [
-        PermissionFlagsBits.ViewChannel,
-        PermissionFlagsBits.SendMessages,
-        PermissionFlagsBits.EmbedLinks,
-        PermissionFlagsBits.ReadMessageHistory,
-      ],
-    },
-    ...ALL_STAFF_ROLE_IDS.filter((id) => guild.roles.cache.has(id)).map((id) => ({
-      id,
-      allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory],
-      deny: [PermissionFlagsBits.SendMessages],
-    })),
-  ];
-
-  return guild.channels.create({
-    name: `logs-${LOG_CATEGORIES[key].slug}`,
-    type: ChannelType.GuildText,
-    parent: interaction.channel?.parentId ?? undefined,
-    permissionOverwrites: overwrites,
-    reason: `Canal de logs (${LOG_CATEGORIES[key].label}) criado por ${interaction.user.tag}`,
-  });
-}
-
 // ---------- botões ----------
 
 async function handleLogsButton(interaction) {
@@ -101,6 +89,9 @@ async function handleLogsButton(interaction) {
   switch (action) {
     case "logs_back":
       return interaction.update({ components: await mainPanel(guild) });
+
+    case "logs_adv":
+      return interaction.update({ components: await advancedPanel(guild) });
 
     case "logs_all":
       return interaction.update({ components: buildLogsAllPanel(guild) });
@@ -154,7 +145,13 @@ async function handleLogsButton(interaction) {
     case "logs_create": {
       await interaction.deferUpdate();
       try {
-        const channel = await createLogChannel(interaction, key);
+        const channel = await createOne(
+          guild,
+          key,
+          await getStructure(guild.id),
+          interaction.user,
+          interaction.channel?.parentId ?? null
+        );
         await updateCategory(guild.id, key, { channelId: channel.id, enabled: true });
       } catch (err) {
         console.error("[LOGS] Erro ao criar canal:", err);
@@ -175,7 +172,67 @@ async function handleLogsSelect(interaction) {
   const [action, key] = interaction.customId.split(":");
   const { guild } = interaction;
 
-  // Escolheu a categoria no menu
+  // Tela inicial: criar automaticamente, configurar manualmente ou ajustes por tipo
+  if (action === "logs_home") {
+    const chosen = interaction.values[0];
+    if (chosen === "auto") return interaction.update({ components: buildLogsStructurePanel() });
+    if (chosen === "manual") return interaction.update({ components: await manualPanel(guild) });
+    if (chosen === "advanced") return interaction.update({ components: await advancedPanel(guild) });
+    return;
+  }
+
+  // Criação automática: escolheu a estrutura, o bot cria tudo
+  if (action === "logs_structure") {
+    const structure = interaction.values[0] === "forum" ? "forum" : "channels";
+    await interaction.deferUpdate();
+    const created = {};
+    let failed = false;
+    try {
+      await createAll(guild, structure, interaction.user, created);
+    } catch (err) {
+      failed = true;
+      console.error("[LOGS] Erro ao criar a estrutura automática:", err);
+    }
+    await setChannels(guild.id, created); // salva o que já foi criado, mesmo se algo falhou no meio
+    await setStructure(guild.id, structure);
+    await interaction.editReply({ components: await manualPanel(guild) });
+    return warn(
+      interaction,
+      failed
+        ? "Não consegui criar tudo. Verifique se tenho a permissão Gerenciar Canais (e criar tópicos, no caso do fórum). O que já foi criado ficou salvo."
+        : structure === "forum"
+          ? "Pronto. Criei a categoria **Logs** com um fórum e um tópico para cada tipo de log."
+          : "Pronto. Criei a categoria **Logs** com um canal para cada tipo de log."
+    );
+  }
+
+  // Estrutura preferida (aba manual)
+  if (action === "logs_pref") {
+    await setStructure(guild.id, interaction.values[0]);
+    return interaction.update({ components: await manualPanel(guild) });
+  }
+
+  // Configuração manual: escolheu (ou limpou) o canal de um tipo de log
+  if (action === "logs_manual") {
+    if (!LOG_CATEGORIES[key]) return;
+    if (!interaction.values.length) {
+      await updateCategory(guild.id, key, { channelId: null });
+      return interaction.update({ components: await manualPanel(guild) });
+    }
+    const channel =
+      guild.channels.cache.get(interaction.values[0]) ??
+      (await guild.channels.fetch(interaction.values[0]).catch(() => null));
+    if (!canSend(channel, guild)) {
+      return interaction.reply({
+        content: "Eu não tenho permissão para ver e enviar mensagens nesse canal. Ajuste as permissões e tente de novo.",
+        flags: EPHEMERAL,
+      });
+    }
+    await updateCategory(guild.id, key, { channelId: channel.id, enabled: true });
+    return interaction.update({ components: await manualPanel(guild) });
+  }
+
+  // Escolheu a categoria no menu (ajustes por tipo)
   if (action === "logs_menu") {
     const chosen = interaction.values[0];
     if (!LOG_CATEGORIES[chosen]) return;
@@ -206,7 +263,7 @@ async function handleLogsSelect(interaction) {
       });
     }
     await setAllChannels(guild.id, channel.id);
-    return interaction.update({ components: await mainPanel(guild) });
+    return interaction.update({ components: await advancedPanel(guild) });
   }
 }
 

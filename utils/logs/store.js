@@ -10,7 +10,7 @@ async function loadDoc(guildId) {
   if (hit && Date.now() - hit.at < TTL) return hit;
 
   const doc = await LogConfig.findOne({ guildId }).lean();
-  const entry = { data: doc?.categories ?? {}, enabled: doc?.enabled !== false, at: Date.now() };
+  const entry = { data: doc?.categories ?? {}, enabled: doc?.enabled !== false, structure: doc?.structure === "forum" ? "forum" : "channels", at: Date.now() };
   cache.set(guildId, entry);
   return entry;
 }
@@ -26,6 +26,33 @@ async function isLogsEnabled(guildId) {
 
 async function setLogsEnabled(guildId, enabled) {
   await LogConfig.findOneAndUpdate({ guildId }, { $set: { enabled: Boolean(enabled) } }, { upsert: true });
+  cache.delete(guildId);
+}
+
+// Estrutura da criação automática ("channels" ou "forum")
+async function getStructure(guildId) {
+  return (await loadDoc(guildId)).structure;
+}
+
+async function setStructure(guildId, structure) {
+  await LogConfig.findOneAndUpdate(
+    { guildId },
+    { $set: { structure: structure === "forum" ? "forum" : "channels" } },
+    { upsert: true }
+  );
+  cache.delete(guildId);
+}
+
+// Define vários canais de uma vez: { mensagens: "id", cargos: "id", ... }
+async function setChannels(guildId, map) {
+  const $set = {};
+  for (const [key, channelId] of Object.entries(map)) {
+    if (!LOG_KEYS.includes(key)) continue;
+    $set[`categories.${key}.channelId`] = channelId;
+    $set[`categories.${key}.enabled`] = true;
+  }
+  if (!Object.keys($set).length) return;
+  await LogConfig.findOneAndUpdate({ guildId }, { $set }, { upsert: true });
   cache.delete(guildId);
 }
 
@@ -56,4 +83,4 @@ async function setAllChannels(guildId, channelId) {
   cache.delete(guildId);
 }
 
-module.exports = { getCategory, getAllCategories, updateCategory, setAllChannels, isLogsEnabled, setLogsEnabled };
+module.exports = { getStructure, setStructure, setChannels, getCategory, getAllCategories, updateCategory, setAllChannels, isLogsEnabled, setLogsEnabled };

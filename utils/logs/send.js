@@ -13,10 +13,13 @@ async function activeCategory(guild, key, isBot = false) {
 }
 
 async function deliver(guild, cfg, spec) {
+  // Aceita canal de texto, de anúncios e também tópico (post) de fórum
   const channel =
     guild.channels.cache.get(cfg.channelId) ??
-    (await guild.channels.fetch(cfg.channelId).catch(() => null));
+    (await guild.channels.fetch(cfg.channelId).catch(() => null)) ??
+    (await guild.client.channels.fetch(cfg.channelId).catch(() => null));
   if (!channel?.isTextBased?.()) return false;
+  if (channel.isThread?.() && channel.archived) await channel.setArchived(false).catch(() => {});
 
   try {
     await channel.send({
