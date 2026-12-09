@@ -249,6 +249,7 @@ async function handleSpotifyConfigSelect(interaction) {
 
   // Troca de seção da home (Avisos e textos / Mais configurações)
   if (customId === "sptcfg_tab") {
+    if (values[0].startsWith("open:") && PAGES[values[0].slice(5)]) return interaction.update({ components: await page(values[0].slice(5), guild) });
     return interaction.update({ components: buildSpotifyHome(guild, await getSpotifyConfig(guild.id), values[0]) });
   }
 

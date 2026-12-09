@@ -496,6 +496,9 @@ async function handleSorteioSelect(interaction) {
   switch (action) {
     // Troca de seção da home (Montagem / Avisos e mensagens)
     case "tab":
+      if (values[0] === "open:ed") return show(interaction, ui.editorView(doc, 0));
+      if (values[0] === "open:wn") return show(interaction, ui.winnerHubView(guild, doc));
+      if (values[0] === "open:dm") return show(interaction, ui.entregaView(guild, doc));
       return show(interaction, ui.homeView(guild, doc, values[0]));
 
     case "ch": {

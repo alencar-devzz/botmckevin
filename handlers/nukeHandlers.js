@@ -168,6 +168,9 @@ async function handleNukeConfigSelect(interaction) {
 
   // Troca de aba (Durante e depois do nuke / Mais configurações)
   if (customId === "nukecfg_tab") {
+    if (values[0] === "open:msg") {
+      return interaction.update({ components: buildNukeMessagePanel(guild, await getNukeConfig(guild.id), setNukePart(guild.id, "home")) });
+    }
     return interaction.update({ components: await homePanel(guild, values[0]) });
   }
 

@@ -511,7 +511,8 @@ function buildResponsePanel({ draft }) {
     return [head, box().addTextDisplayComponents(text("Este botão tem link, então ele abre o endereço e não envia resposta.\n-# Edite o botão e deixe o link vazio para configurar uma resposta.")), back];
   }
 
-  const tipo = box()
+  // O tipo de resposta entra no próprio cabeçalho (economiza um container: limite de 5 por tela)
+  const tipo = head
     .addTextDisplayComponents(
       text(
         [
@@ -533,7 +534,7 @@ function buildResponsePanel({ draft }) {
         : [row(r.hidden ? btn("msg:rsp:hidden", "Só quem clicou vê: sim", ButtonStyle.Success) : btn("msg:rsp:hidden", "Só quem clicou vê: não"))])
     );
 
-  if (mode === "none") return [head, tipo, back];
+  if (mode === "none") return [head, back];
 
   // ----- conteúdo -----
   const lines = ["### Conteúdo"];
@@ -607,7 +608,7 @@ function buildResponsePanel({ draft }) {
     )
     .addActionRowComponents(row(btn("msg:go:rbtns", "Gerenciar botões", ButtonStyle.Primary)));
 
-  return [head, tipo, conteudo, midia, ...(cor ? [cor] : []), botoes, back];
+  return [head, conteudo, midia, ...(cor ? [cor] : []), botoes, back];
 }
 
 // Botões de link dentro da resposta

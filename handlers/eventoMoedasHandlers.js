@@ -295,6 +295,10 @@ async function handleEventoMoedasSelect(interaction) {
 
   switch (id) {
     case "em:tab":
+      // "ed:<alvo>" abre direto o editor da mensagem (evento ou ganhador)
+      if (value.startsWith("ed:") && TARGETS[value.slice(3)]) {
+        return show(interaction, ui.editorView(await store.getConfig(guildId), value.slice(3), "home"));
+      }
       return show(interaction, await homeOf(interaction, value));
 
     case "em:canal_pick":

@@ -99,15 +99,8 @@ function homeView(config, guild, tab) {
         btn("em:limpeza", "Limpeza de mensagens"),
       ],
     },
-    {
-      key: "mensagens",
-      title: "Mensagens",
-      desc: "Edite o visual da mensagem do evento e do aviso do ganhador.",
-      buttons: [
-        btn("em:ed:embed:home", "Mensagem do evento", ButtonStyle.Primary),
-        btn("em:ed:win:home", "Mensagem do ganhador", ButtonStyle.Primary),
-      ],
-    },
+    { key: "ed:embed", open: true, title: "Mensagem do evento", desc: "Abre o editor: texto, imagem e cor da mensagem do evento." },
+    { key: "ed:win", open: true, title: "Mensagem do ganhador", desc: "Abre o editor: texto, imagem e cor do aviso do ganhador." },
   ], tab, 3);
   addBackButton(tabsContent, "back_comunidade");
 

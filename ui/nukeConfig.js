@@ -92,17 +92,11 @@ function buildNukeHome(guild, cfg, tab) {
         stateBtn(btn("nukecfg_migrate", "Atualizar IDs"), cfg.migrate),
       ],
     },
+    { key: "open:msg", open: true, title: "Editor · Mensagem do nnuke", desc: "Abre o editor: texto, mídia e aparência do aviso." },
     {
       key: "aviso",
-      title: "Avisos e mensagem",
-      desc: "O aviso enviado no canal novo: editor de mensagem, fixar e notificar.",
-      sections: [
-        {
-          title: "Editor · Mensagem do nnuke",
-          desc: `${MODE_SHORT[cfg.mode]} · enviada no canal novo. Abre o editor (texto, mídia e aparência).`,
-          button: btn("nukecfg_page:msg", "Editar", ButtonStyle.Primary),
-        },
-      ],
+      title: "Aviso: fixar e notificar",
+      desc: "Como o aviso do canal novo é enviado.",
       buttons: [
         stateBtn(btn("nukecfg_pin", "Fixar"), cfg.pin),
         stateBtn(btn("nukecfg_ping", "Notificar"), cfg.pingExecutor),

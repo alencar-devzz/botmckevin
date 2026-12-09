@@ -312,6 +312,7 @@ async function handleRoleManageConfigSelect(interaction) {
 
   // Troca de seção da home (Regras / Avisos e aparência do painel)
   if (action === "rmcfg_tab") {
+    if (interaction.values[0] === "open:editor") return interaction.update({ components: buildRoleManageEditor(cfg, "home") });
     return interaction.update({ components: await homePanel(guild, interaction.values[0]) });
   }
 

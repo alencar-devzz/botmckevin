@@ -257,7 +257,10 @@ function homeView(guild, doc, tab) {
         .setPlaceholder("Escolha uma seção")
         .addOptions(
           { label: "Montagem", description: "Canal, prêmio, requisitos e entrada.", value: "montagem", default: !onAvisos },
-          { label: "Avisos e mensagens", description: "Editor da mensagem, aviso ao vencedor e anúncio.", value: "avisos", default: onAvisos }
+          { label: "Avisos e mensagens", description: "Resumo dos avisos do sorteio.", value: "avisos", default: onAvisos },
+          { label: "Editor · Mensagem do sorteio", description: "Abre o editor: texto, imagens e botões.", value: "open:ed" },
+          { label: "Editor · Mensagem do ganhador", description: "Abre o editor do anúncio do resultado.", value: "open:wn" },
+          { label: "Editor · Aviso ao vencedor (DM)", description: "Abre o aviso por mensagem privada.", value: "open:dm" }
         )
     )
   );

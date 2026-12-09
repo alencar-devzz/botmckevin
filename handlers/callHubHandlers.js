@@ -232,6 +232,8 @@ async function handleCallHubConfigSelect(interaction) {
 
   // Troca de seção da home (Avisos e mensagens / Acesso e comportamento)
   if (customId === "chcfg_tab") {
+    if (values[0] === "open:look") return interaction.update({ components: await lookPanel(guild) });
+    if (values[0] === "open:messages") return interaction.update({ components: await messagesPanel(guild) });
     return interaction.update({ components: await homePanel(guild, values[0]) });
   }
 

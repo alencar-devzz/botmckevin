@@ -67,7 +67,7 @@ function buildCallHubHome(guild, cfg, prefix, tab) {
     text(`-# Sistema: **${cfg.enabled ? "ativado" : "desativado"}**`)
   );
 
-  const status = new ContainerBuilder().addTextDisplayComponents(
+  header.addTextDisplayComponents(
     text("**Situação atual**"),
     text(
       [
@@ -96,15 +96,8 @@ function buildCallHubHome(guild, cfg, prefix, tab) {
 
   const changed = Object.keys(MESSAGES).filter((k) => cfg.msgs[k] !== DEFAULT_MESSAGES[k]).length;
   const [tabsPicker, tabsContent] = tabsGroup("chcfg_tab", [
-    {
-      key: "mensagens",
-      title: "Avisos e mensagens",
-      desc: "Editor do painel da call e das respostas e avisos que ele envia.",
-      sections: [
-        { title: "Editor · Painel da call", desc: "Texto, mídia, aparência, botões e respostas do painel.", button: btn("chcfg_page:look", "Editar", ButtonStyle.Primary) },
-        { title: "Avisos e respostas", desc: `${changed} de ${Object.keys(MESSAGES).length} mensagens editadas (avisos, bloqueios e erros).`, button: btn("chcfg_page:messages", "Abrir") },
-      ],
-    },
+    { key: "open:look", open: true, title: "Editor · Painel da call", desc: "Abre o editor: texto, mídia, aparência, botões e respostas." },
+    { key: "open:messages", open: true, title: "Avisos e respostas", desc: `${changed} de ${Object.keys(MESSAGES).length} mensagens editadas (avisos, bloqueios e erros).` },
     {
       key: "geral",
       title: "Acesso e comportamento",
@@ -118,7 +111,7 @@ function buildCallHubHome(guild, cfg, prefix, tab) {
   ], tab, 3);
   addBackButton(tabsContent, "back_comunidade");
 
-  return [header, status, ignoredBox, controls, tabsPicker, tabsContent];
+  return [header, ignoredBox, controls, tabsPicker, tabsContent];
 }
 
 // ---------- Cargos e acesso ----------
@@ -192,7 +185,7 @@ function buildCallHubLook(guild, cfg, prefix, part = "home") {
         { part: "msgs", sub: `${changed} de ${total} mensagens editadas`, id: callGo("msgs") },
       ],
       previewId: "chcfg_preview",
-      backId: "chcfg_home:mensagens",
+      backId: "chcfg_home",
       previewHint: `Confira o painel antes de enviar. Para fixar um painel em um canal use ${prefix}painel.`,
     });
   }

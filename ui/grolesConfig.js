@@ -124,7 +124,8 @@ function buildRoleManageHome(guild, cfg, prefix, tab) {
         .setPlaceholder("Escolha uma seção")
         .addOptions(
           { label: "Regras", description: "Quem gerencia quais cargos.", value: "regras", default: !onLook },
-          { label: "Avisos e aparência do painel", description: "Editor de mensagem: textos, botões, cor e miniatura.", value: "painel", default: onLook }
+          { label: "Avisos e aparência do painel", description: "Textos, cor e miniatura do painel e restaurar.", value: "painel", default: onLook },
+          { label: "Editor · Painel de cargos", description: "Abre o editor: textos, botões e aparência.", value: "open:editor" }
         )
     )
   );

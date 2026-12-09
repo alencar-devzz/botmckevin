@@ -82,16 +82,9 @@ function buildSpotifyHome(guild, cfg, tab) {
   addSetting(quick, "Outras pessoas", `Agora: **${yesNo(cfg.allowOthers)}**. Permite ver o Spotify de outros membros.`, btn("sptcfg_others", "Alterar"));
 
   const [tabsPicker, tabsContent] = tabsGroup("sptcfg_tab", [
-    {
-      key: "textos",
-      title: "Avisos e textos",
-      desc: "Textos do card, nomes dos botões e a mensagem de \"não está ouvindo\".",
-      sections: [
-        { title: "Textos e ícones", desc: "Textos da imagem do card e do painel de informações.", button: btn("sptcfg_page:texts", "Editar", ButtonStyle.Primary) },
-        { title: "Textos dos botões", desc: "Nome e emoji dos botões, fonte da letra.", button: btn("sptcfg_page:buttons", "Abrir") },
-        { title: "Aviso \"não está ouvindo\"", desc: cfg.notListeningMessage ? "Mensagem personalizada." : "Usando a mensagem padrão.", button: btn("sptcfg_page:behavior", "Abrir") },
-      ],
-    },
+    { key: "open:texts", open: true, title: "Textos e ícones", desc: "Abre o editor dos textos da imagem do card e do painel de informações." },
+    { key: "open:buttons", open: true, title: "Textos dos botões", desc: "Abre o editor do nome e emoji dos botões e da fonte da letra." },
+    { key: "open:behavior", open: true, title: "Aviso \"não está ouvindo\"", desc: cfg.notListeningMessage ? "Mensagem personalizada." : "Usando a mensagem padrão. Abre o editor." },
     {
       key: "mais",
       title: "Mais configurações",
@@ -417,7 +410,7 @@ function buildSpotifyTexts(cfg) {
     .addActionRowComponents(
       row(btn("sptcfg_preview", "Pré-visualizar", ButtonStyle.Primary), btn("sptcfg_resettexts", "Restaurar textos", ButtonStyle.Danger))
     );
-  addBackButton(container, "sptcfg_home:textos");
+  addBackButton(container, "sptcfg_home");
 
   return [header, container];
 }
@@ -475,7 +468,7 @@ function buildSpotifyButtons(cfg) {
         `Link: ${[cfg.linkEmoji, inline(cfg.linkLabel, 40)].filter(Boolean).join(" ")} · Informações: ${[cfg.infoEmoji, inline(cfg.infoLabel, 40)].filter(Boolean).join(" ")} · Atualizar: ${[cfg.refreshEmoji, inline(cfg.refreshLabel, 40)].filter(Boolean).join(" ")}`
       )
     );
-  addBackButton(container, "sptcfg_home:textos");
+  addBackButton(container, "sptcfg_home");
 
   return [header, container];
 }
@@ -509,7 +502,7 @@ function buildSpotifyBehavior(cfg) {
         btn("sptcfg_resetmsg", "Mensagem padrão", ButtonStyle.Secondary)
       )
     );
-  addBackButton(container, "sptcfg_home:textos");
+  addBackButton(container, "sptcfg_home");
 
   return [header, container];
 }

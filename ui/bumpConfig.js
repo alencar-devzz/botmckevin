@@ -93,15 +93,12 @@ function buildBumpHome(guild, cfg, state, tab) {
   addSetting(quick, "Sistema de bump", `Agora: ${stateTag(cfg.enabled)}. Liga ou desliga tudo de uma vez.`, btn("bumpcfg_toggle:enabled", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success));
 
   const [tabsPicker, tabsContent] = tabsGroup("bumpcfg_tab", [
+    { key: "open:reminder", open: true, title: "Editor · Lembrete", desc: "Abre o editor: texto, mídia e aparência do lembrete." },
+    { key: "open:thanks", open: true, title: "Editor · Agradecimento", desc: "Abre o editor: texto, mídia e aparência do agradecimento." },
     {
       key: "mensagens",
-      title: "Avisos e mensagens",
-      desc: "Lembrete e agradecimento: editor de mensagem, liga/desliga e marcações.",
-      sections: [["reminder", "Lembrete", cfg.remind, cfg.reminder.mode], ["thanks", "Agradecimento", cfg.thank, cfg.thanks.mode]].map(([kind, label, on, mode]) => ({
-        title: `Editor · ${label}`,
-        desc: `${onOff(on)} · ${MODE_LABEL[mode]}. Abre o editor (texto, mídia e aparência).`,
-        button: btn(`bumpcfg_page:${kind}`, "Editar", ButtonStyle.Primary),
-      })),
+      title: "Avisos e marcações",
+      desc: "Liga/desliga lembrete e agradecimento e quem é marcado.",
       buttons: [
         stateBtn(btn("bumpcfg_toggle:remind", "Lembrete"), cfg.remind),
         stateBtn(btn("bumpcfg_toggle:thank", "Agradecer"), cfg.thank),

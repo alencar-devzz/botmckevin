@@ -231,6 +231,11 @@ async function handleBumpSelect(interaction) {
 
   // Troca de aba (Lembrete/agradecimento/marcações / Mais configurações)
   if (customId === "bumpcfg_tab") {
+    // "open:<tipo>" abre direto o editor da mensagem
+    if (values[0].startsWith("open:") && KINDS.includes(values[0].slice(5))) {
+      const kind = values[0].slice(5);
+      return interaction.update({ components: buildBumpMessagePage(await getBumpConfig(guild.id), kind, setBumpPart(guild.id, kind, "home")) });
+    }
     return interaction.update({ components: await homePanel(guild, values[0]) });
   }
 
