@@ -227,20 +227,6 @@ function buildTagPanelEdit(rawPanel, { report = null, note = null } = {}) {
             btn(id("txt_clear"), "Remover texto", ButtonStyle.Danger).setDisabled(!panel.message.trim())
           ))
     );
-    cards.push(
-      box().addTextDisplayComponents(
-        text(
-          [
-            "### Marcadores",
-            "`[separador]`  linha fina entre trechos",
-            "`[separador_largo]`  espaço maior entre trechos",
-            "`[imagem]`  posição da imagem principal (sem ele, ela vem depois do texto)",
-            "-# Nenhum separador é colocado sozinho: ele só existe onde você escrever. Vale no começo, no meio e no fim do texto (no fim, ele separa da imagem ou dos botões).",
-            "-# Markdown do Discord funciona normalmente. Emojis do servidor entram como `<:nome:id>`; emoji unicode é removido ao salvar.",
-          ].join("\n")
-        )
-      )
-    );
   }
 
   // ── Mídia ──

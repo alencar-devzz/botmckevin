@@ -13,7 +13,6 @@ const {
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
 const { VARIABLES } = require("../utils/formatMessage");
-const { TOKENS } = require("../utils/portariaTemplate");
 const { FIELDS, thumbLabel, resolveSettings } = require("../utils/portariaSettings");
 const { colorName } = require("../utils/ticketSettings");
 
@@ -80,30 +79,27 @@ function previewSection(kind) {
     .setButtonAccessory(iconButton(`port_prev:${kind}`, EMOJI.search));
 }
 
-// Linha que abre a tela de variáveis e marcadores (botão só com o ícone, do lado direito)
+// Linha que abre a tela de variáveis (botão só com o ícone, do lado direito)
 function variablesSection(kind) {
   return new SectionBuilder()
     .addTextDisplayComponents(
-      text("**Variáveis e marcadores**\n-# Veja o que pode usar no título, na mensagem e no rodapé.")
+      text("**Variáveis**\n-# Veja o que pode usar no título, na mensagem e no rodapé.")
     )
     .setButtonAccessory(iconButton(`port_vars:${kind}`, EMOJI.more));
 }
 
 const KIND_TITLES = { welcome: "Boas-vindas", leave: "Saídas", dm: "DM de boas-vindas" };
 
-// Tela das variáveis e marcadores (a embed é atualizada ao clicar no botão; "Voltar" volta para a aba)
+// Tela das variáveis (a embed é atualizada ao clicar no botão; "Voltar" volta para a aba)
 function buildVariablesPanel(kind, part) {
   const header = new ContainerBuilder().addTextDisplayComponents(
-    text("## Variáveis e marcadores"),
-    text(`-# Use no título, na mensagem e no rodapé de **${KIND_TITLES[kind] ?? "Portaria"}**. São trocados automaticamente.`)
+    text("## Variáveis"),
+    text(`-# Use no título, na mensagem e no rodapé de **${KIND_TITLES[kind] ?? "Portaria"}**. São trocadas automaticamente.`)
   );
 
   const list = new ContainerBuilder().addTextDisplayComponents(
     text(
       ["### Variáveis", "-# Dados de quem entrou ou saiu.", ...VARIABLES.map(([key, desc]) => `\`${key}\` · ${desc}`)].join("\n")
-    ),
-    text(
-      ["### Marcadores", "-# Controlam o visual da mensagem.", ...TOKENS.map(([key, desc]) => `\`${key}\` · ${desc}`)].join("\n")
     )
   );
   addBackButton(list, part ? `port_vback:${kind}:${part}` : `port_vback:${kind}`);

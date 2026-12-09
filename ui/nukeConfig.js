@@ -127,7 +127,7 @@ const FORMAT_OPTIONS = [
 ];
 
 const MSG_PARTS = [
-  { key: "text", label: "Texto", desc: "Conteúdo, variáveis e marcadores" },
+  { key: "text", label: "Texto", desc: "Conteúdo e variáveis" },
   { key: "media", label: "Mídia", desc: "Miniatura e imagem grande" },
   { key: "look", label: "Aparência", desc: "Formato, cor e horário" },
 ];
@@ -149,7 +149,7 @@ function buildNukeMessagePanel(guild, cfg, part = "text") {
       .setCustomId("nukecfg_part")
       .setPlaceholder("Escolha a parte da mensagem para editar")
       .addOptions(MSG_PARTS.map((p) => ({ label: p.label, description: p.desc, value: p.key, default: p.key === current }))),
-    { intro: "-# Enviada no canal novo, logo depois de recriar. Use as variáveis e os marcadores." }
+    { intro: "-# Enviada no canal novo, logo depois de recriar. Use as variáveis." }
   );
 
   const body = new ContainerBuilder();
@@ -172,7 +172,7 @@ function buildNukeMessagePanel(guild, cfg, part = "text") {
       .addActionRowComponents(
         new ActionRowBuilder().addComponents(
           btn("nukecfg_text", "Editar texto", ButtonStyle.Primary),
-          btn("nukecfg_vars", "Variáveis e marcadores"),
+          btn("nukecfg_vars", "Variáveis"),
           btn("nukecfg_resetmsg", "Restaurar mensagem", ButtonStyle.Danger)
         )
       );
@@ -225,15 +225,13 @@ function buildNukeMessagePanel(guild, cfg, part = "text") {
   return [header, body, backRow("nukecfg_home")];
 }
 
-// ---------- Variáveis e marcadores (resposta só para quem pediu) ----------
+// ---------- Variáveis (resposta só para quem pediu) ----------
 
 function buildNukeVariables() {
   return [
     new ContainerBuilder().addTextDisplayComponents(
-      text("### Variáveis e marcadores do nnuke"),
+      text("### Variáveis do nnuke"),
       text(`**Variáveis**\n${VARIABLES.map(([name, desc]) => `${code(name)} — ${desc}`).join("\n")}`),
-      text(`**Marcadores (formato Container)**\n${TOKENS.map(([name, desc]) => `${code(name)} — ${desc}`).join("\n")}`),
-      text("-# Escreva o marcador sozinho numa linha. Nos formatos Texto e Embed, os separadores viram uma linha desenhada.")
     ),
   ];
 }

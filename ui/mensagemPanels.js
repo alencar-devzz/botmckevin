@@ -341,6 +341,7 @@ function buildTextPanel({ draft }) {
           "### Texto atual",
           b.text.trim() ? quote(b.text) : "-# Nenhum texto neste bloco.",
           `-# Usado na mensagem inteira: ${num(used)} de ${num(LIMITS.textTotal)} caracteres.`,
+          "-# Markdown do Discord funciona normalmente. Emojis do servidor entram como `<:nome:id>`.",
         ].join("\n")
       )
     )
@@ -348,19 +349,7 @@ function buildTextPanel({ draft }) {
       row(btn("msg:txt:edit", "Editar texto", ButtonStyle.Primary), btn("msg:txt:clear", "Remover texto", ButtonStyle.Danger).setDisabled(!b.text.trim()))
     );
 
-  const marcadores = box().addTextDisplayComponents(
-    text(
-      [
-        "### Marcadores",
-        "`[separador]`  linha fina entre trechos",
-        "`[separador_largo]`  espaço maior entre trechos",
-        "-# Nenhum separador é colocado sozinho: ele só existe onde você escrever. Vale no começo, no meio e no fim do texto (no fim, ele separa da imagem ou dos botões).",
-        "-# Markdown do Discord funciona normalmente. Emojis do servidor entram como `<:nome:id>`.",
-      ].join("\n")
-    )
-  );
-
-  return [partTitle(draft, "Texto"), atual, addPartFooter(marcadores, draft, "text"), partNav(draft, "text")];
+  return [partTitle(draft, "Texto"), addPartFooter(atual, draft, "text"), partNav(draft, "text")];
 }
 
 // ---------- mídia ----------

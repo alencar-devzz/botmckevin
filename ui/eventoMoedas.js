@@ -408,31 +408,17 @@ function editorText(config, target) {
       row(btn(`em:ed:${target}:txt`, "Editar texto", ButtonStyle.Primary), btn(`em:ed:${target}:txtx`, "Voltar ao texto padrão", ButtonStyle.Danger, empty))
     );
 
-  const marcadores = box().addTextDisplayComponents(
+  const variaveis = box().addTextDisplayComponents(
     text(
       [
-        "### Marcadores e variáveis",
-        ...(b.mode === "embed"
-          ? [
-              "`# Título`  a primeira linha em formato de título vira o título da embed",
-              "`[separador]`  linha em branco entre trechos",
-              "`[separador_largo]`  espaço maior entre trechos",
-              "-# Na embed a imagem principal fica no fim e a miniatura no canto.",
-            ]
-          : [
-              "`[separador]`  linha fina entre trechos",
-              "`[separador_largo]`  espaço maior entre trechos",
-              "`[imagem]`  posição da imagem principal (sem ele, ela vem depois do texto)",
-            ]),
-        "-# Markdown do Discord funciona normalmente. Emojis do servidor entram como `<:nome:id>`.",
-        "",
-        "**Variáveis**",
+        "### Variáveis",
         ...varLine(T).map((l) => `-# ${l}`),
+        "-# Markdown do Discord funciona normalmente. Emojis do servidor entram como `<:nome:id>`.",
       ].join("\n")
     )
   );
 
-  return editorFinish([editorHeader(T, target, "text"), atual, marcadores], target, "text", `em:ed:${target}:back`);
+  return editorFinish([editorHeader(T, target, "text"), atual, variaveis], target, "text", `em:ed:${target}:back`);
 }
 
 function editorMedia(config, target) {

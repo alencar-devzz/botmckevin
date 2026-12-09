@@ -22,7 +22,7 @@ const {
   MENTION_FORMATS,
   COLOR_LABELS: STAFF_COLOR_LABELS,
 } = require("../utils/ticketStaff");
-const { TOKEN_HELP, usesImageToken } = require("../utils/ticketTemplate");
+const { usesImageToken } = require("../utils/ticketTemplate");
 const {
   MAX_OPTIONS,
   MAX_IMAGES,
@@ -316,7 +316,7 @@ function addSectionFooter(blocks, panel, current, { arrows = true, preview = tru
   return blocks;
 }
 
-const tokensLine = () => `Textos livres (** **, # etc.). Marcadores: ${TOKEN_HELP}`;
+const tokensLine = () => "Textos livres (** **, # etc.).";
 
 function stateText(panel) {
   if (!panel.enabled) return "Desativado";

@@ -33,6 +33,7 @@ const E = {
   gear: { name: "settings2", id: "1579714999436185761" },
   clock: { name: "clock", id: "1576686104747442348" },
   more: { name: "more", id: "1576686110333992990" },
+  chat: { name: "pencil4", id: "1579704719960580226" },
 };
 
 const iconBtn = (customId, emoji) =>
@@ -107,45 +108,42 @@ const row = (...components) => new ActionRowBuilder().addComponents(...component
 const section = (content, accessory) =>
   new SectionBuilder().addTextDisplayComponents(text(content)).setButtonAccessory(accessory);
 
-// Tela inicial do editor (é a que abre ao clicar em "Editar mensagem" na aba): igual ao "Editar o bloco" do /mensagem.
-// Seletor no topo, uma linha por parte com o ícone à direita, setas de navegação e a prévia no fim.
+// Tela inicial do editor (abre ao clicar em "Editar" na aba). Mesmo molde do /mensagem:
+// cabeçalho com o resumo, container "Editar mensagem" com o seletor, uma linha por parte com o ícone à direita e a prévia.
 function buildEditorHub(guild, config, kind) {
   const f = FIELDS[kind];
   const settings = resolveSettings(kind, config);
   const isContainer = settings.style === "container";
+  const layout = isContainer ? "Container" : "Texto";
 
   const head = new ContainerBuilder().addTextDisplayComponents(
     text(`## Mensagem · ${KIND_TITLES[kind]}`),
-    text("-# Edite o que aparece na mensagem. Nada é enviado até você usar o teste.")
+    text("-# Edite o que aparece na mensagem. Nada é enviado até você usar o teste."),
+    text(`-# Layout · **${layout}** · Cor · **${colorName(settings.color)}** · Imagem · **${settings.images.length ? "sim" : "não"}**`)
   );
 
   const customText = [f.title, f.message, f.footer].some((field) => config[field] != null);
-  const textSub = customText ? `${(settings.message ?? "").length} caracteres na mensagem` : "Texto padrão em uso";
+  const textSub = customText ? "Texto configurado" : "Texto padrão";
   const mediaSub = settings.images.length
     ? `${settings.images.length} de ${MAX_IMAGES} imagens · miniatura: ${thumbLabel(settings.thumb)}`
-    : `Nenhuma imagem enviada · miniatura: ${thumbLabel(settings.thumb)}`;
-  const lookSub = `${isContainer ? "Container" : "Texto"} · ${colorName(settings.color)}${
+    : `Sem imagem · miniatura: ${thumbLabel(settings.thumb)}`;
+  const lookSub = `${layout} · ${colorName(settings.color)}${
     GREETING_KINDS.includes(kind) ? ` · apagar: ${formatDelay(config[f.delay])}` : ""
   }`;
 
   const hub = new ContainerBuilder()
-    .addTextDisplayComponents(text("### Editar a mensagem\n-# Escolha pelo seletor ou toque no ícone da linha que quer abrir."))
+    .addTextDisplayComponents(text("### Editar mensagem\n-# Escolha o que quer mudar."))
+    .addSeparatorComponents(divider())
     .addActionRowComponents(partSelect(kind, null))
-    .addSectionComponents(
-      section(`**Texto da mensagem**\n-# ${textSub}`, iconBtn(`port_edgo:${kind}:text`, E.pencil)),
-      section(`**Imagens**\n-# ${mediaSub}`, iconBtn(`port_edgo:${kind}:media`, E.gallery)),
-      section(`**Visual da mensagem**\n-# ${lookSub}`, iconBtn(`port_edgo:${kind}:look`, E.brush))
-    )
     .addSeparatorComponents(divider())
-    .addActionRowComponents(
-      new ActionRowBuilder().addComponents(
-        iconBtn(`port_edgo:${kind}:hub`, E.left).setDisabled(true),
-        iconBtn(`port_edgo:${kind}:${PART_ORDER[0]}:next`, E.right)
-      )
+    .addSectionComponents(
+      section(`**Conteúdo**\n-# ${textSub}`, iconBtn(`port_edgo:${kind}:text`, E.chat)),
+      section(`**Mídia**\n-# ${mediaSub}`, iconBtn(`port_edgo:${kind}:media`, E.gallery)),
+      section(`**Aparência**\n-# ${lookSub}`, iconBtn(`port_edgo:${kind}:look`, E.brush))
     )
     .addSeparatorComponents(divider())
     .addSectionComponents(
-      section("**Revisar a mensagem**\n-# Veja o resultado completo antes de publicar.", iconBtn(`port_prev:${kind}`, E.search))
+      section("**Prévia completa**\n-# Confira a mensagem inteira antes de publicar.", iconBtn(`port_prev:${kind}`, E.search))
     );
 
   return [head, hub, buildBackButton(`port_edback:${kind}`)];
@@ -185,7 +183,7 @@ function buildEditorPanel(guild, config, kind, part) {
 
     const vars = new ContainerBuilder().addSectionComponents(
       section(
-        "### Variáveis e marcadores\n-# Veja o que pode usar no título, na mensagem e no rodapé.",
+        "### Variáveis\n-# Veja o que pode usar no título, na mensagem e no rodapé.",
         iconBtn(`port_vars:${kind}:text`, E.more)
       )
     );

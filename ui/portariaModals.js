@@ -42,7 +42,7 @@ function buildTextModal(kind, config) {
     textLabel({
       id: "footer",
       label: "Rodapé (opcional)",
-      description: "Texto pequeno no fim. Também aceita variáveis e marcadores.",
+      description: "Texto pequeno no fim. Também aceita variáveis.",
       style: TextInputStyle.Paragraph,
       max: 500,
       value: custom(config[f.footer]),
