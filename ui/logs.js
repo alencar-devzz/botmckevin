@@ -97,7 +97,7 @@ function buildLogsPanel(guild, all, enabled = true) {
         })
       )
     );
-  addBackButton(selectContainer, "back_moderacao");
+  addBackButton(selectContainer, "back_geral");
 
   return [header, selectContainer];
 }

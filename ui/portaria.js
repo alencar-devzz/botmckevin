@@ -96,7 +96,7 @@ function header(title, current, toggle) {
 // Linha de baixo (fora dos containers): voltar · buscar · atualizar
 function navRow(current) {
   return inRow(
-    labelButton(current === "main" ? "back_comunidade" : "port_back", "Voltar"),
+    labelButton(current === "main" ? "back_geral" : "port_back", "Voltar"),
     iconButton("menu_search", EMOJI.search),
     iconButton(`port_refresh:${current}`, EMOJI.reload)
   );

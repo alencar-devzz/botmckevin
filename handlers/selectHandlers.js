@@ -23,6 +23,7 @@ const {
 const { openEventoMoedasPanel, handleEventoMoedasSelect } = require("./eventoMoedasHandlers");
 const { handleTicketConfigSelect, openTicketHome } = require("./ticketConfigHandlers");
 const { buildModeracaoPanel } = require("../ui/moderacao");
+const { buildGeralPanel } = require("../ui/geral");
 const { buildSelfPanel } = require("../ui/self");
 const { openLogsPanel, handleLogsSelect } = require("./logsHandlers");
 const { openPostsPanel, handlePostsConfigSelect, handlePostSelect } = require("./postsHandlers");
@@ -56,6 +57,9 @@ async function openMainOption(interaction, value) {
   if (value === "aparencia") {
     return openAparencia(interaction);
   }
+  if (value === "geral") {
+    return respond(buildGeralPanel());
+  }
   if (value === "comunidade") {
     return respond(buildComunidadePanel());
   }
@@ -71,9 +75,6 @@ async function openMainOption(interaction, value) {
 async function openModeracaoOption(interaction, value) {
   if (value === "tickets") {
     return openTicketHome(interaction);
-  }
-  if (value === "logs") {
-    return openLogsPanel(interaction);
   }
   if (value === "cargos") {
     return openRoleManagePanel(interaction);
@@ -130,8 +131,11 @@ async function openSelfOption(interaction, value) {
   }
 }
 
-// Opções da categoria Comunidade e interação (busca e cat:comunidade:open:*)
-async function openComunidadeOption(interaction, value) {
+// Opções da categoria Geral (busca e cat:geral:open:*)
+async function openGeralOption(interaction, value) {
+  if (value === "logs") {
+    return openLogsPanel(interaction);
+  }
   if (value === "portaria") {
     return openPortaria(interaction);
   }
@@ -139,6 +143,13 @@ async function openComunidadeOption(interaction, value) {
     const config = await getGuildConfig(interaction.guild.id);
     return interaction.update({ components: buildAutoRolesPanel(config), allowedMentions: { parse: [] } });
   }
+  if (value === "convites") {
+    return openInvitesConfigPanel(interaction);
+  }
+}
+
+// Opções da categoria Comunidade e interação (busca e cat:comunidade:open:*)
+async function openComunidadeOption(interaction, value) {
   if (value === "posts") {
     return openPostsPanel(interaction);
   }
@@ -150,9 +161,6 @@ async function openComunidadeOption(interaction, value) {
   }
   if (value === "spotify") {
     return openSpotifyPanel(interaction);
-  }
-  if (value === "convites") {
-    return openInvitesConfigPanel(interaction);
   }
   if (value === "eventoMoedas") {
     return openEventoMoedasPanel(interaction);
@@ -181,6 +189,7 @@ async function openSystem(interaction, key) {
   const [group, value] = String(key).split(":");
   if (group === "main") return openMainOption(interaction, value);
   if (group === "sistemas") return openMainOption(interaction, value);
+  if (group === "geral") return openGeralOption(interaction, value);
   if (group === "moderacao") return openModeracaoOption(interaction, value);
   if (group === "comunidade") return openComunidadeOption(interaction, value);
   if (group === "self") return openSelfOption(interaction, value);
@@ -358,4 +367,4 @@ async function handleSelect(interaction) {
   }
 }
 
-module.exports = { handleSelect, openSystem, openMainOption, openModeracaoOption, openSelfOption, openComunidadeOption, openOutrosOption };
+module.exports = { handleSelect, openSystem, openMainOption, openModeracaoOption, openSelfOption, openGeralOption, openComunidadeOption, openOutrosOption };

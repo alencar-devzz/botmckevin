@@ -49,7 +49,7 @@ function buildAutoRolesPanel(config) {
     )
   );
 
-  addBackButton(rolesContainer, "back_comunidade");
+  addBackButton(rolesContainer, "back_geral");
 
   return [header, rolesContainer];
 }

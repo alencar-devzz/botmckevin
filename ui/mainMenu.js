@@ -26,6 +26,11 @@ const SISTEMAS = [
     value: "aparencia",
   },
   {
+    label: "Geral",
+    description: "Logs e registros, portaria, autoroles e convites.",
+    value: "geral",
+  },
+  {
     label: "Comunidade",
     description: "Configurações da comunidade e interações.",
     value: "comunidade",

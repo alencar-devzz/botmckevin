@@ -5,6 +5,7 @@ const { openSearchModal } = require("./menuSearchHandlers");
 const { rememberCategoryPage, recallCategoryPage } = require("../utils/menuSession");
 const { buildComunidadePanel } = require("../ui/comunidade");
 const { buildModeracaoPanel } = require("../ui/moderacao");
+const { buildGeralPanel, GERAL_OPCOES } = require("../ui/geral");
 const { buildSelfPanel, SELF_OPCOES } = require("../ui/self");
 const {
   handleBioPanelButton,
@@ -250,20 +251,23 @@ async function handleButton(interaction) {
     if (action === "prev" || action === "next") {
       const page = Math.max(0, Number(arg) || 0);
       rememberCategoryPage(messageId, group, page);
-      const build = group === "moderacao" ? buildModeracaoPanel : group === "self" ? buildSelfPanel : buildComunidadePanel;
+      const build = group === "geral" ? buildGeralPanel : group === "moderacao" ? buildModeracaoPanel : group === "self" ? buildSelfPanel : buildComunidadePanel;
       return interaction.update({ components: build(page) });
     }
 
     if (action === "open") {
       const options =
-        group === "moderacao"
-          ? require("../ui/moderacao").MODERACAO_OPCOES
-          : group === "self"
-            ? SELF_OPCOES
-            : require("../ui/comunidade").COMUNIDADE_OPCOES;
+        group === "geral"
+          ? GERAL_OPCOES
+          : group === "moderacao"
+            ? require("../ui/moderacao").MODERACAO_OPCOES
+            : group === "self"
+              ? SELF_OPCOES
+              : require("../ui/comunidade").COMUNIDADE_OPCOES;
       const { PAGE_SIZE } = require("../ui/categoryPanel");
       rememberCategoryPage(messageId, group, Math.floor(Math.max(0, options.findIndex((o) => o.value === arg)) / PAGE_SIZE));
       if (group === "self") return selects.openSelfOption(interaction, arg);
+      if (group === "geral") return selects.openGeralOption(interaction, arg);
       return group === "moderacao"
         ? selects.openModeracaoOption(interaction, arg)
         : selects.openComunidadeOption(interaction, arg);
@@ -287,6 +291,10 @@ async function handleButton(interaction) {
     case "back_sistemas": {
       // Dentro de uma categoria (Comunidade, Moderação, Self): volta para a página Sistemas
       return interaction.update({ components: buildSistemasPanel() });
+    }
+
+    case "back_geral": {
+      return interaction.update({ components: buildGeralPanel(recallCategoryPage(interaction.message?.id, "geral")) });
     }
 
     case "back_moderacao": {

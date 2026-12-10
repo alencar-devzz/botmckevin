@@ -12,7 +12,7 @@ const {
 // Cada sistema tem um botão de engrenagem que abre a configuração dele.
 // Embaixo do container, uma fileira: [Home] [← categorias] [anterior] [página] [próxima].
 // Home leva ao menu principal (onde fica o botão Funções); a seta leva à aba de categorias (Sistemas).
-const PAGE_SIZE = 4;
+const PAGE_SIZE = 6;
 
 const EMOJI = {
   home: { name: "home", id: "1576686016629051475" },

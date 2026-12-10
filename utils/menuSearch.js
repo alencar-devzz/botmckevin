@@ -1,5 +1,6 @@
 const { SISTEMAS } = require("../ui/mainMenu");
 const { COMUNIDADE_OPCOES } = require("../ui/comunidade");
+const { GERAL_OPCOES } = require("../ui/geral");
 const { MODERACAO_OPCOES } = require("../ui/moderacao");
 const { OUTROS_OPCOES } = require("../ui/outros");
 const { SELF_OPCOES } = require("../ui/self");
@@ -10,23 +11,24 @@ const { SELF_OPCOES } = require("../ui/self");
 // A lista é montada sozinha a partir dos selects do menu (categorias + opções de cada categoria),
 // então um sistema novo adicionado lá já aparece na busca. Para a busca entender apelidos e
 // sinônimos ("boas-vindas", "giveaway", "log"...), adicione palavras em KEYWORDS abaixo.
-// A chave é "grupo:value" (ex.: "comunidade:portaria").
+// A chave é "grupo:value" (ex.: "geral:portaria").
 // ---------------------------------------------------------------------------
 const KEYWORDS = {
   "main:aparencia": ["avatar", "foto", "banner", "capa", "prefixo", "nome", "status", "atividade", "visual", "identidade", "bot"],
+  "main:geral": ["geral", "basico", "logs", "portaria", "autoroles", "convites", "servidor"],
   "main:comunidade": ["interacao", "membros", "servidor", "engajamento"],
   "main:self": ["self", "pessoal", "conta"],
   "main:moderacao": ["moderar", "staff", "equipe", "seguranca", "atendimento"],
-  "comunidade:portaria": ["boas vindas", "bem vindo", "bem vindos", "welcome", "entrada", "saida", "dm", "filtro", "conta", "idade", "recepcao", "join"],
-  "comunidade:autoroles": ["autorole", "auto role", "cargo automatico", "cargos automaticos", "cargo ao entrar"],
+  "geral:portaria": ["boas vindas", "bem vindo", "bem vindos", "welcome", "entrada", "saida", "dm", "filtro", "conta", "idade", "recepcao", "join"],
+  "geral:autoroles": ["autorole", "auto role", "cargo automatico", "cargos automaticos", "cargo ao entrar"],
   "comunidade:posts": ["post", "instagram", "insta", "foto", "video", "curtida", "comentario", "feed", "rede social"],
   "comunidade:calls": ["call", "calls", "voz", "voice", "gerenciar", "gerenciador", "sala", "canal de voz", "painel da call", "privar", "limite", "painel automatico", "apagar painel", "restaurar call", "intervalo", "cooldown", "registro de calls", "comportamento"],
   "comunidade:cl": ["limpar", "apagar mensagens", "clear", "comando"],
   "comunidade:spotify": ["musica", "som", "card", "letra", "ouvindo", "comando"],
-  "comunidade:convites": ["convite", "invite", "invites", "fake", "recompensa", "conquista", "link de convite"],
+  "geral:convites": ["convite", "invite", "invites", "fake", "recompensa", "conquista", "link de convite"],
   "comunidade:ausentes": ["afk", "ausente", "ausentes", "away", "inativo", "parado", "canal afk", "call afk", "mutar", "silenciar", "ensurdecer", "microfone", "audio", "bloquear voz", "desconectar"],
   "moderacao:tickets": ["ticket", "atendimento", "suporte", "denuncia", "painel de ticket", "help desk"],
-  "moderacao:logs": ["log", "registro", "auditoria", "historico", "mensagens apagadas", "banimentos", "audit"],
+  "geral:logs": ["log", "registro", "auditoria", "historico", "mensagens apagadas", "banimentos", "audit"],
   "moderacao:cargos": ["cargo", "role", "groles", "gerenciar cargos", "permissao", "painel de cargos"],
   "moderacao:nuke": ["nnuke", "nuke", "recriar canal", "limpar canal", "resetar canal", "clonar canal", "comando"],
   "moderacao:bump": ["bump", "disboard", "lembrete", "divulgar", "bump reminder", "agradecimento"],
@@ -41,6 +43,9 @@ function buildRegistry() {
   const registry = [];
   for (const s of SISTEMAS) {
     registry.push({ group: "main", value: s.value, label: s.label, description: s.description, parent: null });
+  }
+  for (const o of GERAL_OPCOES) {
+    registry.push({ group: "geral", value: o.value, label: o.label, description: o.description, parent: "Geral" });
   }
   for (const o of COMUNIDADE_OPCOES) {
     registry.push({ group: "comunidade", value: o.value, label: o.label, description: o.description, parent: "Comunidade" });
