@@ -16,9 +16,6 @@
     "dejavu-fonts-ttf": "^2.37.3",
     "discord.js": "^14.23.0",
     "dotenv": "^16.4.5",
-    "mongoose": "^8.9.5"
-  },
-  "overrides": {
-    "mongodb": "^6.22.0"
+    "mongoose": "^9.13.4"
   }
 }
