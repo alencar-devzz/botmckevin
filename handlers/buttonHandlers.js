@@ -234,7 +234,15 @@ async function handleButton(interaction) {
 
     // Categoria "outros" — abre diretamente o sistema correspondente
     if (group === "outros") {
+      if (action === "prev" || action === "next") {
+        const page = Math.max(0, Number(arg) || 0);
+        rememberCategoryPage(messageId, "outros", page);
+        return interaction.update({ components: buildOutrosPanel(page) });
+      }
       if (action === "open") {
+        const { OUTROS_OPCOES } = require("../ui/outros");
+        const { PAGE_SIZE } = require("../ui/categoryPanel");
+        rememberCategoryPage(messageId, "outros", Math.floor(Math.max(0, OUTROS_OPCOES.findIndex((o) => o.value === arg)) / PAGE_SIZE));
         return selects.openOutrosOption(interaction, arg);
       }
       return;
@@ -328,7 +336,7 @@ async function handleButton(interaction) {
     }
 
     case "back_outros": {
-      return interaction.update({ components: buildOutrosPanel() });
+      return interaction.update({ components: buildOutrosPanel(recallCategoryPage(interaction.message?.id, "outros")) });
     }
 
     default:
