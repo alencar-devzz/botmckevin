@@ -14,6 +14,7 @@ const {
 const { handleTagPanelButton, handleTagPanelVerify } = require("./tagPanelHandlers");
 const { buildOutrosPanel } = require("../ui/outros");
 const { buildSistemasPanel } = require("../ui/sistemas");
+const { getCategoryStates } = require("../utils/categoryStatus");
 const { buildMessageHome } = require("../ui/mensagemPanels");
 const { handlePortariaButton } = require("./portariaHandlers");
 const { handleAparenciaButton } = require("./aparenciaHandlers");
@@ -216,7 +217,7 @@ async function handleButton(interaction) {
   if (customId.startsWith("main_btn:")) {
     const btn = customId.split(":")[1];
     if (btn === "sistemas") {
-      return interaction.update({ components: buildSistemasPanel() });
+      return interaction.update({ components: buildSistemasPanel(await getCategoryStates(interaction.guildId)) });
     }
     if (btn === "outros") {
       return interaction.update({ components: buildOutrosPanel() });
@@ -298,7 +299,7 @@ async function handleButton(interaction) {
 
     case "back_sistemas": {
       // Dentro de uma categoria (Comunidade, Moderação, Self): volta para a página Sistemas
-      return interaction.update({ components: buildSistemasPanel() });
+      return interaction.update({ components: buildSistemasPanel(await getCategoryStates(interaction.guildId)) });
     }
 
     case "back_geral": {

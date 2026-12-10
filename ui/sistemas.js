@@ -18,9 +18,14 @@ const EMOJI = {
   open: { name: "settings2", id: "1579714999436185761" },
 };
 
+// Emojis de estado: ON se algum sistema da categoria estiver ativo, OFF se nenhum estiver
+const ON_EMOJI = "<:on4:1580406721161990255>";
+const OFF_EMOJI = "<:off4:1580406767647457391>";
+
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3500));
 
-function buildSistemasPanel() {
+// states = { aparencia: true, geral: false, ... } (utils/categoryStatus.js). Sem ele, tudo aparece como OFF.
+function buildSistemasPanel(states = {}) {
   const container = new ContainerBuilder()
     .addTextDisplayComponents(
       text("## Sistemas"),
@@ -31,7 +36,7 @@ function buildSistemasPanel() {
   for (const option of SISTEMAS) {
     container.addSectionComponents(
       new SectionBuilder()
-        .addTextDisplayComponents(text(`**${option.label}**\n-# ${option.description}`))
+        .addTextDisplayComponents(text(`${states[option.value] ? ON_EMOJI : OFF_EMOJI} **${option.label}**\n-# ${option.description}`))
         .setButtonAccessory(
           new ButtonBuilder()
             .setCustomId(`cat:sistemas:open:${option.value}`)
