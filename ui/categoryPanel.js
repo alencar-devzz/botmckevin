@@ -22,13 +22,19 @@ const EMOJI = {
   open: { name: "settings2", id: "1579714999436185761" },
 };
 
+// Emojis de estado ao lado do nome de cada sistema (ON = ligado, OFF = desligado)
+const ON_EMOJI = "<:on4:1580410407317667871>";
+const OFF_EMOJI = "<:off4:1580410424023584888>";
+
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3500));
 
 const pageCount = (options) => Math.max(1, Math.ceil(options.length / PAGE_SIZE));
 const clampPage = (page, options) => Math.min(Math.max(Number(page) || 0, 0), pageCount(options) - 1);
 
 // group = "comunidade" | "moderacao" (vai nos ids dos botões: cat:<group>:<ação>:<valor>)
-function buildCategoryPanel({ group, title, description, options, page = 0 }) {
+// states = { <value do sistema>: true | false } (utils/categoryStatus.js). Sistema sem entrada em states
+// (não tem liga/desliga) aparece sem emoji.
+function buildCategoryPanel({ group, title, description, options, page = 0, states = {} }) {
   const current = clampPage(page, options);
   const pages = pageCount(options);
   const slice = options.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
@@ -42,9 +48,11 @@ function buildCategoryPanel({ group, title, description, options, page = 0 }) {
   }
 
   for (const option of slice) {
+    const state = states[option.value];
+    const mark = state === undefined ? "" : `${state ? ON_EMOJI : OFF_EMOJI} `;
     container.addSectionComponents(
       new SectionBuilder()
-        .addTextDisplayComponents(text(`**${option.label}**\n-# ${option.description}`))
+        .addTextDisplayComponents(text(`${mark}**${option.label}**\n-# ${option.description}`))
         .setButtonAccessory(
           new ButtonBuilder()
             .setCustomId(`cat:${group}:open:${option.value}`)

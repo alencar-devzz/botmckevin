@@ -26,13 +26,14 @@ const OPCOES = [
   },
 ].sort((a, b) => a.label.localeCompare(b.label, "pt-BR")); // ordem alfabética: sistema novo entra no lugar certo sozinho
 
-function buildGeralPanel(page = 0) {
+function buildGeralPanel(page = 0, states = {}) {
   return buildCategoryPanel({
     group: "geral",
     title: "### Geral",
     description: "Logs, portaria, autoroles e convites do servidor.",
     options: OPCOES,
     page,
+    states,
   });
 }
 

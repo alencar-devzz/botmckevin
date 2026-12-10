@@ -78,8 +78,8 @@ async function handleHistory(interaction, action) {
   if (target === null) {
     // Voltar na primeira tela: sai do criador e volta para o painel "Outros"
     menuNav.reset(id);
-    const { buildOutrosPanel } = require("../ui/outros");
-    return interaction.update({ components: buildOutrosPanel() });
+    const { categoryPanel } = require("../utils/categoryPanels");
+    return interaction.update({ components: await categoryPanel("outros", interaction.guildId) });
   }
   if (target === "menuhome") return showMenuHome(interaction, { record: false });
   const draft = await load(interaction);

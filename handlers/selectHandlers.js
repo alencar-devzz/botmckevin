@@ -43,6 +43,7 @@ const {
 } = require("./roleManageHandlers");
 const { buildOutrosPanel } = require("../ui/outros");
 const { buildSistemasPanel } = require("../ui/sistemas");
+const { categoryPanel } = require("../utils/categoryPanels");
 const { buildMessageHome } = require("../ui/mensagemPanels");
 
 // Abre uma opção do menu principal. Usado pelo resultado da busca e pelos botões cat:sistemas:open:*.
@@ -58,19 +59,19 @@ async function openMainOption(interaction, value) {
     return openAparencia(interaction);
   }
   if (value === "geral") {
-    return respond(buildGeralPanel());
+    return respond(await categoryPanel("geral", interaction.guildId));
   }
   if (value === "comunidade") {
-    return respond(buildComunidadePanel());
+    return respond(await categoryPanel("comunidade", interaction.guildId));
   }
   if (value === "moderacao") {
-    return respond(buildModeracaoPanel());
+    return respond(await categoryPanel("moderacao", interaction.guildId));
   }
   if (value === "self") {
-    return respond(buildSelfPanel());
+    return respond(await categoryPanel("self", interaction.guildId));
   }
   if (value === "outros") {
-    return respond(buildOutrosPanel());
+    return respond(await categoryPanel("outros", interaction.guildId));
   }
 }
 

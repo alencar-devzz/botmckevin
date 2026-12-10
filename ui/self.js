@@ -17,13 +17,14 @@ const OPCOES = [
   },
 ].sort((a, b) => a.label.localeCompare(b.label, "pt-BR")); // ordem alfabética: sistema novo entra no lugar certo sozinho
 
-function buildSelfPanel(page = 0) {
+function buildSelfPanel(page = 0, states = {}) {
   return buildCategoryPanel({
     group: "self",
     title: "### Self",
     description: "Configurações do Self.",
     options: OPCOES,
     page,
+    states,
   });
 }
 

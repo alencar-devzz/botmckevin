@@ -30,13 +30,14 @@ const OPCOES = [
   },
 ].sort((a, b) => a.label.localeCompare(b.label, "pt-BR")); // ordem alfabética: sistema novo entra no lugar certo sozinho
 
-function buildComunidadePanel(page = 0) {
+function buildComunidadePanel(page = 0, states = {}) {
   return buildCategoryPanel({
     group: "comunidade",
     title: "### <:member2:1576685968679764251> Comunidade",
     description: "Configurações da comunidade e interações.",
     options: OPCOES,
     page,
+    states,
   });
 }
 

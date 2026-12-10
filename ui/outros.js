@@ -22,13 +22,14 @@ const OUTROS_OPCOES = [
   },
 ].sort((a, b) => a.label.localeCompare(b.label, "pt-BR")); // ordem alfabética: sistema novo entra no lugar certo sozinho
 
-function buildOutrosPanel(page = 0) {
+function buildOutrosPanel(page = 0, states = {}) {
   return buildCategoryPanel({
     group: "outros",
     title: "## Outros",
     description: "Ferramentas e utilitários adicionais do bot.",
     options: OUTROS_OPCOES,
     page,
+    states,
   });
 }
 

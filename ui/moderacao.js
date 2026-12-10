@@ -29,13 +29,14 @@ const OPCOES = [
   },
 ].sort((a, b) => a.label.localeCompare(b.label, "pt-BR")); // ordem alfabética: sistema novo entra no lugar certo sozinho
 
-function buildModeracaoPanel(page = 0) {
+function buildModeracaoPanel(page = 0, states = {}) {
   return buildCategoryPanel({
     group: "moderacao",
     title: "### <:Shield:1576685952070451551> Moderação",
     description: "Configurações de moderação e atendimento do servidor.",
     options: OPCOES,
     page,
+    states,
   });
 }
 

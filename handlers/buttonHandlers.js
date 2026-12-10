@@ -14,7 +14,7 @@ const {
 const { handleTagPanelButton, handleTagPanelVerify } = require("./tagPanelHandlers");
 const { buildOutrosPanel } = require("../ui/outros");
 const { buildSistemasPanel } = require("../ui/sistemas");
-const { getCategoryStates } = require("../utils/categoryStatus");
+const { categoryPanel } = require("../utils/categoryPanels");
 const { buildMessageHome } = require("../ui/mensagemPanels");
 const { handlePortariaButton } = require("./portariaHandlers");
 const { handleAparenciaButton } = require("./aparenciaHandlers");
@@ -217,10 +217,10 @@ async function handleButton(interaction) {
   if (customId.startsWith("main_btn:")) {
     const btn = customId.split(":")[1];
     if (btn === "sistemas") {
-      return interaction.update({ components: buildSistemasPanel(await getCategoryStates(interaction.guildId)) });
+      return interaction.update({ components: buildSistemasPanel() });
     }
     if (btn === "outros") {
-      return interaction.update({ components: buildOutrosPanel() });
+      return interaction.update({ components: await categoryPanel("outros", interaction.guildId) });
     }
     // Compatibilidade: atalhos diretos ainda usados pela busca (aparencia, comunidade, moderacao)
     const { openMainOption } = require("./selectHandlers");
@@ -238,7 +238,7 @@ async function handleButton(interaction) {
       if (action === "prev" || action === "next") {
         const page = Math.max(0, Number(arg) || 0);
         rememberCategoryPage(messageId, "outros", page);
-        return interaction.update({ components: buildOutrosPanel(page) });
+        return interaction.update({ components: await categoryPanel("outros", interaction.guildId, page) });
       }
       if (action === "open") {
         const { OUTROS_OPCOES } = require("../ui/outros");
@@ -260,8 +260,7 @@ async function handleButton(interaction) {
     if (action === "prev" || action === "next") {
       const page = Math.max(0, Number(arg) || 0);
       rememberCategoryPage(messageId, group, page);
-      const build = group === "geral" ? buildGeralPanel : group === "moderacao" ? buildModeracaoPanel : group === "self" ? buildSelfPanel : buildComunidadePanel;
-      return interaction.update({ components: build(page) });
+      return interaction.update({ components: await categoryPanel(group, interaction.guildId, page) });
     }
 
     if (action === "open") {
@@ -299,15 +298,15 @@ async function handleButton(interaction) {
 
     case "back_sistemas": {
       // Dentro de uma categoria (Comunidade, Moderação, Self): volta para a página Sistemas
-      return interaction.update({ components: buildSistemasPanel(await getCategoryStates(interaction.guildId)) });
+      return interaction.update({ components: buildSistemasPanel() });
     }
 
     case "back_geral": {
-      return interaction.update({ components: buildGeralPanel(recallCategoryPage(interaction.message?.id, "geral")) });
+      return interaction.update({ components: await categoryPanel("geral", interaction.guildId, recallCategoryPage(interaction.message?.id, "geral")) });
     }
 
     case "back_moderacao": {
-      return interaction.update({ components: buildModeracaoPanel(recallCategoryPage(interaction.message?.id, "moderacao")) });
+      return interaction.update({ components: await categoryPanel("moderacao", interaction.guildId, recallCategoryPage(interaction.message?.id, "moderacao")) });
     }
 
     // ── Bio Panel (configuração e verificação pública) ───────────────────────
@@ -329,15 +328,15 @@ async function handleButton(interaction) {
     }
 
     case "back_self": {
-      return interaction.update({ components: buildSelfPanel(recallCategoryPage(interaction.message?.id, "self")) });
+      return interaction.update({ components: await categoryPanel("self", interaction.guildId, recallCategoryPage(interaction.message?.id, "self")) });
     }
 
     case "back_comunidade": {
-      return interaction.update({ components: buildComunidadePanel(recallCategoryPage(interaction.message?.id, "comunidade")) });
+      return interaction.update({ components: await categoryPanel("comunidade", interaction.guildId, recallCategoryPage(interaction.message?.id, "comunidade")) });
     }
 
     case "back_outros": {
-      return interaction.update({ components: buildOutrosPanel(recallCategoryPage(interaction.message?.id, "outros")) });
+      return interaction.update({ components: await categoryPanel("outros", interaction.guildId, recallCategoryPage(interaction.message?.id, "outros")) });
     }
 
     default:
