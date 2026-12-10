@@ -51,7 +51,6 @@ const ROOTS = [
   { prefix: "bumpcfg_", trail: [MODERACAO, "Bump"], home: ["Bump reminder"] },
   // noArrows: a tela já tem os próprios toggles (on4/off4) por recurso, não pode virar lista com setas
   { prefix: "pcall_", trail: ["Outros", "Presença em call"], home: ["Presença em call"], noArrows: true },
-  { prefix: "em:", trail: [COMUNIDADE, "Evento de Moedas"], home: ["Evento de Moedas"] },
   // Criador de mensagens aberto pelo /menu (só ele tem a linha de navegação msg:hist:*)
   // noArrows: telas de navegação/editor que NÃO viram lista com setas (só as telas de configuração viram)
   { prefix: "msg:hist:", trail: ["Outros", "Criador de mensagens"], home: ["Criador de mensagens"], noArrows: true },
@@ -347,15 +346,6 @@ const META = [
   [/^port_color:/, { desc: "Cor da barra lateral da mensagem.", icon: "brush" }],
   [/^port_style:/, { desc: "Container (com mídia) ou texto comum.", icon: "gear" }],
   [/^port_delay:/, { desc: "Apaga a mensagem depois de um tempo.", icon: "trash" }],
-  // Evento de Moedas
-  [/^em:comando$/, { desc: "Palavra que as pessoas digitam para participar.", icon: "pencil" }],
-  [/^em:emoji$/, { desc: "Emoji que o bot usa para reagir.", icon: "pencil" }],
-  [/^em:recompensa$/, { desc: "Mínimo e máximo de moedas por evento.", icon: "gear" }],
-  [/^em:intervalo$/, { desc: "Tempo entre um evento e outro.", icon: "clock" }],
-  [/^em:janela$/, { desc: "Tempo para participar de cada evento.", icon: "clock" }],
-  [/^em:limpeza$/, { desc: "O que o bot apaga depois do evento.", icon: "trash" }],
-  [/^em:ed:embed:home$/, { desc: "Texto, imagem e cor da mensagem do evento.", icon: "pencil" }],
-  [/^em:ed:win:home$/, { desc: "Texto, imagem e cor da mensagem do ganhador.", icon: "pencil" }],
 ];
 
 const metaOf = (customId) => META.find(([re]) => re.test(String(customId ?? "")))?.[1] ?? null;

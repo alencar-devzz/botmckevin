@@ -34,7 +34,6 @@ const MODAL_BUTTONS = [
   /^cpn_limit$/, // painel da call: limite de pessoas
   /^clcfg_edit(:|$)/, // comando cl
   /^nukecfg_(edit|text|color|media)(:|$)/, // comando nnuke
-  /^em:(emoji:pick|comando:edit|ed:(embed|win):(txt|img|thumb|hex))$/, // evento de moedas: emoji, comando e editor das mensagens
   /^msg:(txt:edit|med:(main|thumb)|look:hex|aud:set)$/, // criador de mensagens
   /^msg:btn:(add|edit)(:|$)/,
   /^msg:rsp:(txt|img|thumb|hex)(:|$)/,

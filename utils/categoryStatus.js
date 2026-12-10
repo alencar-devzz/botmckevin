@@ -5,7 +5,6 @@ const PostConfig = require("../database/models/PostConfig");
 const CallHubConfig = require("../database/models/CallHubConfig");
 const ClConfig = require("../database/models/ClConfig");
 const SpotifyConfig = require("../database/models/SpotifyConfig");
-const EventoMoedas = require("../database/models/EventoMoedas");
 const AusentesConfig = require("../database/models/AusentesConfig");
 const RoleManageConfig = require("../database/models/RoleManageConfig");
 const NukeConfig = require("../database/models/NukeConfig");
@@ -45,7 +44,6 @@ const CHECKS = {
     calls: async (guildId) => (await read(CallHubConfig, guildId, "enabled"))?.enabled !== false,
     cl: async (guildId) => (await read(ClConfig, guildId, "enabled"))?.enabled !== false,
     spotify: async (guildId) => (await read(SpotifyConfig, guildId, "enabled"))?.enabled !== false,
-    eventoMoedas: async (guildId) => (await read(EventoMoedas, guildId, "enabled"))?.enabled === true, // padrão: desligado
     ausentes: async (guildId) => (await read(AusentesConfig, guildId, "enabled"))?.enabled !== false,
   },
 

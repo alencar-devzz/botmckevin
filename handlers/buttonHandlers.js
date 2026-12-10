@@ -44,7 +44,6 @@ const { handleEmojiButton } = require("./addEmojiHandlers");
 const { handleFigButton } = require("./figurinhaHandlers");
 const { handleSorteioButton } = require("./sorteioHandlers");
 const { handleInvitesConfigButton } = require("./convitesConfigHandlers");
-const { handleEventoMoedasButton } = require("./eventoMoedasHandlers");
 const { handleUnbanallButton } = require("./unbanallHandlers");
 
 const {
@@ -68,11 +67,6 @@ async function handleButton(interaction) {
   // Painel do comando /sorteio e botões dos sorteios publicados
   if (customId.startsWith("sr:")) {
     return handleSorteioButton(interaction);
-  }
-
-  // Evento de Moedas (/menu > Comunidade > Evento de Moedas)
-  if (customId.startsWith("em:")) {
-    return handleEventoMoedasButton(interaction);
   }
 
   // Painel do comando unbanall (desbanimento em massa)

@@ -6,7 +6,6 @@ const { sweepCalls } = require("../utils/callHub");
 const { startCallKeeper } = require("../utils/callKeeper");
 const { initAll: initCallPresence } = require("../utils/callPresence/engine");
 const { restoreCardTimers } = require("../utils/spotify/autoDelete");
-const { initAll: initEventoMoedas } = require("../utils/eventoMoedas/engine");
 const { restoreTempBans } = require("../utils/portaria");
 const { getSpotifyConfig } = require("../utils/spotify/store");
 const { prefetchCardImages } = require("../utils/spotify/card");
@@ -47,13 +46,6 @@ module.exports = {
       await restoreCardTimers(client);
     } catch (err) {
       console.error("[SPOTIFY] Erro ao retomar as exclusões automáticas:", err.message);
-    }
-
-    // Evento de Moedas: inicia os timers de todos os servidores com evento ativo
-    try {
-      await initEventoMoedas(client);
-    } catch (err) {
-      console.error("[EVENTO MOEDAS] Erro ao iniciar os timers:", err.message);
     }
 
     // Portaria: retoma os desbanimentos do filtro de contas novas ("Banir por 30 minutos")
