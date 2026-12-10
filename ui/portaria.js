@@ -97,7 +97,7 @@ function header(title, current, toggle) {
 // Linha de baixo (fora dos containers): só o voltar.
 // Na Visão geral volta para a aba da categoria Geral (onde a Portaria fica); nas outras abas volta para a Visão geral.
 function navRow(current) {
-  return inRow(iconButton(current === "main" ? "back_geral" : "port_back", EMOJI.back));
+  return inRow(labelButton(current === "main" ? "back_geral" : "port_back", "Voltar"));
 }
 
 function channelSelect(customId, placeholder, guild, channelIds, max = 1) {
