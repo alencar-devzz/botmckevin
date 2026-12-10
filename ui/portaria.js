@@ -36,7 +36,9 @@ const EMOJI = {
   on: { name: "on4", id: "1579996428456034514" },
   off: { name: "off4", id: "1579996465475100862" },
   more: { name: "more", id: "1576686110333992990" },
-  gear: { name: "settings2", id: "1579714999436185761" },
+  right: { name: "right2", id: "1576686028587012217" },
+  back: { name: "return", id: "1576686097830781123" },
+  search: { name: "lupa", id: "1576686122501808438" },
   reload: { name: "reload2", id: "1576686116386381984" },
 };
 
@@ -92,10 +94,11 @@ function header(title, current, toggle) {
   return head;
 }
 
-// Linha de baixo (fora dos containers): voltar · atualizar
+// Linha de baixo (fora dos containers): voltar · buscar · atualizar
 function navRow(current) {
   return inRow(
-    labelButton(current === "main" ? "back_geral" : "port_back", "Voltar"),
+    iconButton(current === "main" ? "back_comunidade" : "port_back", EMOJI.back),
+    iconButton("menu_search", EMOJI.search),
     iconButton(`port_refresh:${current}`, EMOJI.reload)
   );
 }
@@ -165,7 +168,7 @@ function buildPortariaPanel(guild, config) {
               : `Mensagem de ${noun} ativa em ${ids.map((id) => `<#${id}>`).join(" ")}.`
         }`,
       ],
-      iconButton(`port_open:${name === "Saída" ? "leave" : "welcome"}`, EMOJI.gear)
+      iconButton(`port_open:${name === "Saída" ? "leave" : "welcome"}`, EMOJI.right)
     );
 
   // Como nas imagens, sem toggle no topo; ele só aparece se a portaria inteira estiver desligada (para religar)

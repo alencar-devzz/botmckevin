@@ -28,6 +28,8 @@ const clip = (value, max) => {
 const row = (...components) => new ActionRowBuilder().addComponents(...components);
 const btn = (id, label, style = ButtonStyle.Secondary, disabled = false) =>
   new ButtonBuilder().setCustomId(id).setLabel(clip(label, 80)).setStyle(style).setDisabled(Boolean(disabled));
+// Botão só com a seta (right2): abre a próxima aba do sistema
+const next = (id) => new ButtonBuilder().setCustomId(id).setEmoji({ name: "right2", id: "1576686028587012217" }).setStyle(ButtonStyle.Secondary);
 const yesNo = (value) => (value ? "Sim" : "Não");
 const num = (n) => Number(n ?? 0).toLocaleString("pt-BR");
 
@@ -58,9 +60,9 @@ function buildInviteHome(guild, cfg, overview) {
 
   const controls = group("Ajustes rápidos", "Os controles principais do sistema, cada um na sua linha.");
   addSetting(controls, "Sistema de convites", `Agora: ${stateTag(cfg.enabled)}. Liga ou desliga a contagem de convites.`, btn("invcfg_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success));
-  addSetting(controls, "Recompensas", "Cargos entregues quando alguém bate uma meta de convites.", btn("invcfg_page:rewards", "Abrir"));
-  addSetting(controls, "Configuração", "Regras de contagem e demais opções do sistema.", btn("invcfg_page:settings", "Abrir"));
-  addBackButton(controls, "back_geral");
+  addSetting(controls, "Recompensas", "Cargos entregues quando alguém bate uma meta de convites.", next("invcfg_page:rewards"));
+  addSetting(controls, "Configuração", "Regras de contagem e demais opções do sistema.", next("invcfg_page:settings"));
+  addBackButton(controls, "back_comunidade");
 
   return [header, status, controls];
 }

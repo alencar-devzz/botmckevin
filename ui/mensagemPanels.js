@@ -147,7 +147,7 @@ function buildOverview({ guild, draft, report }) {
     .addSectionComponents(
       new SectionBuilder()
         .addTextDisplayComponents(text("**Áudio**\n-# arquivo de áudio ou vídeo enviado junto com a mensagem"))
-        .setButtonAccessory(btn("msg:go:audio", "Abrir"))
+        .setButtonAccessory(iconBtn("msg:go:audio", RIGHT_EMOJI))
     )
     .addActionRowComponents(row(btn("msg:prev", "Ver prévia")));
 

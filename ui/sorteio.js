@@ -39,6 +39,7 @@ const EMOJI = {
   interaction: "<:interaction:1576686140130459881>",
   pencil2: "<:pencil4:1579704719960580226>",
   trash: "<:trash:1576686145683718164>",
+  right: "<:right2:1576686028587012217>",
 };
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3800));
@@ -238,7 +239,7 @@ function homeView(guild, doc, tab) {
     .addSectionComponents(
       section(btn(`sr:aj:${id}`, "Editar", ButtonStyle.Secondary, ended, EMOJI.pencil), "**Prêmio e prazo**\n-# Nome interno, prêmio, vencedores e duração."),
       section(btn(`sr:rq:${id}`, "Editar", ButtonStyle.Secondary, ended, EMOJI.pencil), "**Requisitos e chances**\n-# Quem pode participar e cargos com bônus."),
-      section(btn(`sr:en:${id}`, "Abrir", ButtonStyle.Secondary, false, EMOJI.pencil), `**Entrada e participantes**\n-# Participação por ${doc.entryMode === "reaction" ? "reação" : "botão"} e botão de participantes.`)
+      section(iconBtn(`sr:en:${id}`, EMOJI.right), `**Entrada e participantes**\n-# Participação por ${doc.entryMode === "reaction" ? "reação" : "botão"} e botão de participantes.`)
     );
 
   // Seção "Avisos e mensagens": o editor da mensagem publicada, o aviso ao vencedor e o anúncio do ganhador
@@ -246,8 +247,8 @@ function homeView(guild, doc, tab) {
     .addTextDisplayComponents(text(`### ${EMOJI.pencil2 ?? ""} Avisos e mensagens\n-# Tudo o que o sorteio escreve: mensagem publicada, aviso por DM e anúncio do resultado.`))
     .addSectionComponents(
       section(btn(`sr:ed:${id}:0`, "Editar", ButtonStyle.Primary, false, EMOJI.pencil), "**Editar mensagem**\n-# Texto, imagens e botões da mensagem publicada."),
-      section(btn(`sr:en:${id}:dm`, "Abrir", ButtonStyle.Secondary, false, EMOJI.pencil), `**Aviso ao vencedor**\n-# Mensagem privada: ${onOff(doc.dm?.enabled)}.`),
-      section(btn(`sr:wn:${id}`, "Abrir", ButtonStyle.Secondary, false, EMOJI.pencil), "**Mensagem do ganhador**\n-# Anúncio do resultado no canal: texto, cor, imagem e botão.")
+      section(iconBtn(`sr:en:${id}:dm`, EMOJI.right), `**Aviso ao vencedor**\n-# Mensagem privada: ${onOff(doc.dm?.enabled)}.`),
+      section(iconBtn(`sr:wn:${id}`, EMOJI.right), "**Mensagem do ganhador**\n-# Anúncio do resultado no canal: texto, cor, imagem e botão.")
     );
 
   const tabsRow = box().addActionRowComponents(

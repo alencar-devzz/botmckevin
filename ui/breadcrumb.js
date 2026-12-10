@@ -14,7 +14,6 @@
 
 const TYPE = { ActionRow: 1, Button: 2, Section: 9, TextDisplay: 10, Separator: 14, Container: 17 };
 
-const GERAL = "Geral";
 const COMUNIDADE = "Comunidade";
 const MODERACAO = "Moderação";
 const SELF = "Self";
@@ -25,22 +24,20 @@ const ROOTS = [
   // noArrows: o Status tem um par Ativar/Desativar por módulo; sem isso o 1º "Ativar" iria parar no título
   { prefix: "apar_", trail: ["Aparência"], home: ["Aparência e prefixo", "Aparência do bot"], noArrows: true },
   // editor da mensagem da Portaria (estilo /mensagem): ícones à direita e setas, não vira lista automática
-  { prefix: "port_ed", trail: [GERAL, "Portaria"], noArrows: true },
+  { prefix: "port_ed", trail: [COMUNIDADE, "Portaria"], noArrows: true },
   // telas da Portaria desenhadas à mão (cabeçalho com seletor, ícones à direita e a linha de voltar/buscar/atualizar)
-  { prefix: "port_", trail: [GERAL, "Portaria"], noArrows: true },
-  { prefix: "autoroles_", trail: [GERAL, "Autoroles"] },
-  // telas desenhadas à mão (cabeçalho com liga/desliga, estado, containers e o Voltar na linha de baixo)
-  { prefix: "pcfg_", trail: [COMUNIDADE, "Instagram"], home: ["Feeds do Instagram", "Posts e Instagram"], noArrows: true },
+  { prefix: "port_", trail: [COMUNIDADE, "Portaria"], noArrows: true },
+  { prefix: "autoroles_", trail: [COMUNIDADE, "Autoroles"] },
+  { prefix: "pcfg_", trail: [COMUNIDADE, "Posts"], home: ["Posts e Instagram"] },
   { prefix: "chcfg_", trail: [COMUNIDADE, "Calls"], home: ["Gerenciador de calls"] },
   { prefix: "clcfg_", trail: [COMUNIDADE, "cl"], home: ["Comando cl"] },
   { prefix: "sptcfg_", trail: [COMUNIDADE, "Spotify"], home: ["Comando spotify"] },
-  { prefix: "invcfg_", trail: [GERAL, "Convites"] },
+  { prefix: "invcfg_", trail: [COMUNIDADE, "Convites"] },
   // tela inicial: tem os próprios grupos de botões com emoji on4/off4 (o select do canal é o 1º id da tela), não vira lista
   { prefix: "ausentes_channel", trail: [COMUNIDADE, "Ausentes"], home: ["Canal de ausentes"], noList: true },
   { prefix: "ausentes_", trail: [COMUNIDADE, "Ausentes"], home: ["Canal de ausentes"] },
   { prefix: "tcfg_", trail: [MODERACAO, "Tickets"], home: ["Tickets"], noList: true },
-  // noList: botões continuam como botões normais (igual às imagens de referência), só o Ativar/Desativar sobe para o título
-  { prefix: "logs_", trail: [GERAL, "Logs"], home: ["Logs e registros"], noList: true },
+  { prefix: "logs_", trail: [MODERACAO, "Logs"], home: ["Logs e registros"] },
   // editor da aparência do painel de cargos (estilo /mensagem): ícones à direita e setas, não vira lista automática
   { prefix: "rmcfg_ed", trail: [MODERACAO, "Cargos"], home: ["Gerenciamento de cargos"], noArrows: true },
   { prefix: "rmcfg_", trail: [MODERACAO, "Cargos"], home: ["Gerenciamento de cargos"] },
@@ -58,7 +55,6 @@ const ROOTS = [
   // Criador de mensagens aberto pelo /menu (só ele tem a linha de navegação msg:hist:*)
   // noArrows: telas de navegação/editor que NÃO viram lista com setas (só as telas de configuração viram)
   { prefix: "msg:hist:", trail: ["Outros", "Criador de mensagens"], home: ["Criador de mensagens"], noArrows: true },
-  { prefix: "cat:geral:", trail: [GERAL], home: ["Geral"], noArrows: true },
   { prefix: "cat:comunidade:", trail: [COMUNIDADE], home: ["Comunidade"], noArrows: true },
   { prefix: "cat:moderacao:", trail: [MODERACAO], noArrows: true },
   { prefix: "cat:self:", trail: [SELF], noArrows: true },
