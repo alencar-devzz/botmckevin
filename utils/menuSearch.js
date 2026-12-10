@@ -18,6 +18,7 @@ const KEYWORDS = {
   "main:geral": ["geral", "basico", "logs", "portaria", "autoroles", "convites", "servidor"],
   "main:comunidade": ["interacao", "membros", "servidor", "engajamento"],
   "main:self": ["self", "pessoal", "conta"],
+  "main:outros": ["outros", "ferramentas", "utilitarios", "extras", "adicionais"],
   "main:moderacao": ["moderar", "staff", "equipe", "seguranca", "atendimento"],
   "geral:portaria": ["boas vindas", "bem vindo", "bem vindos", "welcome", "entrada", "saida", "dm", "filtro", "conta", "idade", "recepcao", "join"],
   "geral:autoroles": ["autorole", "auto role", "cargo automatico", "cargos automaticos", "cargo ao entrar"],

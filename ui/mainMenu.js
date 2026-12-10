@@ -45,6 +45,11 @@ const SISTEMAS = [
     description: "Verificação de bio, status e pronomes com cargos automáticos.",
     value: "self",
   },
+  {
+    label: "Outros",
+    description: "Criador de mensagens, presença em call, sorteios e outras ferramentas.",
+    value: "outros",
+  },
 ];
 
 // Lista de sistemas da categoria "Outros"

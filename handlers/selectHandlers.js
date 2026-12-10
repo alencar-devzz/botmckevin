@@ -69,6 +69,9 @@ async function openMainOption(interaction, value) {
   if (value === "self") {
     return respond(buildSelfPanel());
   }
+  if (value === "outros") {
+    return respond(buildOutrosPanel());
+  }
 }
 
 // Opções da categoria Moderação (busca e cat:moderacao:open:*)

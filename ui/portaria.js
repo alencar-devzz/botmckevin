@@ -37,7 +37,6 @@ const EMOJI = {
   off: { name: "off4", id: "1579996465475100862" },
   more: { name: "more", id: "1576686110333992990" },
   gear: { name: "settings2", id: "1579714999436185761" },
-  search: { name: "lupa", id: "1576686122501808438" },
   reload: { name: "reload2", id: "1576686116386381984" },
 };
 
@@ -93,11 +92,10 @@ function header(title, current, toggle) {
   return head;
 }
 
-// Linha de baixo (fora dos containers): voltar · buscar · atualizar
+// Linha de baixo (fora dos containers): voltar · atualizar
 function navRow(current) {
   return inRow(
     labelButton(current === "main" ? "back_geral" : "port_back", "Voltar"),
-    iconButton("menu_search", EMOJI.search),
     iconButton(`port_refresh:${current}`, EMOJI.reload)
   );
 }
