@@ -14,6 +14,7 @@ const {
 
 const EMOJI = {
   home: { name: "home", id: "1576686016629051475" },
+  categories: { name: "left2", id: "1576686022643814480" },
   open: { name: "settings2", id: "1579714999436185761" },
 };
 
@@ -60,7 +61,8 @@ function buildOutrosPanel() {
   }
 
   const nav = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId("back_main").setEmoji(EMOJI.home).setStyle(ButtonStyle.Secondary)
+    new ButtonBuilder().setCustomId("back_main").setEmoji(EMOJI.home).setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId("back_sistemas").setEmoji(EMOJI.categories).setStyle(ButtonStyle.Secondary)
   );
 
   return [container, nav];
