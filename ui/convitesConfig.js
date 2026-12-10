@@ -62,7 +62,7 @@ function buildInviteHome(guild, cfg, overview) {
   addSetting(controls, "Sistema de convites", `Agora: ${stateTag(cfg.enabled)}. Liga ou desliga a contagem de convites.`, btn("invcfg_toggle", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success));
   addSetting(controls, "Recompensas", "Cargos entregues quando alguém bate uma meta de convites.", next("invcfg_page:rewards"));
   addSetting(controls, "Configuração", "Regras de contagem e demais opções do sistema.", next("invcfg_page:settings"));
-  addBackButton(controls, "back_comunidade");
+  addBackButton(controls, "back_geral");
 
   return [header, status, controls];
 }

@@ -141,10 +141,8 @@ function block(title, hint, ...children) {
 const inRow = (...components) => new ActionRowBuilder().addComponents(...components);
 
 // Linha de navegação fora dos containers: voltar + atualizar
-function navRow(backId, refreshId = null) {
-  const buttons = [labelButton(backId, "Voltar")];
-  if (refreshId) buttons.push(iconButton(refreshId, EMOJI.reload));
-  return inRow(...buttons);
+function navRow(backId) {
+  return inRow(labelButton(backId, "Voltar"));
 }
 
 // ---------- cabeçalho com seletor de seções ----------

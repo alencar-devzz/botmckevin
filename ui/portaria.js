@@ -22,7 +22,7 @@ const { greetingChannelIds } = require("../utils/portaria");
 // Visual: cada tela tem um cabeçalho com o título, o caminho (Painel › ...), o liga/desliga no canto e o
 // seletor "Escolha o que configurar" logo abaixo. Cada assunto fica no seu container, com o título em
 // destaque, a descrição em cinza e o botão à direita. Na linha de baixo, fora dos containers, ficam os
-// três ícones de navegação: voltar, buscar e atualizar.
+// ícone de navegação: voltar.
 //
 // O caminho "Painel › Comunidade › Portaria" é montado sozinho por ui/breadcrumb.js a partir do título.
 // ---------------------------------------------------------------------------
@@ -94,13 +94,10 @@ function header(title, current, toggle) {
   return head;
 }
 
-// Linha de baixo (fora dos containers): voltar · buscar · atualizar
+// Linha de baixo (fora dos containers): só o voltar.
+// Na Visão geral volta para a aba da categoria Geral (onde a Portaria fica); nas outras abas volta para a Visão geral.
 function navRow(current) {
-  return inRow(
-    iconButton(current === "main" ? "back_comunidade" : "port_back", EMOJI.back),
-    iconButton("menu_search", EMOJI.search),
-    iconButton(`port_refresh:${current}`, EMOJI.reload)
-  );
+  return inRow(iconButton(current === "main" ? "back_geral" : "port_back", EMOJI.back));
 }
 
 function channelSelect(customId, placeholder, guild, channelIds, max = 1) {

@@ -76,10 +76,9 @@ function feedState(feed) {
   return feed.enabled ? "Ativo" : "Desativado";
 }
 
-function navRow(backId, refreshId) {
+function navRow(backId) {
   return new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId(backId).setLabel("Voltar").setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId(refreshId).setEmoji({ ...RELOAD }).setStyle(ButtonStyle.Secondary)
+    new ButtonBuilder().setCustomId(backId).setLabel("Voltar").setStyle(ButtonStyle.Secondary)
   );
 }
 
