@@ -7,16 +7,22 @@ const voice = require("../utils/logs/voice");
 const channels = require("../utils/logs/channels");
 const roles = require("../utils/logs/roles");
 const bots = require("../utils/logs/bots");
+const { track } = require("../utils/logs/outbox");
 
 // Envolve cada evento para que um erro em um log nunca derrube o bot nem os outros eventos
+// Cada execução é rastreada: no desligamento o bot espera os logs já em andamento terminarem.
 const wrap = (event) => ({
   ...event,
   async execute(...args) {
-    try {
-      await event.execute(...args);
-    } catch (err) {
-      console.error(`[LOGS] Erro no evento "${event.name}":`, err);
-    }
+    const task = (async () => {
+      try {
+        await event.execute(...args);
+      } catch (err) {
+        console.error(`[LOGS] Erro no evento "${event.name}":`, err);
+      }
+    })();
+    track(task);
+    await task;
   },
 });
 

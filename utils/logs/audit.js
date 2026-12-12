@@ -1,3 +1,5 @@
+const { markSeen } = require("./seen");
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // O Discord junta apagamentos seguidos do mesmo executor/alvo/canal na MESMA entrada (só aumenta extra.count)
@@ -27,7 +29,10 @@ async function findAudit(guild, types, targetId, { match, maxAge = 15000, tries 
       for (const e of logs.entries.values()) {
         if (typeof e.extra?.count === "number") seenCounts.set(e.id, e.extra.count);
       }
-      if (entry) return entry;
+      if (entry) {
+        markSeen(entry.id); // já virou log: a recuperação depois do reinício não repete
+        return entry;
+      }
     } catch {
       return null; // sem permissão de ver o registro de auditoria
     }

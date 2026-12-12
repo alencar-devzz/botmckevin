@@ -29,10 +29,18 @@ async function run(key) {
   }
 }
 
+// Envia agora tudo o que ainda estava esperando a janela de agrupamento (usado ao desligar o bot)
+async function flushAll() {
+  for (const [key, bucket] of [...buckets]) {
+    clearTimeout(bucket.timer);
+    await run(key);
+  }
+}
+
 // Lista curta: mostra até `max` itens e "+N"
 function listLimited(lines, max = 15) {
   if (lines.length <= max) return lines;
   return [...lines.slice(0, max), `… e mais ${lines.length - max}`];
 }
 
-module.exports = { add, listLimited };
+module.exports = { add, listLimited, flushAll };
