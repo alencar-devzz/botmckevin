@@ -266,7 +266,11 @@ function buildUnbanFile(guild, job, executor) {
     lines.push(...job.skippedIds.map((id) => `${id} | ${who(id)}`));
   }
 
-  return new AttachmentBuilder(Buffer.from(lines.join("\n"), "utf8"), { name: `desbanidos-${guild.id}.txt` });
+  // O Discord recusa anexos grandes demais (e a log inteira deixaria de sair): corta a lista se passar de ~8 MB
+  let buf = Buffer.from(lines.join("\n"), "utf8");
+  if (buf.length > 8_000_000) buf = Buffer.concat([buf.subarray(0, 7_900_000), Buffer.from("\n... (lista cortada: arquivo grande demais)")]);
+
+  return new AttachmentBuilder(buf, { name: `desbanidos-${guild.id}.txt` });
 }
 
 // Um único log para o desbanimento em massa inteiro (os logs individuais ficam de fora)

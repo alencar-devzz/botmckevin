@@ -3,6 +3,7 @@ const { activeCategory, deliver } = require("./send");
 const { findAudit } = require("./audit");
 const { code, userChip, executorChip, roleChip, permName, stamp, field, group } = require("./format");
 const { botRole } = require("./botRole");
+const { getCommandExit } = require("./suppress");
 
 // Permissões que merecem atenção quando um bot recebe
 const DANGEROUS = [
@@ -117,6 +118,68 @@ module.exports = [
         title: "Bot adicionado ao servidor",
         thumbnail: user.displayAvatarURL(),
         items,
+      });
+    },
+  },
+
+  // Bot banido (vai para o canal de Logs de bots; o log de Banimentos continua separado)
+  {
+    name: "guildBanAdd",
+    async execute(ban) {
+      const { guild, user } = ban;
+      if (!user?.bot) return;
+
+      const cfg = await activeCategory(guild, "bots", false);
+      if (!cfg) return;
+
+      const entry = await findAudit(guild, AuditLogEvent.MemberBanAdd, user.id);
+      await deliver(guild, cfg, {
+        title: "Bot banido",
+        thumbnail: user.displayAvatarURL(),
+        items: [
+          group("Bot", [userChip(user)]),
+          group("Detalhes", [
+            field("Tag", code(user.username)),
+            field("ID", code(user.id)),
+            field("Conta criada em", stamp(user.createdTimestamp)),
+            field("Motivo", entry?.reason ?? ban.reason ?? "Não informado"),
+          ]),
+          field("Por", executorChip(entry)),
+        ],
+      });
+    },
+  },
+
+  // Bot expulso (ou removido do servidor por alguém). Se o bot só saiu sozinho, não há registro e nada é enviado.
+  {
+    name: "guildMemberRemove",
+    async execute(member) {
+      const { guild } = member;
+      const user = member.user;
+      if (!user?.bot) return;
+      if (getCommandExit(guild.id, user.id) === "ban") return; // banimento: o log sai em guildBanAdd
+
+      const cfg = await activeCategory(guild, "bots", false);
+      if (!cfg) return;
+
+      const entry = await findAudit(guild, AuditLogEvent.MemberKick, user.id);
+      if (!entry) return; // saiu sozinho ou foi banido
+
+      const role = botRole(guild, user.id);
+      await deliver(guild, cfg, {
+        title: "Bot expulso",
+        thumbnail: user.displayAvatarURL(),
+        items: [
+          group("Bot", [userChip(user)]),
+          group("Detalhes", [
+            field("Tag", code(user.username)),
+            field("ID", code(user.id)),
+            member.joinedTimestamp && field("Entrou em", stamp(member.joinedTimestamp)),
+            role && field("Cargo do bot", `<@&${role.id}> ${code(role.name)}`),
+            field("Motivo", entry.reason ?? "Não informado"),
+          ]),
+          field("Por", executorChip(entry)),
+        ],
       });
     },
   },

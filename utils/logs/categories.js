@@ -27,7 +27,7 @@ const LOG_CATEGORIES = {
   bots: {
     label: "Bots",
     option: "Logs de bots",
-    description: "Bots adicionados ao servidor, com todos os detalhes.",
+    description: "Bots adicionados, expulsos e banidos do servidor.",
     slug: "bots",
     noIgnoreBots: true, // sem botão "Ignorar bots" nem aviso: esta categoria só registra bots
     events: [
@@ -36,6 +36,7 @@ const LOG_CATEGORIES = {
       "Cargo do bot (posição, cor, exibição) e as permissões que ele recebeu",
       "Alerta quando o bot entra como Administrador ou com permissões sensíveis",
       "O cargo criado pelo Discord para o bot não aparece mais em Logs de cargos",
+      "Bot expulso ou banido (executor e motivo)",
     ],
   },
   banimentos: {
