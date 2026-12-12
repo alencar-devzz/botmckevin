@@ -121,4 +121,4 @@ function authorFromStored(stored) {
   };
 }
 
-module.exports = { saveMessage, getStored, getManyStored, swapContent, removeStored, authorFromStored, flushPending: flush };
+module.exports = { saveMessage, getStored, getManyStored, swapContent, removeStored, authorFromStored };

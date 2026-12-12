@@ -9,8 +9,6 @@ const { restoreCardTimers } = require("../utils/spotify/autoDelete");
 const { restoreTempBans } = require("../utils/portaria");
 const { getSpotifyConfig } = require("../utils/spotify/store");
 const { prefetchCardImages } = require("../utils/spotify/card");
-const { startOutbox } = require("../utils/logs/outbox");
-const { startCatchUp } = require("../utils/logs/catchup");
 
 // Servidor onde os slash commands são registrados (pode trocar pela variável GUILD_ID).
 const GUILD_ID = process.env.GUILD_ID || "1542321888175456357";
@@ -20,14 +18,6 @@ module.exports = {
   once: true,
   async execute(client) {
     console.log(`[BOT] Online como ${client.user.tag}`);
-
-    // Logs que ficaram pendentes no reinício anterior (e novas falhas passageiras) são reenviadas
-    try {
-      startOutbox(client);
-      startCatchUp(client); // recupera banimentos, expulsões e bots adicionados enquanto o bot esteve fora
-    } catch (err) {
-      console.error("[LOGS] Erro ao iniciar o reenvio de logs pendentes:", err.message);
-    }
 
     // Presença em call (/menu > Moderação): volta para a call salva no MongoDB e passa a mantê-la.
     // Sem isso o bot saía da call a cada reinício e nunca voltava.

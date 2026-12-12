@@ -71,15 +71,10 @@ async function shutdown(signal) {
   if (shuttingDown) return;
   shuttingDown = true;
   console.log(`[SHUTDOWN] ${signal} recebido, desligando...`);
-  const force = setTimeout(() => process.exit(0), 12000);
+  const force = setTimeout(() => process.exit(0), 10000);
   force.unref();
   try {
     await stopKeepAliveServer();
-    // Logs que já estavam sendo montados ou esperando o agrupamento saem antes de desligar
-    await require("./utils/logs/batch").flushAll().catch(() => {});
-    await require("./utils/logs/messageStore").flushPending().catch(() => {});
-    await require("./utils/logs/outbox").drain(7000).catch(() => {});
-    await require("./utils/logs/seen").beat().catch(() => {}); // último momento no ar: de lá em diante o próximo boot recupera
     await client.destroy();
     await mongoose.disconnect();
   } catch (err) {
