@@ -13,6 +13,8 @@ const {
 const HAMMER = "<:hammer:1576686047008526498>";
 const MEMBER = "<:member:1576685957745352939>";
 const HASHTAG = "<:hashtag:1576686055740932290>";
+const EMOJI_ON = "<a:on5:1581441447499137084>";
+const EMOJI_OFF = "<a:off5:1581441451403907212>";
 
 const PER_PAGE = 25; // limite de opções de um menu
 const BAR_WIDTH = 20;
@@ -204,13 +206,14 @@ function listView(session) {
     row(
       emojiBtn("uba:prev", EMOJI_PREV, page <= 1),
       btn("uba:page", `${page}/${pages}`, ButtonStyle.Secondary, true),
-      emojiBtn("uba:next", EMOJI_NEXT, page >= pages),
-      btn("uba:search", session.query ? "Trocar busca" : "Buscar"),
-      btn("uba:home", "Voltar")
+      emojiBtn("uba:next", EMOJI_NEXT, page >= pages)
     )
   );
 
-  return [container];
+  // Voltar e Buscar ficam fora do container (Voltar vem antes)
+  const actions = row(btn("uba:home", "Voltar"), btn("uba:search", session.query ? "Trocar busca" : "Buscar"));
+
+  return [container, actions];
 }
 
 // ---------- Confirmações ----------
@@ -279,7 +282,7 @@ function progressView(session) {
   const job = session.job;
   const pct = job.total ? Math.floor((job.done / job.total) * 100) : 0;
   const title = job.kind === "all" ? "Desbanimento em massa" : "Banimento em lote";
-  const verb = job.kind === "all" ? "Desbanidos" : "Banidos";
+  const verb = job.kind === "all" ? "Concluídos" : "Banidos";
 
   let eta = "calculando...";
   if (job.done >= 3) {
@@ -322,14 +325,15 @@ function doneView(session) {
       : r.interrupted || r.aborted
         ? "Banimento em lote interrompido"
         : "Banimento em lote concluído";
-  const verb = r.kind === "all" ? "Desbanidos" : "Banidos";
+  const verb = r.kind === "all" ? "Concluídos" : "Banidos";
+  const mass = r.kind === "all";
   const stopped = r.interrupted || r.aborted;
 
   const container = header(title, stopped ? "Ação interrompida antes do fim" : "Ação realizada com sucesso", null);
 
   const counts = [
     `${MEMBER} **Resultado**`,
-    `**${verb}:** \`${r.ok}\` · **Falhas:** \`${r.failed}\`${r.skipped ? ` · **Já estavam desbanidos:** \`${r.skipped}\`` : ""}`,
+    `**${verb}:**${mass ? ` ${EMOJI_ON}` : ""} \`${r.ok}\` · **Falhas:**${mass ? ` ${EMOJI_OFF}` : ""} \`${r.failed}\`${r.skipped ? ` · **Já estavam desbanidos:** \`${r.skipped}\`` : ""}`,
     `-# Processados ${r.done} de ${r.total} em ${formatSpan(r.finishedAt - r.startedAt)}`,
   ];
   if (r.aborted) counts.push(`-# Motivo da interrupção: ${r.aborted}`);
@@ -345,9 +349,9 @@ function doneView(session) {
     text(`${HASHTAG} **Motivo**\n${quote(r.reason)}`),
     text(`**Executor**\n<@${r.executorId}> · <t:${unix(r.finishedAt)}:f>`)
   );
-  container.addSeparatorComponents(sep()).addActionRowComponents(row(btn("uba:home", "Voltar")));
 
-  return [container];
+  // Voltar fica fora do container
+  return [container, row(btn("uba:home", "Voltar"))];
 }
 
 function buildView(session) {

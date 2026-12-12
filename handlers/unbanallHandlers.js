@@ -360,8 +360,9 @@ async function handleUnbanallButton(interaction) {
           id: "users",
           label: "Pessoas",
           description: `Escolha até ${MAX_ADD} pessoas do servidor.`,
+          min: 1,
           max: MAX_ADD,
-          required: false,
+          required: true,
           placeholder: "Selecione quem será banido",
         }),
         textLabel({
