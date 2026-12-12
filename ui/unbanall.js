@@ -143,15 +143,15 @@ function homeView(session) {
       `-# Atualizado <t:${unix(session.bansAt || Date.now())}:R> · Este painel expira <t:${unix(session.expiresAt)}:R> sem uso.`
     )
   );
-  container.addActionRowComponents(
-    row(
-      btn("uba:refresh", "Atualizar"),
-      btn("uba:export", "Exportar lista", ButtonStyle.Secondary, none),
-      btn("uba:close", "Fechar")
-    )
+
+  // Botões do painel principal ficam fora do container
+  const actions = row(
+    btn("uba:refresh", "Atualizar"),
+    btn("uba:export", "Exportar lista", ButtonStyle.Secondary, none),
+    btn("uba:close", "Fechar")
   );
 
-  return [container];
+  return [container, actions];
 }
 
 // ---------- Lista de banidos (menu para desbanir um) ----------
