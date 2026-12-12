@@ -161,13 +161,16 @@ async function runJob(session, job, execute) {
     try {
       await execute(id);
       job.ok++;
+      job.okIds.push(id);
       permissionStreak = 0;
     } catch (err) {
       if (err?.code === 10026) {
         job.skipped++;
+        job.skippedIds.push(id);
         permissionStreak = 0;
       } else {
         job.failed++;
+        job.failLog.push({ id, why: errorText(err) });
         if (job.failures.length < 50) job.failures.push({ id, why: errorText(err) });
         if (err?.code === 50013 || err?.code === 50001) {
           if (++permissionStreak >= 5) {
@@ -231,11 +234,47 @@ async function runJob(session, job, execute) {
   if (job.kind === "all") await sendSummaryLog(guild, job);
 }
 
+// .txt com todos os desbanidos (id | usuário | motivo do banimento), enviado junto da log
+function buildUnbanFile(guild, job, executor) {
+  const one = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+  const who = (id) => {
+    const b = job.info.get(id);
+    return b ? one(b.globalName && b.globalName !== b.username ? `${b.globalName} (${b.username})` : b.username) : "desconhecido";
+  };
+  const when = new Date(job.finishedAt ?? Date.now()).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
+
+  const lines = [
+    `Desbanimento em massa · ${guild.name}`,
+    `Servidor: ${guild.id}`,
+    `Data: ${when}`,
+    `Executor: ${executor?.tag ?? executor?.username ?? "desconhecido"} (${job.executorId})`,
+    `Motivo: ${one(job.reason)}`,
+    `Desbanidos: ${job.ok} · Falhas: ${job.failed} · Já estavam desbanidos: ${job.skipped}`,
+    "",
+    `DESBANIDOS (${job.okIds.length})`,
+    "id | usuário | motivo do banimento",
+    ...job.okIds.map((id) => `${id} | ${who(id)} | ${one(job.info.get(id)?.reason ?? "sem motivo").slice(0, 200)}`),
+  ];
+  if (!job.okIds.length) lines.push("(ninguém)");
+
+  if (job.failLog.length) {
+    lines.push("", `FALHAS (${job.failLog.length})`, "id | usuário | motivo da falha");
+    lines.push(...job.failLog.map((f) => `${f.id} | ${who(f.id)} | ${f.why}`));
+  }
+  if (job.skippedIds.length) {
+    lines.push("", `JÁ ESTAVAM DESBANIDOS (${job.skippedIds.length})`, "id | usuário");
+    lines.push(...job.skippedIds.map((id) => `${id} | ${who(id)}`));
+  }
+
+  return new AttachmentBuilder(Buffer.from(lines.join("\n"), "utf8"), { name: `desbanidos-${guild.id}.txt` });
+}
+
 // Um único log para o desbanimento em massa inteiro (os logs individuais ficam de fora)
 async function sendSummaryLog(guild, job) {
   const cfg = await activeCategory(guild, "banimentos");
   if (!cfg) return;
   const executor = guild.client.users.cache.get(job.executorId);
+  const file = buildUnbanFile(guild, job, executor);
   await deliver(guild, cfg, {
     title: "Desbanimento em massa",
     thumbnail: executor?.displayAvatarURL?.(),
@@ -247,6 +286,8 @@ async function sendSummaryLog(guild, job) {
       ]),
       field("Por", executor ? userChip(executor) : `<@${job.executorId}>`),
     ],
+    fileName: file.name, // o arquivo aparece dentro do card da log
+    files: [file],
   });
 }
 
@@ -262,6 +303,10 @@ function newJob(session, { kind, ids, reason, executorId }) {
     failed: 0,
     skipped: 0,
     failures: [],
+    okIds: [], // quem foi desbanido (vai para o arquivo da log)
+    skippedIds: [],
+    failLog: [],
+    info: new Map(), // id -> dados do banido, lidos antes de desbanir
     cancel: false,
     interrupted: false,
     aborted: null,
@@ -282,6 +327,7 @@ async function startMassUnban(session, conf) {
   }
 
   const job = newJob(session, { kind: "all", ids: conf.ids, reason: conf.reason, executorId: conf.executorId });
+  job.info = new Map((conf.entries ?? []).map((b) => [b.id, b]));
   jobs.set(guild.id, job);
   markMassUnban(guild.id);
   session.job = job;
@@ -473,6 +519,7 @@ async function handleUnbanallButton(interaction) {
           kind: "all",
           back: "home",
           ids: session.bans.map((b) => b.id),
+          entries: session.bans.map((b) => ({ id: b.id, username: b.username, globalName: b.globalName, reason: b.reason })),
           reason: `Desbanimento em massa por ${tagOf(interaction.user)} (unbanall)`,
         },
         interaction.user
