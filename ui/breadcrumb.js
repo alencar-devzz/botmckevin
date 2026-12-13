@@ -285,7 +285,7 @@ function normalizeStateButtons(nodes) {
 const ICON = {
   arrow: ARROW_EMOJI,
   gear: { name: "settings2", id: "1579714999436185761" },
-  pencil: { name: "pencil4", id: "1579704719960580226" },
+  pencil: { name: "pencil3", id: "1581545257869377596" },
   brush: { name: "palette", id: "1579377343821254716" },
   gallery: { name: "galery2", id: "1579704882741514280" },
   trash: { name: "trash", id: "1576686145683718164" },

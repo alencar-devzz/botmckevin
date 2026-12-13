@@ -22,7 +22,7 @@ const { editorHeader: kitHeader, addEditorFooter, buildEditorOverview } = requir
 // Embeds sem cor de destaque; linhas de ação únicas usam Section (texto + botão "accessory" à direita).
 
 const EMOJI = {
-  pencil: "<:pencil4:1579704719960580226>",
+  pencil: "<:pencil3:1581545257869377596>",
   pencil3: "<:pencil3:1581545257869377596>",
   send: "<:send:1576686091761885218>",
   back: "<:return:1576686097830781123>",
@@ -38,7 +38,7 @@ const EMOJI = {
   on: "<:onn:1576686128617234672>",
   off: "<:offf:1576686134321221703>",
   interaction: "<:interaction:1576686140130459881>",
-  pencil2: "<:pencil4:1579704719960580226>",
+  pencil2: "<:pencil3:1581545257869377596>",
   trash: "<:trash:1576686145683718164>",
   right: "<:right2:1576686028587012217>",
 };

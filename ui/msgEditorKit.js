@@ -11,7 +11,7 @@ const { text, divider, box, row, btn } = ui;
 const EMOJI = {
   brush: { name: "brush", id: "1576685999700967456" },
   palette: { name: "palette", id: "1579377343821254716" },
-  pencil: { name: "pencil4", id: "1579704719960580226" },
+  pencil: { name: "pencil3", id: "1581545257869377596" },
   pencil3: { name: "pencil3", id: "1581545257869377596" },
   gallery: { name: "galery2", id: "1579704882741514280" },
   touch: { name: "interaction", id: "1576686140130459881" },
