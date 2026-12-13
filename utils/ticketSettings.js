@@ -1,5 +1,6 @@
 const { PANEL_IMAGE, STAFF_ROLE_IDS, TICKET_OPTIONS } = require("./ticketConfig");
 const { resolveStaff } = require("./ticketStaff");
+const { DEFAULT_HOURS } = require("./ticketHours");
 
 const MAX_IMAGES = 5;
 const MAX_OPTIONS = 25;
@@ -14,6 +15,8 @@ const DEFAULTS = {
   claimedMessage: "{staff} assumiu este ticket e irá lhe atender.",
   claimedFooter: "-# {tempo_atual}",
   threadName: "{username}・N°{number}",
+  offTitle: "Atendimento fechado agora.",
+  offMessage: "-# Nosso horário é das {inicio} às {fim}. Volte nesse período.",
   maxPerUser: 1,
   archiveMinutes: 10080,
   successTitle: "Atendimento aberto com sucesso.",
@@ -188,6 +191,11 @@ function resolvePanel(doc) {
     closeConfirmMessage: textOr(d.closeConfirmMessage, DEFAULTS.closeConfirmMessage),
     closeConfirmButtonLabel: d.closeConfirmButtonLabel || DEFAULTS.closeConfirmButtonLabel,
     closeConfirmColor: d.closeConfirmColor !== undefined ? d.closeConfirmColor : null,
+
+    hours: { ...DEFAULT_HOURS, ...d.hours },
+    offTitle: textOr(d.offTitle, DEFAULTS.offTitle),
+    offMessage: textOr(d.offMessage, DEFAULTS.offMessage),
+    offColor: d.offColor !== undefined ? d.offColor : null,
 
     sent: (d.sent ?? []).map((p) => ({ channelId: p.channelId, messageId: p.messageId })),
 

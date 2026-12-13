@@ -1,4 +1,4 @@
-const { TextInputStyle, LabelBuilder, FileUploadBuilder } = require("discord.js");
+const { TextInputStyle, LabelBuilder, FileUploadBuilder, CheckboxGroupBuilder } = require("discord.js");
 const {
   MAX_IMAGES,
   DEFAULTS,
@@ -687,7 +687,45 @@ function buildReasonModal(panelId, optionKey) {
   );
 }
 
+function buildHoursModal(panel) {
+  const h = panel.hours;
+  const options = [
+    ["on", "Ativar horário de atendimento", h.on],
+    ["block", "Bloquear abertura fora do horário", h.block],
+    ["noSat", "Fechado aos sábados", h.noSat],
+    ["noSun", "Fechado aos domingos", h.noSun],
+  ];
+  return modal(
+    `tcfg_modal_hours:${panel.id}`,
+    "Horário de atendimento",
+    textLabel({ id: "start", label: "Início", description: "Formato HH:MM.", max: 5, required: true, value: h.start }),
+    textLabel({ id: "end", label: "Fim", description: "Pode atravessar a madrugada.", max: 5, required: true, value: h.end }),
+    textLabel({ id: "tz", label: "Fuso horário", max: 50, required: true, value: h.tz }),
+    new LabelBuilder()
+      .setLabel("Opções")
+      .setCheckboxGroupComponent(
+        new CheckboxGroupBuilder()
+          .setCustomId("opts")
+          .setRequired(false)
+          .setMinValues(0)
+          .setMaxValues(options.length)
+          .addOptions(options.map(([value, label, on]) => ({ value, label, default: Boolean(on) })))
+      )
+  );
+}
+
+function buildOffTextModal(panel) {
+  return modal(
+    `tcfg_modal_off_text:${panel.id}`,
+    "Fora do horário",
+    textLabel({ id: "title", label: "Título", max: 100, value: panel.offTitle }),
+    textLabel({ id: "message", label: "Mensagem", description: "Use {inicio} e {fim}.", style: TextInputStyle.Paragraph, max: 1000, value: panel.offMessage })
+  );
+}
+
 module.exports = {
+  buildHoursModal,
+  buildOffTextModal,
   buildNewPanelModal,
   buildRenameModal,
   buildAppearanceTextModal,

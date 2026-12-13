@@ -100,6 +100,12 @@ const ticketPanelSchema = new Schema(
     successButtonLabel: { type: String, default: null },
     successButtonEnabled: { type: Boolean, default: true },
 
+    // Horário de atendimento e aviso fora do horário
+    hours: { type: Schema.Types.Mixed, default: undefined },
+    offTitle: { type: String, default: null },
+    offMessage: { type: String, default: null },
+    offColor: { type: Number },
+
     sent: { type: [sentSchema], default: [] },
   },
   { timestamps: true }

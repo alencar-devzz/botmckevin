@@ -142,7 +142,7 @@ const inRow = (...components) => new ActionRowBuilder().addComponents(...compone
 
 // Linha de navegação fora dos containers: voltar + atualizar
 function navRow(backId) {
-  return inRow(iconButton(backId, EMOJI.back));
+  return inRow(labelButton(backId, "Voltar"));
 }
 
 // ---------- cabeçalho com seletor de seções ----------
@@ -405,28 +405,19 @@ function buildPanelManager({ panel, open = 0 }) {
     )
   );
 
-  const details = block(
-    "Configuração atual",
-    null,
-    text(
-      [
-        `-# Imagens · ${panel.panelSources.length} no painel, ${panel.internalSources.length} no ticket · Cor · ${colorName(panel.color)}`,
-        `-# Limite por pessoa · ${panel.maxPerUser === 0 ? "sem limite" : panel.maxPerUser} · Motivo ao abrir · ${yesNo(panel.askReason)}`,
-        `-# Reivindicação automática · ${onOff(panel.autoClaim)} · Painel staff · ${onOff(panel.staff.enabled)}`,
-      ].join("\n")
+  state.addActionRowComponents(
+    inRow(
+      new StringSelectMenuBuilder()
+        .setCustomId(`tcfg_manage_sel:${panel.id}`)
+        .setPlaceholder("Gerenciar o painel...")
+        .addOptions(
+          { label: "Renomear painel", description: "Alterar o nome desta configuração", value: "rename" },
+          { label: "Excluir painel", description: "Remove a configuração e a publicação", value: "delete" }
+        )
     )
   );
 
-  const actions = block(
-    null,
-    null,
-    row(["**Prévia do painel**", "-# Veja como os membros enxergam o painel."], `tcfg_prev:${panel.id}`, { emoji: EMOJI.lupa }),
-    row(["**Gerenciamento**", "-# Renomeie, duplique ou exclua esta central."], `tcfg_go:${panel.id}:gerenciar`, {
-      emoji: EMOJI.gear,
-    })
-  );
-
-  return [header(panel, "geral", ["Visão geral"], ["Estado e gerenciamento"]), state, details, actions, navRow("tcfg_home", `tcfg_manage:${panel.id}`)];
+  return [header(panel, "geral", ["Visão geral"]), state, navRow("tcfg_home")];
 }
 
 // ---------- Aparência ----------
@@ -577,7 +568,7 @@ function buildSecAbertura(panel) {
           })
         );
 
-  return [header(panel, "abertura", ["Abertura"], ["Como o ticket é aberto"]), mode, detail, navRow(`tcfg_manage:${panel.id}`, `tcfg_go:${panel.id}:abertura`)];
+  return [header(panel, "abertura", ["Abertura"], ["Como o ticket é aberto"]), mode, detail, navRow(`tcfg_go:${panel.id}:aparencia`, `tcfg_go:${panel.id}:abertura`)];
 }
 
 // ---------- Opções do menu (ou conteúdo do ticket, no modo botão) ----------
@@ -611,7 +602,7 @@ function buildSecOpcoes(panel) {
     return [
       header(panel, "opcoes", ["Conteúdo do ticket"], ["Aberto pelo botão", tokensLine()]),
       content,
-      navRow(`tcfg_manage:${panel.id}`, `tcfg_go:${panel.id}:opcoes`),
+      navRow(`tcfg_go:${panel.id}:estrutura`, `tcfg_go:${panel.id}:opcoes`),
     ];
   }
 
@@ -654,7 +645,7 @@ function buildSecOpcoes(panel) {
     header(panel, "opcoes", ["Opções do menu"], ["Categorias de atendimento", tokensLine()]),
     list,
     manage,
-    navRow(`tcfg_manage:${panel.id}`, `tcfg_go:${panel.id}:opcoes`),
+    navRow(`tcfg_go:${panel.id}:estrutura`, `tcfg_go:${panel.id}:opcoes`),
   ];
 }
 
@@ -875,7 +866,7 @@ function buildSecReivindicacao(panel) {
       "Variáveis: {staff} {user} {server} {tempo_atual} (horário do Discord, só vale aqui)",
     ]),
     content,
-    navRow(`tcfg_manage:${panel.id}`, `tcfg_go:${panel.id}:reivindicacao`),
+    navRow(`tcfg_go:${panel.id}:atendimento`, `tcfg_go:${panel.id}:reivindicacao`),
   ];
 }
 
@@ -1035,7 +1026,7 @@ function buildSecRegras(panel) {
     )
   );
 
-  return [header(panel, "regras", ["Regras e limites"], ["Limite, motivo e confirmação"]), content, navRow(`tcfg_manage:${panel.id}`, `tcfg_go:${panel.id}:regras`)];
+  return [header(panel, "regras", ["Regras e limites"], ["Limite, motivo e confirmação"]), content, navRow(`tcfg_go:${panel.id}:atendimento`, `tcfg_go:${panel.id}:regras`)];
 }
 
 // ---------- Publicação ----------
@@ -1048,51 +1039,24 @@ function buildSecPublicacao(panel, guild) {
     .setMinValues(1)
     .setMaxValues(1);
 
-  const sentLines = panel.sent.length
-    ? panel.sent
-        .slice(-6)
-        .map(
-          (r) =>
-            `• <#${r.channelId}> · [abrir mensagem](https://discord.com/channels/${guild?.id ?? panel.guildId}/${r.channelId}/${r.messageId})`
-        )
-        .join("\n")
-    : "-# Nenhuma mensagem enviada ainda.";
-
   const send = block(
     "Painel público",
-    "Escolha onde os membros abrirão tickets. O painel enviado se atualiza sozinho quando você edita a configuração.",
+    "Escolha onde os membros abrirão tickets.",
     inRow(sendSelect)
   );
 
-  const sent = block(
-    `Mensagens enviadas · ${panel.sent.length}`,
+  const look = block(
+    "Aparência",
     null,
-    text(sentLines),
-    inRow(
-      labelButton(`tcfg_s_refresh:${panel.id}`, "Atualizar enviados", { disabled: !panel.sent.length, emoji: EMOJI.reload }),
-      labelButton(`tcfg_s_clear:${panel.id}`, "Apagar enviados", { style: ButtonStyle.Danger, disabled: !panel.sent.length })
+    row(["**Conteúdo e botão**", "-# Texto, mídia, layout e abertura."], `tcfg_go:${panel.id}:aparencia`, { emoji: EMOJI.brush }),
+    row(
+      ["**Reenviar painel**", panel.sent.length ? "-# Atualiza o painel já publicado." : "-# Publique o painel primeiro."],
+      `tcfg_s_refresh:${panel.id}`,
+      { emoji: EMOJI.reload, disabled: !panel.sent.length }
     )
   );
 
-  const edit = block(
-    "Edição do painel",
-    null,
-    row(["**Aparência**", "-# Textos, cor e imagens do painel."], `tcfg_go:${panel.id}:aparencia`, { emoji: EMOJI.brush }),
-    row(["**Abertura**", "-# Select menu ou botão."], `tcfg_go:${panel.id}:abertura`, { emoji: EMOJI.gear }),
-    row(["**Ticket interno**", "-# Mensagem dentro do tópico."], `tcfg_go:${panel.id}:interno`, { emoji: EMOJI.edit }),
-    row(["**Mensagens do sistema**", "-# Abrir, finalizar e limite."], `tcfg_go:${panel.id}:sucesso`, { emoji: EMOJI.more }),
-    row(["**Prévia completa**", "-# Veja como os membros enxergam o painel."], `tcfg_prev:${panel.id}:panel`, { emoji: EMOJI.lupa })
-  );
-
-  send.addSeparatorComponents(sep()).addTextDisplayComponents(text(`**Mensagens enviadas · ${panel.sent.length}**\n${sentLines}`));
-  send.addActionRowComponents(
-    inRow(
-      labelButton(`tcfg_s_refresh:${panel.id}`, "Reenviar edição", { disabled: !panel.sent.length }),
-      labelButton(`tcfg_s_clear:${panel.id}`, "Apagar enviados", { style: ButtonStyle.Danger, disabled: !panel.sent.length })
-    )
-  );
-
-  return [header(panel, "publicacao", ["Publicação"]), send, edit, navRow(`tcfg_manage:${panel.id}`)];
+  return [header(panel, "publicacao", ["Publicação"]), send, look, navRow(`tcfg_manage:${panel.id}`)];
 }
 
 // ---------- Estrutura e Automações ----------
@@ -1105,10 +1069,10 @@ function buildSecEstrutura(panel) {
       ["**Canais e equipe**", `-# ${panel.ticketChannelId ? `<#${panel.ticketChannelId}>` : "Canal do painel"} · ${panel.attendRoles.length} cargo(s).`],
       `tcfg_go:${panel.id}:canais`
     ),
-    row(
+    actionRow(
       ["**Categorias**", `-# ${panel.mode === "button" ? "Abertura direta, sem escolha de motivo." : `${panel.options.length} motivo(s) de atendimento.`}`],
       `tcfg_go:${panel.id}:opcoes`,
-      { emoji: EMOJI.more }
+      "Abrir"
     )
   );
   return [header(panel, "estrutura", ["Estrutura"]), content, navRow(`tcfg_manage:${panel.id}`)];
@@ -1149,7 +1113,7 @@ function buildSecAutomacoes(panel) {
   const content = block(
     "Automações",
     null,
-    row(["**Atendimento**", "-# Abertura, avisos e controles."], `tcfg_go:${panel.id}:atendimento`, { emoji: EMOJI.send })
+    actionRow(["**Atendimento**", "-# Abertura, avisos e controles."], `tcfg_go:${panel.id}:atendimento`, "Abrir")
   );
   return [header(panel, "automacoes", ["Automações"]), content, navRow(`tcfg_manage:${panel.id}`)];
 }
@@ -1187,7 +1151,7 @@ function buildDeleteConfirm(panel, open = 0) {
     ),
     inRow(
       labelButton(`tcfg_x_delok:${panel.id}`, "Confirmar exclusão", { style: ButtonStyle.Danger }),
-      labelButton(`tcfg_go:${panel.id}:gerenciar`, "Cancelar")
+      labelButton(`tcfg_manage:${panel.id}`, "Voltar")
     )
   );
 
@@ -1284,7 +1248,7 @@ function buildSecPainelStaff(panel) {
     top,
     menu,
     edit,
-    navRow(`tcfg_manage:${panel.id}`, `tcfg_go:${panel.id}:painelstaff`),
+    navRow(`tcfg_go:${panel.id}:atendimento`, `tcfg_go:${panel.id}:painelstaff`),
   ];
 }
 
@@ -1348,6 +1312,7 @@ const MESSAGES = [
   ["ed_success", "Confirmação de abertura", "Aviso para quem abriu"],
   ["ed_close", "Finalizar ticket", "Confirmação antes de excluir"],
   ["ed_limit", "Limite atingido", "Aviso de limite por pessoa"],
+  ["ed_off", "Fora do horário", "Atendimento fechado"],
 ];
 
 function editor(panel, { id, title, trail, color, images, content, media, interactions, preview, back }) {
@@ -1383,42 +1348,47 @@ function editor(panel, { id, title, trail, color, images, content, media, intera
 const edPanel = (p) => editor(p, { id: "aparencia", title: "Painel público", trail: ["Publicação"], color: "color", images: p.panelSources.length,
   content: `tcfg_a_text:${p.id}`, media: `tcfg_a_images:${p.id}`, interactions: ["Botão ou select menu", `tcfg_go:${p.id}:abertura`], preview: "panel", back: "publicacao" });
 const edInternal = (p) => editor(p, { id: "interno", title: "Boas-vindas do ticket", trail: ["Publicação"], color: "internalColor", images: p.internalSources.length,
-  content: `tcfg_i_text:${p.id}`, media: `tcfg_i_images:${p.id}`, interactions: ["Linhas exibidas no ticket", `tcfg_go:${p.id}:interno_exibicao`], preview: "interno", back: "publicacao" });
+  content: `tcfg_i_text:${p.id}`, media: `tcfg_i_images:${p.id}`, interactions: ["Linhas exibidas no ticket", `tcfg_go:${p.id}:interno_exibicao`], preview: "interno", back: "atendimento" });
 const edSuccess = (p) => editor(p, { id: "ed_success", title: "Confirmação de abertura", trail: ["Mensagens"], color: "successColor",
-  content: `tcfg_su_text:${p.id}`, interactions: [p.successButtonEnabled ? "Botão para o ticket" : "Sem botão", `tcfg_su_toggle:${p.id}`], preview: "system", back: "sucesso" });
-const edClose = (p) => editor(p, { id: "ed_close", title: "Finalizar ticket", trail: ["Mensagens"], color: "closeConfirmColor", content: `tcfg_cc_text:${p.id}`, preview: "system", back: "sucesso" });
-const edLimit = (p) => editor(p, { id: "ed_limit", title: "Limite atingido", trail: ["Mensagens"], color: "limitColor", content: `tcfg_lim_text:${p.id}`, preview: "system", back: "sucesso" });
+  content: `tcfg_su_text:${p.id}`, interactions: [p.successButtonEnabled ? "Botão para o ticket" : "Sem botão", `tcfg_su_toggle:${p.id}`], preview: "system", back: "atendimento" });
+const edClose = (p) => editor(p, { id: "ed_close", title: "Finalizar ticket", trail: ["Mensagens"], color: "closeConfirmColor", content: `tcfg_cc_text:${p.id}`, preview: "system", back: "atendimento" });
+const edLimit = (p) => editor(p, { id: "ed_limit", title: "Limite atingido", trail: ["Mensagens"], color: "limitColor", content: `tcfg_lim_text:${p.id}`, preview: "system", back: "atendimento" });
 
 function edClaimed(panel) {
-  const blocks = editor(panel, { id: "reivindicacao", title: "Ticket assumido", trail: ["Automações"], color: "claimedColor", content: `tcfg_c_text:${panel.id}`, preview: "claimed", back: "automacoes" });
+  const blocks = editor(panel, { id: "reivindicacao", title: "Ticket assumido", trail: ["Automações"], color: "claimedColor", content: `tcfg_c_text:${panel.id}`, preview: "claimed", back: "atendimento" });
   blocks[1].addSectionComponents(switchRow(["**Reivindicação automática**", "-# Assume quando a equipe escreve."], `tcfg_c_auto:${panel.id}`, panel.autoClaim));
   return blocks;
 }
 
 // Atendimento: mensagens e avisos agrupados, cada bloco no seu container
+const edOff = (p) => editor(p, { id: "ed_off", title: "Fora do horário", trail: ["Atendimento"], color: "offColor", content: `tcfg_off_text:${p.id}`, back: "atendimento" });
+
 function buildAtendimento(panel) {
   const head = box()
     .addTextDisplayComponents(text(`### Atendimento\n${crumbLine(["Moderação", "Tickets", plain(panel.name, 30), "Atendimento"])}`))
     .addSeparatorComponents(sep())
     .addTextDisplayComponents(
-      text(`Menu em **${panel.mode === "button" ? "botão" : "dropdown"}** · reivindicação **${panel.autoClaim ? "ligada" : "desligada"}** · painel staff **${panel.staff.enabled ? "ligado" : "desligado"}**.`)
+      text(`Menu em **${panel.mode === "button" ? "botão" : "dropdown"}** · reivindicação **${panel.autoClaim ? "ligada" : "desligada"}** · horário **${panel.hours.on ? "ligado" : "desligado"}**.`)
     );
   const first = (title, name, hint, id, emoji) =>
     row([`### ${title}`, `**${name}**`, `-# ${hint}`], id, { emoji, style: ButtonStyle.Primary });
   const open = box().addSectionComponents(
-    first("Abertura e equipe", "Mensagem de boas-vindas", "Conteúdo exibido quando o ticket é aberto.", `tcfg_go:${panel.id}:interno`, EMOJI.edit)
+    first("Abertura e equipe", "Mensagem de boas-vindas", "Conteúdo exibido quando o ticket é aberto.", `tcfg_go:${panel.id}:interno`, EMOJI.edit),
+    line("Ticket assumido", "Mensagem e reivindicação automática.", `tcfg_go:${panel.id}:reivindicacao`, EMOJI.edit),
+    line("Painel staff", "Botões da equipe no ticket.", `tcfg_go:${panel.id}:painelstaff`, EMOJI.gear),
+    line("Regras e limites", "Limite, motivo e confirmação.", `tcfg_go:${panel.id}:regras`, EMOJI.gear)
+  );
+  const h = panel.hours;
+  const availability = box().addSectionComponents(
+    first("Disponibilidade", "Horário de atendimento", h.on ? `${h.start} às ${h.end}.` : "Desligado.", `tcfg_hours:${panel.id}`, EMOJI.gear),
+    line("Mensagem fora do horário", h.block ? "Bloqueia a abertura e mostra este aviso." : "Abre o ticket e mostra este aviso.", `tcfg_go:${panel.id}:ed_off`, EMOJI.edit)
   );
   const notices = box().addSectionComponents(
     first("Avisos", "Confirmação de abertura", "Mostrada a quem abriu o ticket.", `tcfg_go:${panel.id}:ed_success`, EMOJI.edit),
     line("Finalizar ticket", "Confirmação antes de excluir.", `tcfg_go:${panel.id}:ed_close`, EMOJI.edit),
     line("Limite atingido", "Aviso de limite por pessoa.", `tcfg_go:${panel.id}:ed_limit`, EMOJI.edit)
   );
-  const team = box().addSectionComponents(
-    first("Controles", "Ticket assumido", "Mensagem e reivindicação automática.", `tcfg_go:${panel.id}:reivindicacao`, EMOJI.edit),
-    line("Painel staff", "Botões da equipe no ticket.", `tcfg_go:${panel.id}:painelstaff`, EMOJI.gear),
-    line("Regras e limites", "Limite, motivo e confirmação.", `tcfg_go:${panel.id}:regras`, EMOJI.gear)
-  );
-  return [head, open, notices, team, navRow(`tcfg_go:${panel.id}:automacoes`)];
+  return [head, open, availability, notices, navRow(`tcfg_go:${panel.id}:automacoes`)];
 }
 
 function buildMessages(panel) {
@@ -1461,6 +1431,7 @@ const SECTIONS = {
   ed_close: edClose,
   ed_limit: edLimit,
   atendimento: buildAtendimento,
+  ed_off: edOff,
 };
 
 // O Discord limita a 40 componentes por mensagem (contando os aninhados:

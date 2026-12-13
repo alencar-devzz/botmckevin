@@ -292,6 +292,17 @@ function buildTicketCreatedEphemeral(panel, url, vars = {}) {
   return [container];
 }
 
+// Aviso de atendimento fechado (fora do horário)
+function buildOffHours(panel) {
+  const vars = { inicio: panel.hours.start, fim: panel.hours.end };
+  const container = new ContainerBuilder();
+  addTemplate(container, applyVars(panel.offTitle || DEFAULTS_OFF, vars));
+  if (panel.offMessage) addTemplate(container, applyVars(panel.offMessage, vars));
+  if (panel.offColor != null) container.setAccentColor(panel.offColor);
+  return [container];
+}
+const DEFAULTS_OFF = "Atendimento fechado agora.";
+
 // Efêmera quando o usuário atingiu o limite de tickets abertos. Título, mensagem e cor configuráveis.
 function buildLimitReached(panel, records) {
   const links = records
@@ -337,5 +348,6 @@ module.exports = {
   buildClaimedMessage,
   buildTicketCreatedEphemeral,
   buildLimitReached,
+  buildOffHours,
   buildCloseConfirm,
 };

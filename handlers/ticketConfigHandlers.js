@@ -1,3 +1,4 @@
+const { minutes, validZone } = require("../utils/ticketHours");
 const {
   MessageFlags,
   PermissionFlagsBits,
@@ -117,6 +118,7 @@ const COLOR_FIELDS = new Set([
   "successColor",
   "closeConfirmColor",
   "limitColor",
+  "offColor",
   "staffMenuColor",
   "staffMentionColor",
   "staffResultColor",
@@ -124,9 +126,10 @@ const COLOR_FIELDS = new Set([
 const COLOR_FIELD_SECTION = {
   internalColor: "interno",
   claimedColor: "reivindicacao",
-  successColor: "sucesso",
-  closeConfirmColor: "sucesso",
-  limitColor: "sucesso",
+  successColor: "ed_success",
+  closeConfirmColor: "ed_close",
+  limitColor: "ed_limit",
+  offColor: "ed_off",
   staffMenuColor: "sp_geral",
   staffMentionColor: "sp_mencionar",
   staffResultColor: "sp_msgs",
@@ -240,6 +243,7 @@ const IMAGE_SCOPES = {
 };
 
 // Imagem de canto: um arquivo enviado ou um link. Nada preenchido = mantém a atual.
+
 async function handleThumbModal(interaction, scope, panelId) {
   const cfg = IMAGE_SCOPES[scope];
   const before = await getPanel(panelId);
@@ -617,10 +621,14 @@ async function handleTicketConfigButton(interaction) {
       return interaction.showModal(buildSuccessButtonModal(panel));
     case "tcfg_su_toggle": {
       const updated = await updatePanel(id, { successButtonEnabled: !panel.successButtonEnabled });
-      return interaction.update({ components: buildSection("sucesso", updated, guild) });
+      return interaction.update({ components: buildSection("ed_success", updated, guild) });
     }
     case "tcfg_cc_text":
       return interaction.showModal(buildCloseConfirmTextModal(panel));
+    case "tcfg_hours":
+      return interaction.showModal(require("../ui/ticketConfigModals").buildHoursModal(panel));
+    case "tcfg_off_text":
+      return interaction.showModal(require("../ui/ticketConfigModals").buildOffTextModal(panel));
     case "tcfg_lim_text":
       return interaction.showModal(buildLimitTextModal(panel));
     case "tcfg_color": {
@@ -787,6 +795,10 @@ async function handleTicketConfigSelect(interaction) {
   if (!panel) return missingPanel(interaction);
 
   switch (action) {
+    case "tcfg_manage_sel":
+      if (interaction.values[0] === "rename") return interaction.showModal(buildRenameModal(panel));
+      return interaction.update({ components: buildDeleteConfirm(panel, await countOpen(guild.id, panel.id)) });
+
     case "tcfg_sect":
       if (interaction.values[0] === "geral") return interaction.update({ components: await managerView(guild, panel) });
       return interaction.update({ components: buildSection(interaction.values[0], panel, guild) });
@@ -956,7 +968,7 @@ async function handleTicketConfigModal(interaction) {
       const name = clean(field("name"));
       if (!name) return interaction.reply({ content: "Informe um nome.", flags: EPHEMERAL });
       const updated = await updatePanel(id, { name });
-      return interaction.update({ components: buildSection("gerenciar", updated, guild) });
+      return interaction.update({ components: await managerView(guild, updated) });
     }
 
     // ----- aparência -----
@@ -1049,13 +1061,13 @@ async function handleTicketConfigModal(interaction) {
         successMessage: textOrBlank("message"),
       });
       const updated = await updatePanel(id, set, unset);
-      return interaction.update({ components: buildSection("sucesso", updated, guild) });
+      return interaction.update({ components: buildSection("ed_success", updated, guild) });
     }
 
     case "tcfg_modal_su_btn": {
       const { set, unset } = setOrUnset({ successButtonLabel: clean(field("label")) });
       const updated = await updatePanel(id, set, unset);
-      return interaction.update({ components: buildSection("sucesso", updated, guild) });
+      return interaction.update({ components: buildSection("ed_success", updated, guild) });
     }
 
     case "tcfg_modal_cc_text": {
@@ -1065,7 +1077,25 @@ async function handleTicketConfigModal(interaction) {
         closeConfirmButtonLabel: clean(field("button")),
       });
       const updated = await updatePanel(id, set, unset);
-      return interaction.update({ components: buildSection("sucesso", updated, guild) });
+      return interaction.update({ components: buildSection("ed_close", updated, guild) });
+    }
+
+    case "tcfg_modal_hours": {
+      const start = field("start").trim();
+      const end = field("end").trim();
+      const tz = field("tz").trim();
+      if (minutes(start) == null || minutes(end) == null || !validZone(tz)) {
+        return interaction.reply({ content: "Use horários no formato HH:MM e um fuso válido, como America/Sao_Paulo.", flags: EPHEMERAL });
+      }
+      const opts = new Set(interaction.fields.getCheckboxGroup("opts"));
+      const hours = { start, end, tz, on: opts.has("on"), block: opts.has("block"), noSat: opts.has("noSat"), noSun: opts.has("noSun") };
+      const updated = await updatePanel(id, { hours });
+      return interaction.update({ components: buildSection("atendimento", updated, guild) });
+    }
+
+    case "tcfg_modal_off_text": {
+      const updated = await updatePanel(id, { offTitle: clean(field("title")) ?? null, offMessage: clean(field("message")) ?? "" });
+      return interaction.update({ components: buildSection("ed_off", updated, guild) });
     }
 
     case "tcfg_modal_lim_text": {
@@ -1074,7 +1104,7 @@ async function handleTicketConfigModal(interaction) {
         limitMessage: textOrBlank("message"),
       });
       const updated = await updatePanel(id, set, unset);
-      return interaction.update({ components: buildSection("sucesso", updated, guild) });
+      return interaction.update({ components: buildSection("ed_limit", updated, guild) });
     }
 
     // ----- cor genérica (ticket, assumido, sucesso, exclusão, limite) -----

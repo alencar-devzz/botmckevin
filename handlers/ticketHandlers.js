@@ -21,9 +21,11 @@ const {
   buildClaimedMessage,
   buildTicketCreatedEphemeral,
   buildLimitReached,
+  buildOffHours,
   buildCloseConfirm,
 } = require("../ui/ticket");
 const { buildReasonModal } = require("../ui/ticketConfigModals");
+const { isOpen } = require("../utils/ticketHours");
 const { cleanupTicketCall } = require("../utils/ticketCall");
 
 const V2 = MessageFlags.IsComponentsV2;
@@ -117,6 +119,10 @@ async function handleTicketOpen(interaction) {
     });
   }
 
+  if (panel.hours.block && !isOpen(panel.hours)) {
+    return interaction.reply({ components: buildOffHours(panel), flags: V2 | EPHEMERAL });
+  }
+
   // Limite de tickets abertos por pessoa
   if (panel.maxPerUser > 0) {
     const open = await getOpenTickets(interaction.client, guild.id, panel.id, user.id);
@@ -131,7 +137,8 @@ async function handleTicketOpen(interaction) {
   // Pergunta o motivo antes de criar
   if (panel.askReason) return interaction.showModal(buildReasonModal(panel.id, option.key));
 
-  return createTicket(interaction, panel, option, null);
+  await createTicket(interaction, panel, option, null);
+  return warnOffHours(interaction, panel);
 }
 
 // Resposta do modal "Qual o motivo do ticket?"
@@ -153,6 +160,10 @@ async function handleTicketModal(interaction) {
     return interaction.reply({ content: "Essa opção não está mais disponível.", flags: EPHEMERAL });
   }
 
+  if (panel.hours.block && !isOpen(panel.hours)) {
+    return interaction.reply({ components: buildOffHours(panel), flags: V2 | EPHEMERAL });
+  }
+
   // Confere o limite de novo (o modal pode ter ficado aberto por um tempo)
   if (panel.maxPerUser > 0) {
     const open = await getOpenTickets(interaction.client, interaction.guild.id, panel.id, interaction.user.id);
@@ -165,13 +176,19 @@ async function handleTicketModal(interaction) {
   }
 
   const reason = interaction.fields.getTextInputValue("reason").trim() || null;
-  return createTicket(interaction, panel, option, reason);
+  await createTicket(interaction, panel, option, reason);
+  return warnOffHours(interaction, panel);
 }
 
 // Cria o tópico privado do ticket.
 // Neste servidor as respostas pelo webhook da interação (editReply/followUp) travam sem erro, então a resposta
 // ao usuário sai por interaction.reply (o mesmo caminho que funciona), logo depois de criar o tópico e antes
 // dos 3s do Discord. O resto (mensagens e registro) é feito em seguida.
+async function warnOffHours(interaction, panel) {
+  if (isOpen(panel.hours)) return;
+  await interaction.followUp({ components: buildOffHours(panel), flags: V2 | EPHEMERAL }).catch(() => {});
+}
+
 async function createTicket(interaction, panel, option, reason) {
   const { guild, user } = interaction;
 

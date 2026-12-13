@@ -26,7 +26,7 @@ const count = (c) => 1 + sum(c.components ?? [], count) + (c.accessory ? 1 : 0);
 const chars = (c) => (c.content?.length ?? 0) + sum(c.components ?? [], chars);
 const isConfig = (c) =>
   CONFIG.test(c.custom_id ?? "") || (c.components ?? []).some(isConfig) || (c.accessory ? isConfig(c.accessory) : false);
-const isReload = (b) => b?.type === 2 && (RELOAD.has(b.emoji?.id) || b.label === "Atualizar");
+const isReload = (b) => b?.type === 2 && !b.custom_id?.startsWith("tcfg_s_") && (RELOAD.has(b.emoji?.id) || b.label === "Atualizar");
 
 const iconOnly = (b) => {
   if (!b.emoji || !b.label || b.style === 3 || b.style === 4 || b.style === 5) return b;
@@ -52,8 +52,19 @@ const tidy = (content, isTitle) => {
   if (isTitle && lines[0].startsWith("### ")) lines = lines.slice(0, 2);
   return lines.join("\n");
 };
-// "Voltar" vira só o ícone
-const back = (b) => (b.label === "Voltar" ? { type: 2, style: 2, custom_id: b.custom_id, emoji: { name: "return", id: "1576686097830781123" } } : b);
+// Todo botão de voltar é só texto, sem o emoji
+const RETURN = "1576686097830781123";
+const back = (node) => {
+  if (node.type === 2 && node.emoji?.id === RETURN) {
+    const { emoji, ...button } = node;
+    return { ...button, label: "Voltar" };
+  }
+  return {
+    ...node,
+    ...(node.components ? { components: node.components.map(back) } : {}),
+    ...(node.accessory ? { accessory: back(node.accessory) } : {}),
+  };
+};
 
 function clean(container, index) {
   const components = [];
@@ -102,14 +113,14 @@ const titleOf = (c) => {
 };
 
 function restyle(components, messageId) {
-  const list = components.map(json);
-  if (!list.some(isConfig)) return components;
+  const list = components.map(json).map(back);
+  if (!list.some(isConfig)) return list;
 
   const containers = list.filter((c) => c.type === 17).map((c, i) => clean(c, i));
   if (!containers.length) return components;
   const nav = list
     .filter((c) => c.type !== 17)
-    .map((c) => (c.type === 1 ? { ...c, components: c.components.filter((b) => !isReload(b)).map(back) } : c))
+    .map((c) => (c.type === 1 ? { ...c, components: c.components.filter((b) => !isReload(b)) } : c))
     .filter((c) => c.type !== 1 || c.components.length);
 
   const [header, ...content] = containers;
