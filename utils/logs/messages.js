@@ -14,6 +14,15 @@ const {
 } = require("./messageStore");
 
 const avatarOf = (user) => user?.displayAvatarURL?.({ extension: "png", size: 128 });
+// Avatar ATUAL do autor: o cache (e o que foi salvo no Mongo) pode ter o avatar da época da mensagem.
+// Com avatar próprio do servidor, vale ele. Se a consulta falhar (saiu da conta, webhook), usa o que tiver.
+async function currentAvatar(guild, author) {
+  if (!author) return undefined;
+  const who =
+    (await guild.members.fetch({ user: author.id, force: true }).catch(() => null)) ??
+    (await guild.client.users.fetch(author.id, { force: true }).catch(() => null));
+  return avatarOf(who) ?? avatarOf(author);
+}
 const nameOf = (user) => user?.globalName ?? user?.username ?? "Desconhecido";
 const channelText = (message) =>
   message.channel ? channelChip(message.channel) : `<#${message.channelId}>`;
@@ -58,7 +67,7 @@ module.exports = [
 
         await deliver(guild, cfg, {
           title: "Mensagem apagada",
-          thumbnail: avatarOf(author),
+          thumbnail: await currentAvatar(guild, author),
           items: [
             group("Autor", [author ? userChip(author) : code("Desconhecido")]),
             group("Detalhes", [field("Canal", channelText(message))]),
@@ -141,7 +150,7 @@ module.exports = [
 
       await deliver(guild, cfg, {
         title: "Mensagem editada",
-        thumbnail: avatarOf(author),
+        thumbnail: await currentAvatar(guild, author),
         items: [
           group("Autor", [userChip(author)]),
           group("Detalhes", [field("Canal", channelText(newMessage))]),
