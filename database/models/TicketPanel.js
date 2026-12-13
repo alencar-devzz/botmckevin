@@ -50,6 +50,14 @@ const ticketPanelSchema = new Schema(
 
     // Ticket interno
     internalHeading: { type: String, default: null },
+    // Botões Assumir / Finalizar dentro do ticket (vazio = padrão)
+    claimButtonLabel: { type: String, default: null },
+    claimedButtonLabel: { type: String, default: null }, // texto do botão depois de assumido
+    claimButtonEmoji: { type: String, default: null },
+    claimButtonStyle: { type: String, default: null }, // primary | secondary | success | danger
+    closeButtonLabel: { type: String, default: null },
+    closeButtonEmoji: { type: String, default: null },
+    closeButtonStyle: { type: String, default: null },
     internalMessage: { type: String, default: null },
     claimedMessage: { type: String, default: null },
     claimedFooter: { type: String, default: null }, // rodapé da mensagem de "assumido" (aceita {tempo_atual})

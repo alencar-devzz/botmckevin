@@ -517,6 +517,46 @@ function buildSuccessButtonModal(panel) {
   );
 }
 
+// ---------- botões Assumir / Finalizar (dentro do ticket) ----------
+
+// which = "claim" (Assumir) | "close" (Finalizar)
+function buildTicketActionModal(panel, which) {
+  const isClaim = which === "claim";
+  const labelField = (id, title, key) =>
+    textLabel({
+      id,
+      label: title,
+      description: "Deixe vazio para usar o padrão.",
+      max: 80,
+      value: panel[key] === DEFAULTS[key] ? null : panel[key],
+      placeholder: DEFAULTS[key],
+    });
+
+  return modal(
+    `tcfg_modal_tb:${panel.id}:${which}`,
+    isClaim ? "Botão de assumir" : "Botão de finalizar",
+    labelField("label", "Texto do botão", isClaim ? "claimButtonLabel" : "closeButtonLabel"),
+    ...(isClaim ? [labelField("claimed", "Texto depois de assumido", "claimedButtonLabel")] : []),
+    textLabel({
+      id: "emoji",
+      label: "Emoji (opcional)",
+      description: "Unicode (😀) ou <:nome:id>. Vazio = sem emoji.",
+      max: 60,
+      value: isClaim ? panel.claimButtonEmoji : panel.closeButtonEmoji,
+      placeholder: "Ex: 🎫 ou <:ticket:123456789012345678>",
+    }),
+    selectLabel({
+      id: "style",
+      label: "Cor do botão",
+      options: Object.entries(BUTTON_STYLES).map(([value, label]) => ({
+        label,
+        value,
+        default: value === (isClaim ? panel.claimButtonStyle : panel.closeButtonStyle),
+      })),
+    })
+  );
+}
+
 // ---------- regras ----------
 
 function buildLimitModal(panel) {
@@ -742,6 +782,7 @@ module.exports = {
   buildLimitTextModal,
   buildSuccessTextModal,
   buildSuccessButtonModal,
+  buildTicketActionModal,
   buildOptionTitleModal,
   buildLimitModal,
   buildOptionModal,

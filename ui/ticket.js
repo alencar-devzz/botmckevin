@@ -221,14 +221,19 @@ function buildTicketContainer({
 
   const claimButton = new ButtonBuilder()
     .setCustomId(`ticket_claim:${author.id}:${panel.id}:${opt.key}`)
-    .setLabel(claimedBy ? "Assumido" : "Assumir")
-    .setStyle(claimedBy ? ButtonStyle.Secondary : ButtonStyle.Success)
+    .setLabel((claimedBy ? panel.claimedButtonLabel : panel.claimButtonLabel).slice(0, 80))
+    .setStyle(claimedBy ? ButtonStyle.Secondary : STYLE_MAP[panel.claimButtonStyle] ?? ButtonStyle.Success)
     .setDisabled(Boolean(claimedBy));
 
   const closeButton = new ButtonBuilder()
     .setCustomId(`ticket_close:${panel.id}:${opt.key}`)
-    .setLabel("Finalizar")
-    .setStyle(ButtonStyle.Danger);
+    .setLabel(panel.closeButtonLabel.slice(0, 80))
+    .setStyle(STYLE_MAP[panel.closeButtonStyle] ?? ButtonStyle.Danger);
+
+  const claimEmoji = optionEmoji({ emoji: panel.claimButtonEmoji });
+  if (claimEmoji) claimButton.setEmoji(claimEmoji);
+  const closeEmoji = optionEmoji({ emoji: panel.closeButtonEmoji });
+  if (closeEmoji) closeButton.setEmoji(closeEmoji);
 
   // Ordem fixa: Assumir, Painel staff, Finalizar. O botão cinza do Painel staff só surge depois de assumido
   // (configurável em /menu > Tickets > Painel staff).

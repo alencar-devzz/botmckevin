@@ -169,6 +169,7 @@ const PARENT = {
   imagens_painel: "aparencia",
   imagens_interno: "interno",
   interno_exibicao: "interno",
+  interno_botoes: "interno",
   ...Object.fromEntries(Object.keys(STAFF_SUBTABS).map((key) => [key, "painelstaff"])),
 };
 
@@ -211,7 +212,7 @@ const AREA = {
   canais: "estrutura", cargos: "estrutura", opcoes: "estrutura", opcoes_remover: "estrutura",
   reivindicacao: "automacoes", painelstaff: "automacoes", regras: "automacoes",
   aparencia: "publicacao", imagens_painel: "publicacao", imagens_interno: "publicacao", abertura: "publicacao",
-  interno: "publicacao", interno_exibicao: "publicacao", sucesso: "publicacao", gerenciar: "geral",
+  interno: "publicacao", interno_exibicao: "publicacao", interno_botoes: "publicacao", sucesso: "publicacao", gerenciar: "geral",
   ...Object.fromEntries(Object.keys(STAFF_SUBTABS).map((key) => [key, "automacoes"])),
 };
 
@@ -866,6 +867,37 @@ function buildSecInternoExibicao(panel) {
   ];
 }
 
+// Botões Assumir / Finalizar (abre pelo "Interações" do editor de boas-vindas)
+function buildSecInternoBotoes(panel) {
+  const info = (name, label, style, emoji) => [
+    `**${name}**`,
+    `-# Texto · \`${short(label, 30)}\` · Cor · ${BUTTON_STYLES[style]}`,
+    `-# Emoji · ${emoji ?? "nenhum"}`,
+  ];
+  const content = block(
+    "Botões do ticket",
+    "Os botões que a equipe usa para gerenciar o ticket.",
+    row(
+      [
+        ...info("Assumir ticket", panel.claimButtonLabel, panel.claimButtonStyle, panel.claimButtonEmoji),
+        `-# Depois de assumido · \`${short(panel.claimedButtonLabel, 30)}\` (fica cinza)`,
+      ],
+      `tcfg_tb:${panel.id}:claim`,
+      { emoji: EMOJI.pencil3 }
+    ),
+    row(info("Finalizar ticket", panel.closeButtonLabel, panel.closeButtonStyle, panel.closeButtonEmoji), `tcfg_tb:${panel.id}:close`, {
+      emoji: EMOJI.pencil3,
+    }),
+    inRow(labelButton(`tcfg_tbreset:${panel.id}`, "Restaurar padrão"))
+  );
+
+  return [
+    header(panel, "interno_botoes", ["Boas-vindas", "Botões"], "Vale para os próximos tickets abertos."),
+    content,
+    navRow(`tcfg_back:${panel.id}:interno`),
+  ];
+}
+
 // ---------- Reivindicação ----------
 
 function buildSecReivindicacao(panel) {
@@ -1423,7 +1455,8 @@ const edInternal = (p) =>
     images: p.internalSources.length + (p.internalThumb ? 1 : 0),
     content: `tcfg_i_text:${p.id}`,
     media: `tcfg_i_images:${p.id}`,
-    interactions: ["Linhas exibidas no ticket", `tcfg_go:${p.id}:interno_exibicao`],
+    interactions: ["Botões Assumir e Finalizar", `tcfg_go:${p.id}:interno_botoes`],
+    extras: [row(["**Exibição**", "-# Linhas exibidas no ticket."], `tcfg_go:${p.id}:interno_exibicao`)],
     preview: "interno",
     back: "atendimento",
   });
@@ -1514,6 +1547,7 @@ const SECTIONS = {
   opcoes_remover: buildSecOpcoesRemover,
   interno: buildSecInterno,
   interno_exibicao: buildSecInternoExibicao,
+  interno_botoes: buildSecInternoBotoes,
   reivindicacao: buildSecReivindicacao,
   sucesso: buildSecSucesso,
   cargos: buildSecCargos,

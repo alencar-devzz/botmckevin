@@ -20,6 +20,7 @@ const {
   parseOptionEmoji,
   DEFAULTS,
 } = require("../utils/ticketSettings");
+const { parseEmojiInput } = require("../utils/post/emojis");
 const {
   listPanels,
   getPanel,
@@ -65,6 +66,7 @@ const {
   buildClaimedTextModal,
   buildSuccessTextModal,
   buildSuccessButtonModal,
+  buildTicketActionModal,
   buildFieldColorModal,
   buildCloseConfirmTextModal,
   buildLimitTextModal,
@@ -675,6 +677,22 @@ async function handleTicketConfigButton(interaction) {
     }
 
     // ----- mensagens do sistema (abrir / finalizar / limite) -----
+    // ----- botões Assumir / Finalizar -----
+    case "tcfg_tb":
+      return interaction.showModal(buildTicketActionModal(panel, extra));
+    case "tcfg_tbreset": {
+      const updated = await updatePanel(id, {}, [
+        "claimButtonLabel",
+        "claimedButtonLabel",
+        "claimButtonEmoji",
+        "claimButtonStyle",
+        "closeButtonLabel",
+        "closeButtonEmoji",
+        "closeButtonStyle",
+      ]);
+      return interaction.update({ components: viewSection(interaction, "interno_botoes", updated, guild) });
+    }
+
     case "tcfg_su_text":
       return interaction.showModal(buildSuccessTextModal(panel));
     case "tcfg_su_btn":
@@ -1122,6 +1140,30 @@ async function handleTicketConfigModal(interaction) {
       });
       const updated = await updatePanel(id, set, unset);
       return interaction.update({ components: viewSection(interaction, "ed_success", updated, guild) });
+    }
+
+    case "tcfg_modal_tb": {
+      const isClaim = extra === "claim";
+      const emoji = clean(field("emoji"));
+      // Um emoji que o bot não alcança faria o Discord recusar a mensagem do ticket inteira
+      if (emoji) {
+        const check = await parseEmojiInput(emoji, interaction.client);
+        if (!check.ok || parseOptionEmoji(emoji).error) {
+          return interaction.reply({
+            content: check.error ?? "Emoji inválido. Use um emoji direto (como 🎫) ou o formato `<:nome:id>`.",
+            flags: EPHEMERAL,
+          });
+        }
+      }
+      const prefix = isClaim ? "claim" : "close";
+      const { set, unset } = setOrUnset({
+        [`${prefix}ButtonLabel`]: clean(field("label")),
+        [`${prefix}ButtonEmoji`]: emoji,
+        [`${prefix}ButtonStyle`]: selectValues(interaction, "style")[0] ?? null,
+        ...(isClaim ? { claimedButtonLabel: clean(field("claimed")) } : {}),
+      });
+      const updated = await updatePanel(id, set, unset);
+      return interaction.update({ components: viewSection(interaction, "interno_botoes", updated, guild) });
     }
 
     case "tcfg_modal_su_btn": {
