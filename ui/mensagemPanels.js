@@ -340,7 +340,7 @@ function buildTextPanel({ draft }) {
   atual
     .addSectionComponents(
       new SectionBuilder()
-        .addTextDisplayComponents(text("**Editar texto**  ·  emojis aceitos\n-# `[separador]` fino  ·  `[separador_largo]` espaçado."))
+        .addTextDisplayComponents(text("**Editar texto**  ·  emojis aceitos\n-# `[separador]` fino  ·  `[separador_largo]` espaçado  ·  `[botao1]` posiciona o botão 1."))
         .setButtonAccessory(iconBtn("msg:txt:edit", E.pencil3, ButtonStyle.Primary))
     )
     .addSectionComponents(
@@ -467,6 +467,7 @@ function buildButtonsPanel({ draft }) {
       [
         `### Botões extras  (${b.buttons.length} de ${LIMITS.buttons})`,
         "-# Com link, o botão abre o endereço. Sem link, ele pode responder ao clique com texto, embed ou Componentes V2.",
+        "-# Para colocar em qualquer ponto, escreva `[botao1]`, `[botao2]`... no texto do bloco.",
         ...lines,
       ].join("\n")
     )

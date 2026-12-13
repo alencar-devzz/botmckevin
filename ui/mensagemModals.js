@@ -11,7 +11,7 @@ function buildTextModal(block, max) {
     textLabel({
       id: "text",
       label: "Texto",
-      description: "Markdown aceito. Use [separador] ou [separador_largo] para dividir.",
+      description: "Markdown. [separador], [separador_largo] e [botao1] (onde o botão 1 aparece).",
       style: TextInputStyle.Paragraph,
       max,
       value: block.text,

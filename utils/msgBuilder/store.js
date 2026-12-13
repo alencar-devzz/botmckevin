@@ -42,7 +42,14 @@ const COLORS = {
 };
 
 const BUTTON_STYLES = { secondary: "Cinza", primary: "Azul", success: "Verde", danger: "Vermelho" };
-const PLACES = { inside: "Dentro da caixa", below: "Embaixo da caixa" };
+// Onde o botão fica. Além dessas opções, o marcador [botao1] no texto coloca o botão 1 naquele ponto.
+const PLACES = {
+  inside: "Final da caixa",
+  top: "Topo da caixa",
+  text: "Abaixo do texto",
+  side: "Ao lado do texto (direita)",
+  below: "Fora, embaixo da caixa",
+};
 
 // O que o botão faz ao ser clicado (só botões sem link)
 const RESPONSE_MODES = {
