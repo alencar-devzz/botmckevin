@@ -42,6 +42,7 @@ const {
   buildClaimedMessage,
   buildTicketCreatedEphemeral,
   buildLimitReached,
+  buildOffHours,
   buildCloseConfirm,
 } = require("../ui/ticket");
 const {
@@ -105,6 +106,45 @@ const parse = (customId) => {
   const [action, id, extra] = customId.split(":");
   return { action, id, extra };
 };
+
+// ---------- caminho percorrido (botão Voltar) ----------
+// Guarda, por pessoa e por painel, as telas por onde ela passou. O Voltar dos editores de mensagem
+// (tcfg_back) volta para a tela em que ela estava; sem histórico (ex.: o bot reiniciou), usa a tela padrão.
+const NAV_LIMIT = 24;
+const NAV_TTL = 6 * 60 * 60 * 1000;
+const navState = new Map(); // "usuário:painel" -> { current, stack, at }
+
+function trackView(interaction, panelId, view, { reset = false, back = false } = {}) {
+  const key = `${interaction.user.id}:${panelId}`;
+  const now = Date.now();
+  if (navState.size > 500) for (const [k, v] of navState) if (now - v.at > NAV_TTL) navState.delete(k);
+
+  let state = navState.get(key);
+  if (!state || reset || now - state.at > NAV_TTL) state = { current: null, stack: [], at: now };
+
+  if (!back && state.current && state.current !== view) {
+    const seen = state.stack.lastIndexOf(view);
+    if (seen >= 0) state.stack.length = seen; // voltou para uma tela já visitada: não acumula ciclo
+    else state.stack.push(state.current);
+    if (state.stack.length > NAV_LIMIT) state.stack.shift();
+  }
+  state.current = view;
+  state.at = now;
+  navState.set(key, state);
+}
+
+function popView(interaction, panelId, fallback) {
+  const state = navState.get(`${interaction.user.id}:${panelId}`);
+  const target = state?.stack.pop() ?? fallback;
+  trackView(interaction, panelId, target, { back: true });
+  return target;
+}
+
+// Monta a tela pedida e registra no caminho
+function viewSection(interaction, name, panel, guild) {
+  trackView(interaction, panel.id, name);
+  return buildSection(name, panel, guild);
+}
 
 const clean = (value) => {
   const v = value?.trim();
@@ -200,8 +240,9 @@ async function homeView(guild) {
   return buildTicketHome({ panels, openByPanel, enabled: await isTicketsEnabled(guild.id) });
 }
 
-async function managerView(guild, panel) {
-  return buildPanelManager({ panel, open: await countOpen(guild.id, panel.id) });
+async function managerView(interaction, panel, opts = {}) {
+  trackView(interaction, panel.id, "geral", opts);
+  return buildPanelManager({ panel, open: await countOpen(interaction.guild.id, panel.id) });
 }
 
 async function missingPanel(interaction) {
@@ -281,7 +322,7 @@ async function handleThumbModal(interaction, scope, panelId) {
     if (old && old !== source) await deleteUploads([old]).catch(() => {});
   }
 
-  await interaction.editReply({ components: buildSection(cfg.section, panel, interaction.guild) });
+  await interaction.editReply({ components: viewSection(interaction, cfg.section, panel, interaction.guild) });
   if (source && cfg.refresh) refreshInBackground(interaction, panel);
   if (note) await warn(interaction, `• ${note}`.slice(0, 1900));
 }
@@ -329,7 +370,7 @@ async function handleImagesModal(interaction, scope, panelId) {
     console.error("[TICKET IMAGENS] Erro ao apagar imagens removidas:", err.message)
   );
 
-  await interaction.editReply({ components: buildSection(cfg.section, panel, interaction.guild) });
+  await interaction.editReply({ components: viewSection(interaction, cfg.section, panel, interaction.guild) });
   if (cfg.refresh) refreshInBackground(interaction, panel);
 
   const notes = [...rejected];
@@ -375,11 +416,25 @@ async function handleTicketConfigButton(interaction) {
 
   switch (action) {
     case "tcfg_manage":
-      return interaction.update({ components: await managerView(guild, panel) });
+      return interaction.update({ components: await managerView(interaction, panel) });
 
     case "tcfg_go":
-      if (extra === "geral") return interaction.update({ components: await managerView(guild, panel) });
-      return interaction.update({ components: buildSection(extra, panel, guild) });
+      if (extra === "geral") return interaction.update({ components: await managerView(interaction, panel) });
+      return interaction.update({ components: viewSection(interaction, extra, panel, guild) });
+
+    // Voltar: volta para a tela em que a pessoa estava (ou para a tela padrão do botão)
+    case "tcfg_back": {
+      const target = popView(interaction, panel.id, extra || "geral");
+      if (target === "geral") return interaction.update({ components: await managerView(interaction, panel) });
+      return interaction.update({ components: buildSection(target, panel, guild) });
+    }
+
+    // Botão "+" do bloco: as mensagens dos tickets têm um bloco só
+    case "tcfg_blk":
+      return interaction.reply({
+        content: "Cada mensagem dos tickets tem 1 bloco (container). Texto, mídia e aparência são editados nas opções do editor.",
+        flags: EPHEMERAL,
+      });
 
     case "tcfg_prev": {
       const V2_EPHEMERAL = MessageFlags.IsComponentsV2 | EPHEMERAL;
@@ -418,6 +473,11 @@ async function handleTicketConfigButton(interaction) {
         });
       }
 
+      // Prévia do aviso de fora do horário
+      if (extra === "off") {
+        return interaction.reply({ components: buildOffHours(panel), flags: V2_EPHEMERAL });
+      }
+
       // Prévia das mensagens do sistema: confirmação, finalizar e limite
       if (extra === "system") {
         const url = `https://discord.com/channels/${guild.id}/${interaction.channelId}`;
@@ -451,11 +511,11 @@ async function handleTicketConfigButton(interaction) {
     case "tcfg_a_color":
       return interaction.showModal(buildColorModal(panel));
     case "tcfg_a_images":
-      return interaction.update({ components: buildSection("imagens_painel", panel, guild) });
+      return interaction.update({ components: viewSection(interaction, "imagens_painel", panel, guild) });
     case "tcfg_a_info": {
       const updated = await updatePanel(id, { showInfo: !panel.showInfo });
       refreshInBackground(interaction, updated);
-      return interaction.update({ components: buildSection("aparencia", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "aparencia", updated, guild) });
     }
 
     // ----- abertura -----
@@ -508,7 +568,7 @@ async function handleTicketConfigButton(interaction) {
         options: serializeOptions(panel.options.filter((o) => o.key !== extra)),
       });
       refreshInBackground(interaction, updated);
-      return interaction.update({ components: buildSection("opcoes", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "opcoes", updated, guild) });
     }
 
     case "tcfg_o_rolesreset": {
@@ -525,7 +585,7 @@ async function handleTicketConfigButton(interaction) {
     // ----- reivindicação -----
     case "tcfg_c_auto": {
       const updated = await updatePanel(id, { autoClaim: !panel.autoClaim });
-      return interaction.update({ components: buildSection("reivindicacao", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "reivindicacao", updated, guild) });
     }
     case "tcfg_c_text":
       return interaction.showModal(buildClaimedTextModal(panel));
@@ -552,7 +612,7 @@ async function handleTicketConfigButton(interaction) {
       });
     }
     case "tcfg_i_images":
-      return interaction.update({ components: buildSection("imagens_interno", panel, guild) });
+      return interaction.update({ components: viewSection(interaction, "imagens_interno", panel, guild) });
 
     // ----- tela de imagens (principais + imagem de canto) -----
     case "tcfg_im": {
@@ -593,25 +653,25 @@ async function handleTicketConfigButton(interaction) {
         return;
       }
 
-      await interaction.update({ components: buildSection(cfg.section, updated, guild) });
+      await interaction.update({ components: viewSection(interaction, cfg.section, updated, guild) });
       if (cfg.refresh) refreshInBackground(interaction, updated);
       return;
     }
     case "tcfg_i_chanreset": {
       const updated = await updatePanel(id, {}, ["ticketChannelId"]);
-      return interaction.update({ components: buildSection("canais", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "canais", updated, guild) });
     }
     case "tcfg_i_authorline": {
       const updated = await updatePanel(id, { showAuthorLine: !panel.showAuthorLine });
-      return interaction.update({ components: buildSection("interno_exibicao", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "interno_exibicao", updated, guild) });
     }
     case "tcfg_i_optline": {
       const updated = await updatePanel(id, { showOptionLine: !panel.showOptionLine });
-      return interaction.update({ components: buildSection("interno_exibicao", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "interno_exibicao", updated, guild) });
     }
     case "tcfg_i_footer": {
       const updated = await updatePanel(id, { showTicketFooter: !panel.showTicketFooter });
-      return interaction.update({ components: buildSection("interno_exibicao", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "interno_exibicao", updated, guild) });
     }
 
     // ----- mensagens do sistema (abrir / finalizar / limite) -----
@@ -621,7 +681,7 @@ async function handleTicketConfigButton(interaction) {
       return interaction.showModal(buildSuccessButtonModal(panel));
     case "tcfg_su_toggle": {
       const updated = await updatePanel(id, { successButtonEnabled: !panel.successButtonEnabled });
-      return interaction.update({ components: buildSection("ed_success", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "ed_success", updated, guild) });
     }
     case "tcfg_cc_text":
       return interaction.showModal(buildCloseConfirmTextModal(panel));
@@ -645,18 +705,18 @@ async function handleTicketConfigButton(interaction) {
       const toggle = STAFF_TOGGLES[extra];
       if (!toggle) return;
       const updated = await updatePanel(id, { [`staff.${extra}`]: !panel.staff[extra] });
-      return interaction.update({ components: buildSection(toggle.section, updated, guild) });
+      return interaction.update({ components: viewSection(interaction, toggle.section, updated, guild) });
     }
     case "tcfg_sp_catreset": {
       const updated = await updatePanel(id, {}, ["staff.callCategoryId"]);
-      return interaction.update({ components: buildSection("sp_call", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "sp_call", updated, guild) });
     }
 
     // ----- cargos -----
     case "tcfg_r_reset": {
       const field = extra === "attend" ? "attendRoles" : "mentionRoles";
       const updated = await updatePanel(id, {}, [field]);
-      return interaction.update({ components: buildSection("cargos", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "cargos", updated, guild) });
     }
 
     // ----- regras -----
@@ -664,18 +724,18 @@ async function handleTicketConfigButton(interaction) {
       return interaction.showModal(buildLimitModal(panel));
     case "tcfg_g_reason": {
       const updated = await updatePanel(id, { askReason: !panel.askReason });
-      return interaction.update({ components: buildSection("regras", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "regras", updated, guild) });
     }
     case "tcfg_g_confirm": {
       const updated = await updatePanel(id, { confirmClose: !panel.confirmClose });
-      return interaction.update({ components: buildSection("regras", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "regras", updated, guild) });
     }
     case "tcfg_g_enabled": {
       // O liga/desliga fica no cabeçalho de todas as telas do painel: volta para a tela de onde veio
       const updated = await updatePanel(id, { enabled: !panel.enabled });
       refreshInBackground(interaction, updated);
-      if (!extra || extra === "geral") return interaction.update({ components: await managerView(guild, updated) });
-      return interaction.update({ components: buildSection(extra, updated, guild) });
+      if (!extra || extra === "geral") return interaction.update({ components: await managerView(interaction, updated) });
+      return interaction.update({ components: viewSection(interaction, extra, updated, guild) });
     }
 
     // ----- publicação -----
@@ -683,13 +743,13 @@ async function handleTicketConfigButton(interaction) {
       await interaction.deferUpdate();
       await refreshTicketPanels(interaction.client, panel);
       const updated = await getPanel(id);
-      return interaction.editReply({ components: buildSection("publicacao", updated, guild) });
+      return interaction.editReply({ components: viewSection(interaction, "publicacao", updated, guild) });
     }
     case "tcfg_s_clear": {
       await interaction.deferUpdate();
       await deleteSentPanels(interaction.client, panel);
       const updated = await getPanel(id);
-      return interaction.editReply({ components: buildSection("publicacao", updated, guild) });
+      return interaction.editReply({ components: viewSection(interaction, "publicacao", updated, guild) });
     }
 
     // ----- gerenciar -----
@@ -754,7 +814,7 @@ async function handleTicketConfigButton(interaction) {
       if (internalThumbs[0]) set.internalThumb = internalThumbs[0];
       const finalCopy = Object.keys(set).length ? await updatePanel(copy.id, set) : copy;
 
-      return interaction.editReply({ components: await managerView(guild, finalCopy) });
+      return interaction.editReply({ components: await managerView(interaction, finalCopy) });
     }
 
     case "tcfg_x_del":
@@ -788,7 +848,7 @@ async function handleTicketConfigSelect(interaction) {
   if (action === "tcfg_pick") {
     const panel = await getPanel(interaction.values[0]);
     if (!panel) return missingPanel(interaction);
-    return interaction.update({ components: await managerView(guild, panel) });
+    return interaction.update({ components: await managerView(interaction, panel, { reset: true }) });
   }
 
   const panel = await getPanel(id);
@@ -800,21 +860,21 @@ async function handleTicketConfigSelect(interaction) {
       return interaction.update({ components: buildDeleteConfirm(panel, await countOpen(guild.id, panel.id)) });
 
     case "tcfg_sect":
-      if (interaction.values[0] === "geral") return interaction.update({ components: await managerView(guild, panel) });
-      return interaction.update({ components: buildSection(interaction.values[0], panel, guild) });
+      if (interaction.values[0] === "geral") return interaction.update({ components: await managerView(interaction, panel) });
+      return interaction.update({ components: viewSection(interaction, interaction.values[0], panel, guild) });
 
     case "tcfg_m_mode": {
       const mode = interaction.values[0] === "button" ? "button" : "select";
       const updated = await updatePanel(id, { mode });
       refreshInBackground(interaction, updated);
-      return interaction.update({ components: buildSection("abertura", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "abertura", updated, guild) });
     }
 
     case "tcfg_i_arch": {
       const minutes = Number(interaction.values[0]);
       if (!ARCHIVE_OPTIONS[minutes]) return;
       const updated = await updatePanel(id, { archiveMinutes: minutes });
-      return interaction.update({ components: buildSection("interno", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "interno", updated, guild) });
     }
 
     case "tcfg_o_rm": {
@@ -825,7 +885,7 @@ async function handleTicketConfigSelect(interaction) {
       }
       const updated = await updatePanel(id, { options: serializeOptions(remaining) });
       refreshInBackground(interaction, updated);
-      return interaction.update({ components: buildSection("opcoes", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "opcoes", updated, guild) });
     }
 
     case "tcfg_o_pick": {
@@ -852,12 +912,12 @@ async function handleTicketConfigSelect(interaction) {
 
     case "tcfg_r_attend": {
       const updated = await updatePanel(id, { attendRoles: interaction.values });
-      return interaction.update({ components: buildSection("cargos", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "cargos", updated, guild) });
     }
 
     case "tcfg_r_mention": {
       const updated = await updatePanel(id, { mentionRoles: interaction.values });
-      return interaction.update({ components: buildSection("cargos", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "cargos", updated, guild) });
     }
 
     case "tcfg_sp_opts": {
@@ -865,24 +925,24 @@ async function handleTicketConfigSelect(interaction) {
       const set = {};
       for (const [key, toggle] of Object.entries(OPTION_TOGGLES)) set[`staff.${toggle}`] = picked.has(key);
       const updated = await updatePanel(id, set);
-      return interaction.update({ components: buildSection("painelstaff", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "painelstaff", updated, guild) });
     }
 
     case "tcfg_sp_fmt": {
       const format = interaction.values[0];
       if (!MENTION_FORMATS[format]) return;
       const updated = await updatePanel(id, { "staff.mentionFormat": format });
-      return interaction.update({ components: buildSection("sp_mencionar", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "sp_mencionar", updated, guild) });
     }
 
     case "tcfg_sp_cat": {
       const updated = await updatePanel(id, { "staff.callCategoryId": interaction.values[0] });
-      return interaction.update({ components: buildSection("sp_call", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "sp_call", updated, guild) });
     }
 
     case "tcfg_i_chan": {
       const updated = await updatePanel(id, { ticketChannelId: interaction.values[0] });
-      return interaction.update({ components: buildSection("canais", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "canais", updated, guild) });
     }
 
     case "tcfg_s_send": {
@@ -905,7 +965,7 @@ async function handleTicketConfigSelect(interaction) {
         await warn(interaction, "Não consegui enviar o painel nesse canal. Verifique minhas permissões.");
       }
       const updated = await getPanel(id);
-      return interaction.editReply({ components: buildSection("publicacao", updated, guild) });
+      return interaction.editReply({ components: viewSection(interaction, "publicacao", updated, guild) });
     }
 
     default:
@@ -952,7 +1012,7 @@ async function handleTicketConfigModal(interaction) {
       description: DEFAULTS.description,
       options,
     });
-    return interaction.update({ components: await managerView(guild, panel) });
+    return interaction.update({ components: await managerView(interaction, panel) });
   }
 
   if (action === "tcfg_modal_a_images") return handleImagesModal(interaction, "panel", id);
@@ -968,7 +1028,7 @@ async function handleTicketConfigModal(interaction) {
       const name = clean(field("name"));
       if (!name) return interaction.reply({ content: "Informe um nome.", flags: EPHEMERAL });
       const updated = await updatePanel(id, { name });
-      return interaction.update({ components: await managerView(guild, updated) });
+      return interaction.update({ components: await managerView(interaction, updated) });
     }
 
     // ----- aparência -----
@@ -980,7 +1040,7 @@ async function handleTicketConfigModal(interaction) {
       });
       const updated = await updatePanel(id, set, unset);
       refreshInBackground(interaction, updated);
-      return interaction.update({ components: buildSection("aparencia", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "aparencia", updated, guild) });
     }
 
     case "tcfg_modal_a_color": {
@@ -1000,7 +1060,7 @@ async function handleTicketConfigModal(interaction) {
       const updated =
         color == null ? await updatePanel(id, {}, ["color"]) : await updatePanel(id, { color });
       refreshInBackground(interaction, updated);
-      return interaction.update({ components: buildSection("aparencia", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "aparencia", updated, guild) });
     }
 
     // ----- abertura -----
@@ -1010,14 +1070,14 @@ async function handleTicketConfigModal(interaction) {
       const style = selectValues(interaction, "style")[0] ?? "primary";
       const updated = await updatePanel(id, { buttonLabel: label, buttonStyle: style });
       refreshInBackground(interaction, updated);
-      return interaction.update({ components: buildSection("abertura", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "abertura", updated, guild) });
     }
 
     case "tcfg_modal_m_ph": {
       const { set, unset } = setOrUnset({ placeholder: textOrBlank("placeholder") });
       const updated = await updatePanel(id, set, unset);
       refreshInBackground(interaction, updated);
-      return interaction.update({ components: buildSection("abertura", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "abertura", updated, guild) });
     }
 
     // ----- ticket interno -----
@@ -1028,7 +1088,7 @@ async function handleTicketConfigModal(interaction) {
         threadName: clean(field("thread")),
       });
       const updated = await updatePanel(id, set, unset);
-      return interaction.update({ components: buildSection("interno", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "interno", updated, guild) });
     }
 
     case "tcfg_modal_c_text": {
@@ -1037,7 +1097,7 @@ async function handleTicketConfigModal(interaction) {
         claimedFooter: textOrBlank("footer"),
       });
       const updated = await updatePanel(id, set, unset);
-      return interaction.update({ components: buildSection("reivindicacao", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "reivindicacao", updated, guild) });
     }
 
     case "tcfg_modal_i_opttitle": {
@@ -1061,13 +1121,13 @@ async function handleTicketConfigModal(interaction) {
         successMessage: textOrBlank("message"),
       });
       const updated = await updatePanel(id, set, unset);
-      return interaction.update({ components: buildSection("ed_success", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "ed_success", updated, guild) });
     }
 
     case "tcfg_modal_su_btn": {
       const { set, unset } = setOrUnset({ successButtonLabel: clean(field("label")) });
       const updated = await updatePanel(id, set, unset);
-      return interaction.update({ components: buildSection("ed_success", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "ed_success", updated, guild) });
     }
 
     case "tcfg_modal_cc_text": {
@@ -1077,7 +1137,7 @@ async function handleTicketConfigModal(interaction) {
         closeConfirmButtonLabel: clean(field("button")),
       });
       const updated = await updatePanel(id, set, unset);
-      return interaction.update({ components: buildSection("ed_close", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "ed_close", updated, guild) });
     }
 
     case "tcfg_modal_hours": {
@@ -1090,12 +1150,12 @@ async function handleTicketConfigModal(interaction) {
       const opts = new Set(interaction.fields.getCheckboxGroup("opts"));
       const hours = { start, end, tz, on: opts.has("on"), block: opts.has("block"), noSat: opts.has("noSat"), noSun: opts.has("noSun") };
       const updated = await updatePanel(id, { hours });
-      return interaction.update({ components: buildSection("atendimento", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "atendimento", updated, guild) });
     }
 
     case "tcfg_modal_off_text": {
       const updated = await updatePanel(id, { offTitle: clean(field("title")) ?? null, offMessage: clean(field("message")) ?? "" });
-      return interaction.update({ components: buildSection("ed_off", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "ed_off", updated, guild) });
     }
 
     case "tcfg_modal_lim_text": {
@@ -1104,7 +1164,7 @@ async function handleTicketConfigModal(interaction) {
         limitMessage: textOrBlank("message"),
       });
       const updated = await updatePanel(id, set, unset);
-      return interaction.update({ components: buildSection("ed_limit", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "ed_limit", updated, guild) });
     }
 
     // ----- cor genérica (ticket, assumido, sucesso, exclusão, limite) -----
@@ -1124,7 +1184,7 @@ async function handleTicketConfigModal(interaction) {
         color = COLOR_PRESETS[selectValues(interaction, "preset")[0]]?.value ?? null;
       }
       const updated = await updatePanel(id, { [extra]: color });
-      return interaction.update({ components: buildSection(COLOR_FIELD_SECTION[extra], updated, guild) });
+      return interaction.update({ components: viewSection(interaction, COLOR_FIELD_SECTION[extra], updated, guild) });
     }
 
     // ----- regras -----
@@ -1158,7 +1218,7 @@ async function handleTicketConfigModal(interaction) {
       }
 
       const updated = await updatePanel(id, set, unset);
-      return interaction.update({ components: buildSection(group.section, updated, guild) });
+      return interaction.update({ components: viewSection(interaction, group.section, updated, guild) });
     }
 
     case "tcfg_modal_g_limit": {
@@ -1170,7 +1230,7 @@ async function handleTicketConfigModal(interaction) {
         });
       }
       const updated = await updatePanel(id, { maxPerUser: limit });
-      return interaction.update({ components: buildSection("regras", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "regras", updated, guild) });
     }
 
     // ----- opções -----
@@ -1194,7 +1254,7 @@ async function handleTicketConfigModal(interaction) {
         options: serializeOptions(placeAt(panel.options, option, position)),
       });
       refreshInBackground(interaction, updated);
-      return interaction.update({ components: buildSection("opcoes", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "opcoes", updated, guild) });
     }
 
     case "tcfg_modal_o_edit": {
@@ -1225,7 +1285,7 @@ async function handleTicketConfigModal(interaction) {
       refreshInBackground(interaction, updated);
       return interaction.update({
         components: simple
-          ? buildSection("opcoes", updated, guild)
+          ? viewSection(interaction, "opcoes", updated, guild)
           : buildOptionDetail(updated, updated.options.find((o) => o.key === extra)),
       });
     }
