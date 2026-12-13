@@ -49,6 +49,8 @@ const ticketPanelSchema = new Schema(
     options: { type: [optionSchema], default: undefined },
 
     // Ticket interno
+    panelFormat: { type: String, default: null }, // formato do painel público: box | text | embed
+    panelWide: { type: Boolean, default: false }, // separadores com mais espaço no painel
     internalHeading: { type: String, default: null },
     // Botões Assumir / Finalizar dentro do ticket (vazio = padrão)
     claimButtonLabel: { type: String, default: null },

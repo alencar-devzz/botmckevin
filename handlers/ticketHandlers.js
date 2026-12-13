@@ -16,7 +16,7 @@ const {
   deleteRecord,
 } = require("../utils/ticketRecords");
 const {
-  buildTicketPanel,
+  buildTicketPanelMessage,
   buildTicketContainer,
   buildClaimedMessage,
   buildTicketCreatedEphemeral,
@@ -95,12 +95,14 @@ async function handleTicketOpen(interaction) {
   // O select do painel não fica marcado na opção escolhida: reenvia o painel limpo (sem trocar os anexos)
   if (isSelect) {
     loadTicketMedia(panel)
-      .then((media) =>
-        interaction.message.edit({
-          components: buildTicketPanel(panel, { panel: { items: media.panel.items, thumb: media.panel.thumb } }),
-          flags: V2,
-        })
-      )
+      .then((media) => {
+        const view = buildTicketPanelMessage(panel, { panel: { items: media.panel.items, thumb: media.panel.thumb } });
+        // Formato trocado e painel ainda não reenviado: deixa a mensagem como está
+        if (Boolean(view.flags) !== interaction.message.flags.has(V2)) return null;
+        return interaction.message.edit(
+          view.flags ? { components: view.components, flags: V2 } : { components: view.components, embeds: view.embeds }
+        );
+      })
       .catch(() => {});
   }
 

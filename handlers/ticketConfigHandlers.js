@@ -19,6 +19,7 @@ const {
   makeOptionKey,
   parseOptionEmoji,
   DEFAULTS,
+  PANEL_FORMATS,
 } = require("../utils/ticketSettings");
 const { parseEmojiInput } = require("../utils/post/emojis");
 const {
@@ -38,7 +39,7 @@ const {
 } = require("../utils/ticketMedia");
 const { countOpen } = require("../utils/ticketRecords");
 const {
-  buildTicketPanel,
+  buildTicketPanelMessage,
   buildTicketContainer,
   buildClaimedMessage,
   buildTicketCreatedEphemeral,
@@ -500,10 +501,12 @@ async function handleTicketConfigButton(interaction) {
           .catch(() => {});
       }
 
+      const view = buildTicketPanelMessage(panel, media, { preview: true });
       return interaction.reply({
-        components: buildTicketPanel(panel, media, { preview: true }),
+        components: view.components,
+        embeds: view.embeds,
         files: media.panel.files,
-        flags: V2_EPHEMERAL,
+        flags: view.flags | EPHEMERAL,
       });
     }
 
@@ -518,6 +521,12 @@ async function handleTicketConfigButton(interaction) {
       const updated = await updatePanel(id, { showInfo: !panel.showInfo });
       refreshInBackground(interaction, updated);
       return interaction.update({ components: viewSection(interaction, "aparencia", updated, guild) });
+    }
+
+    case "tcfg_a_wide": {
+      const updated = await updatePanel(id, { panelWide: !panel.panelWide });
+      refreshInBackground(interaction, updated);
+      return interaction.update({ components: viewSection(interaction, "painel_visual", updated, guild) });
     }
 
     // ----- abertura -----
@@ -881,6 +890,23 @@ async function handleTicketConfigSelect(interaction) {
       if (interaction.values[0] === "geral") return interaction.update({ components: await managerView(interaction, panel) });
       return interaction.update({ components: viewSection(interaction, interaction.values[0], panel, guild) });
 
+    case "tcfg_a_format": {
+      const format = interaction.values[0];
+      if (!PANEL_FORMATS[format]) return;
+      const updated = await updatePanel(id, { panelFormat: format });
+      refreshInBackground(interaction, updated);
+      return interaction.update({ components: viewSection(interaction, "painel_visual", updated, guild) });
+    }
+
+    case "tcfg_a_preset": {
+      const preset = COLOR_PRESETS[interaction.values[0]];
+      if (!preset) return;
+      const updated =
+        preset.value == null ? await updatePanel(id, {}, ["color"]) : await updatePanel(id, { color: preset.value });
+      refreshInBackground(interaction, updated);
+      return interaction.update({ components: viewSection(interaction, "painel_visual", updated, guild) });
+    }
+
     case "tcfg_m_mode": {
       const mode = interaction.values[0] === "button" ? "button" : "select";
       const updated = await updatePanel(id, { mode });
@@ -1078,7 +1104,7 @@ async function handleTicketConfigModal(interaction) {
       const updated =
         color == null ? await updatePanel(id, {}, ["color"]) : await updatePanel(id, { color });
       refreshInBackground(interaction, updated);
-      return interaction.update({ components: viewSection(interaction, "aparencia", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "painel_visual", updated, guild) });
     }
 
     // ----- abertura -----

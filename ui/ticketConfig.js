@@ -28,6 +28,8 @@ const {
   MAX_IMAGES,
   MAX_PANELS,
   BUTTON_STYLES,
+  COLOR_PRESETS,
+  PANEL_FORMATS,
   ARCHIVE_OPTIONS,
   DEFAULTS,
   colorName,
@@ -170,6 +172,7 @@ const PARENT = {
   imagens_interno: "interno",
   interno_exibicao: "interno",
   interno_botoes: "interno",
+  painel_visual: "aparencia",
   ...Object.fromEntries(Object.keys(STAFF_SUBTABS).map((key) => [key, "painelstaff"])),
 };
 
@@ -212,7 +215,7 @@ const AREA = {
   canais: "estrutura", cargos: "estrutura", opcoes: "estrutura", opcoes_remover: "estrutura",
   reivindicacao: "automacoes", painelstaff: "automacoes", regras: "automacoes",
   aparencia: "publicacao", imagens_painel: "publicacao", imagens_interno: "publicacao", abertura: "publicacao",
-  interno: "publicacao", interno_exibicao: "publicacao", interno_botoes: "publicacao", sucesso: "publicacao", gerenciar: "geral",
+  interno: "publicacao", interno_exibicao: "publicacao", interno_botoes: "publicacao", painel_visual: "publicacao", sucesso: "publicacao", gerenciar: "geral",
   ...Object.fromEntries(Object.keys(STAFF_SUBTABS).map((key) => [key, "automacoes"])),
 };
 
@@ -1390,14 +1393,14 @@ function buildStaffSubtab(key) {
 // (o handler guarda o caminho; se não houver, volta para a tela indicada em `back`).
 const line = (title, hint, id, emoji, style) => row([`**${title}**`, `-# ${hint}`], id, { emoji, style });
 
-function editor(panel, { id, title, trail, color, images = 0, content, media, interactions, publish, extras = [], preview, back }) {
+function editor(panel, { id, title, trail, color, look, layout = "Container", images = 0, content, media, interactions, publish, extras = [], preview, back }) {
   const colorText = colorName(panel[color]).toLowerCase();
 
   const head = box()
     .addTextDisplayComponents(text(`### ${title} · Editor\n${crumb(plain(panel.name, 30), ...trail, "Editor")}`))
     .addSeparatorComponents(sep())
     .addTextDisplayComponents(
-      text(`-# Container · **1/1** · Layout · **Container** · Cor · **${colorText}** · Imagem · **${images ? "sim" : "não"}**`)
+      text(`-# ${layout} · **1/1** · Layout · **${layout}** · Cor · **${colorText}** · Imagem · **${images ? "sim" : "não"}**`)
     );
 
   const body = box()
@@ -1414,8 +1417,8 @@ function editor(panel, { id, title, trail, color, images = 0, content, media, in
 
   if (media) body.addSectionComponents(line("Mídia", images ? `${images} imagem(ns)` : "Sem imagem", media, EMOJI.gallery));
 
-  const colorId = color === "color" ? `tcfg_a_color:${panel.id}` : `tcfg_color:${panel.id}:${color}`;
-  body.addSectionComponents(line("Aparência", `Container · ${colorText}`, colorId, EMOJI.brush));
+  const colorId = look ?? `tcfg_color:${panel.id}:${color}`;
+  body.addSectionComponents(line("Aparência", `${layout} · ${colorText}`, colorId, EMOJI.brush));
   if (interactions) body.addSectionComponents(line("Interações", interactions[0], interactions[1], EMOJI.touch));
   if (publish) body.addSectionComponents(line("Publicação", publish[0], publish[1], EMOJI.send));
   for (const extra of extras) body.addSectionComponents(extra);
@@ -1437,6 +1440,8 @@ const edPanel = (p) =>
     title: "Tickets",
     trail: [],
     color: "color",
+    look: `tcfg_go:${p.id}:painel_visual`,
+    layout: PANEL_FORMATS[p.panelFormat].label,
     images: p.panelSources.length + (p.panelThumb ? 1 : 0),
     content: `tcfg_a_text:${p.id}`,
     media: `tcfg_a_images:${p.id}`,
@@ -1445,6 +1450,67 @@ const edPanel = (p) =>
     preview: "panel",
     back: "publicacao",
   });
+
+// Aparência do painel público, no mesmo modelo da tela do /mensagem
+function buildSecPainelVisual(panel) {
+  const hex = panel.color != null && !Object.values(COLOR_PRESETS).some((c) => c.value === panel.color);
+  const tintable = panel.panelFormat !== "text";
+
+  const formatSelect = new StringSelectMenuBuilder()
+    .setCustomId(`tcfg_a_format:${panel.id}`)
+    .setPlaceholder("Formato do painel")
+    .addOptions(
+      Object.entries(PANEL_FORMATS).map(([value, f]) => ({
+        value,
+        label: f.label,
+        description: f.desc,
+        default: panel.panelFormat === value,
+      }))
+    );
+
+  const colorSelect = new StringSelectMenuBuilder()
+    .setCustomId(`tcfg_a_preset:${panel.id}`)
+    .setPlaceholder("Escolha uma cor pronta")
+    .addOptions(
+      Object.entries(COLOR_PRESETS).map(([value, c]) => ({
+        value,
+        label: c.label,
+        default: (panel.color ?? null) === c.value,
+      }))
+    );
+
+  const content = box()
+    .addTextDisplayComponents(text("**Formato**  ·  como o painel aparece\n-# Trocar para Embed reenvia os painéis já publicados."))
+    .addActionRowComponents(inRow(formatSelect))
+    .addSeparatorComponents(sep())
+    .addTextDisplayComponents(
+      text(
+        `**Cor da barra**  ·  \`${colorName(panel.color)}\`\n-# ${tintable ? "Aparece na lateral do painel." : "A cor só vale nos formatos Container e Embed."}`
+      )
+    )
+    .addActionRowComponents(inRow(colorSelect))
+    .addSectionComponents(
+      row(
+        [`**Cor sob medida**  ·  ${hex ? `\`${colorName(panel.color)}\`` : "nenhuma"}`, "-# Qualquer cor em hexadecimal, como #FF8800."],
+        `tcfg_a_color:${panel.id}`,
+        { emoji: EMOJI.brush }
+      )
+    )
+    .addSectionComponents(
+      switchRow(
+        [`**Espaçamento amplo**  ·  ${panel.panelWide ? "ligado" : "desligado"}`, "-# Os separadores do painel ficam maiores."],
+        `tcfg_a_wide:${panel.id}`,
+        panel.panelWide
+      )
+    )
+    .addSectionComponents(line("Prévia completa", "Veja como o painel vai ficar.", `tcfg_prev:${panel.id}:panel`, EMOJI.lupa));
+
+  return [
+    header(panel, "painel_visual", ["Aparência"], `Formato **${PANEL_FORMATS[panel.panelFormat].label}** · cor **${colorName(panel.color).toLowerCase()}**.`),
+    content,
+    navRow(`tcfg_back:${panel.id}:aparencia`),
+  ];
+}
 
 const edInternal = (p) =>
   editor(p, {
@@ -1548,6 +1614,7 @@ const SECTIONS = {
   interno: buildSecInterno,
   interno_exibicao: buildSecInternoExibicao,
   interno_botoes: buildSecInternoBotoes,
+  painel_visual: buildSecPainelVisual,
   reivindicacao: buildSecReivindicacao,
   sucesso: buildSecSucesso,
   cargos: buildSecCargos,

@@ -1,4 +1,7 @@
 const {
+  SeparatorSpacingSize,
+  MessageFlags,
+  EmbedBuilder,
   ContainerBuilder,
   TextDisplayBuilder,
   SectionBuilder,
@@ -11,6 +14,7 @@ const {
 } = require("discord.js");
 const { applyVars, getOption, optionEmoji, DEFAULTS } = require("../utils/ticketSettings");
 const {
+  stripTokens,
   addTemplate,
   buildGallery,
   usesImageToken,
@@ -43,6 +47,80 @@ function infoText(panel) {
     if (panel.options.length > 8) lines.push(`-# E mais ${panel.options.length - 8} opção(ões) no menu.`);
   }
   return lines.join("\n").slice(0, 1500);
+}
+
+// Botão ou select menu que abre o ticket
+function buildControls(panel, off) {
+  if (panel.mode === "button") {
+    const opt = panel.options[0];
+    const label = (panel.buttonLabel || opt?.label || "Abrir ticket").slice(0, 80);
+    return new ActionRowBuilder().addComponents(
+      new ButtonBuilder()
+        .setCustomId(`ticket_open:${panel.id}`)
+        .setLabel(label)
+        .setStyle(STYLE_MAP[panel.buttonStyle] ?? ButtonStyle.Primary)
+        .setDisabled(off)
+    );
+  }
+
+  const select = new StringSelectMenuBuilder()
+    .setCustomId(`ticket_open:${panel.id}`)
+    .setDisabled(off)
+    .addOptions(
+      panel.options.slice(0, 25).map((opt) => {
+        const item = { label: opt.label.slice(0, 100), value: opt.key };
+        if (opt.description) item.description = opt.description.slice(0, 100);
+        const emoji = optionEmoji(opt);
+        if (emoji) item.emoji = emoji;
+        return item;
+      })
+    );
+  if (panel.placeholder) select.setPlaceholder(panel.placeholder.slice(0, 150));
+  return new ActionRowBuilder().addComponents(select);
+}
+
+// Painel no formato Embed clássico (mensagem sem Componentes V2)
+function buildPanelEmbeds(panel, items, thumb) {
+  const gap = panel.panelWide ? "\n\u200b\n\u200b\n" : "\n\n";
+  // No embed não há separadores nem imagens no meio do texto: o separador vira linha em branco
+  const plain = (value) => stripTokens(String(value ?? "").replace(/\{separador(_largo)?\}/gi, `${gap}`));
+  const footer = plain(panel.footer);
+
+  const description = [
+    plain(panel.title),
+    plain(panel.description),
+    panel.showInfo ? infoText(panel) : "",
+    panel.enabled ? "" : "-# Atendimento temporariamente indisponível.",
+    footer ? footer.split("\n").map((l) => (l.trim() ? `-# ${l}` : l)).join("\n") : "",
+  ]
+    .filter(Boolean)
+    .join(gap)
+    .slice(0, 4096);
+
+  const main = new EmbedBuilder().setDescription(description || "\u200b");
+  if (panel.color != null) main.setColor(panel.color);
+  if (thumb) main.setThumbnail(thumb);
+  if (!items.length) return [main];
+
+  // Embeds com o mesmo link são agrupados pelo Discord numa grade de até 4 imagens
+  const link = "https://discord.com";
+  main.setImage(items[0]);
+  if (items.length > 1) main.setURL(link);
+  return [main, ...items.slice(1, 5).map((url) => new EmbedBuilder().setURL(link).setImage(url))];
+}
+
+// Mensagem pronta do painel, no formato escolhido: { components, embeds, flags }
+function buildTicketPanelMessage(panel, media = null, { preview = false } = {}) {
+  if (panel.panelFormat !== "embed") {
+    return { components: buildTicketPanel(panel, media, { preview }), embeds: [], flags: MessageFlags.IsComponentsV2 };
+  }
+  const items = media?.panel.items ?? panel.panelImages.filter((u) => /^https?:/i.test(u));
+  const thumb = media ? media.panel.thumb : /^https?:/i.test(panel.panelThumb ?? "") ? panel.panelThumb : null;
+  return {
+    components: [buildControls(panel, preview || !panel.enabled)],
+    embeds: buildPanelEmbeds(panel, items, thumb),
+    flags: 0,
+  };
 }
 
 // Painel enviado em um canal: imagens + textos + select menu ou botão
@@ -101,41 +179,21 @@ function buildTicketPanel(panel, media = null, { preview = false } = {}) {
     container.addTextDisplayComponents(text("-# Atendimento temporariamente indisponível."));
   }
 
-  if (panel.mode === "button") {
-    const opt = panel.options[0];
-    const label = (panel.buttonLabel || opt?.label || "Abrir ticket").slice(0, 80);
-    container.addActionRowComponents(
-      new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-          .setCustomId(`ticket_open:${panel.id}`)
-          .setLabel(label)
-          .setStyle(STYLE_MAP[panel.buttonStyle] ?? ButtonStyle.Primary)
-          .setDisabled(off)
-      )
-    );
-  } else {
-    const select = new StringSelectMenuBuilder()
-      .setCustomId(`ticket_open:${panel.id}`)
-      .setDisabled(off)
-      .addOptions(
-        panel.options.slice(0, 25).map((opt) => {
-          const item = { label: opt.label.slice(0, 100), value: opt.key };
-          if (opt.description) item.description = opt.description.slice(0, 100);
-          const emoji = optionEmoji(opt);
-          if (emoji) item.emoji = emoji;
-          return item;
-        })
-      );
-    if (panel.placeholder) select.setPlaceholder(panel.placeholder.slice(0, 150));
-    container.addActionRowComponents(new ActionRowBuilder().addComponents(select));
-  }
+  container.addActionRowComponents(buildControls(panel, off));
 
   if (panel.footer) {
     container.addSeparatorComponents(new SeparatorBuilder());
     addTemplate(container, panel.footer, { images: items, prefix: "-# " });
   }
 
-  return [container];
+  if (panel.panelWide) {
+    for (const c of container.components) {
+      if (c instanceof SeparatorBuilder) c.setSpacing(SeparatorSpacingSize.Large);
+    }
+  }
+
+  // Texto puro: os mesmos componentes, soltos na mensagem (sem a caixa)
+  return panel.panelFormat === "text" ? [...container.components] : [container];
 }
 
 // Container dentro do tópico do ticket
@@ -349,6 +407,7 @@ function buildCloseConfirm(panel, panelId, optionKey) {
 
 module.exports = {
   buildTicketPanel,
+  buildTicketPanelMessage,
   buildTicketContainer,
   buildClaimedMessage,
   buildTicketCreatedEphemeral,

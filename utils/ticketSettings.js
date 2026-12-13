@@ -56,6 +56,13 @@ const COLOR_PRESETS = {
 };
 
 // Tempos válidos de arquivamento automático do Discord (em minutos)
+// Formatos do painel público
+const PANEL_FORMATS = {
+  box: { label: "Container", desc: "Caixa com barra de cor" },
+  text: { label: "Texto puro", desc: "Texto solto, sem caixa nem cor" },
+  embed: { label: "Embed", desc: "Embed clássico, com barra de cor, texto e imagem" },
+};
+
 const ARCHIVE_OPTIONS = {
   60: "1 hora",
   1440: "24 horas",
@@ -148,6 +155,8 @@ function resolvePanel(doc) {
     buttonStyle: BUTTON_STYLES[d.buttonStyle] ? d.buttonStyle : "primary",
     options,
 
+    panelFormat: PANEL_FORMATS[d.panelFormat] ? d.panelFormat : "box",
+    panelWide: Boolean(d.panelWide),
     internalHeading: textOr(d.internalHeading, DEFAULTS.internalHeading),
     claimButtonLabel: d.claimButtonLabel || DEFAULTS.claimButtonLabel,
     claimedButtonLabel: d.claimedButtonLabel || DEFAULTS.claimedButtonLabel,
@@ -288,6 +297,7 @@ module.exports = {
   DEFAULTS,
   BUTTON_STYLES,
   COLOR_PRESETS,
+  PANEL_FORMATS,
   ARCHIVE_OPTIONS,
   defaultOptions,
   parseHexColor,
