@@ -10,7 +10,6 @@ const loggedMessageSchema = new Schema({
   channelId: { type: String, required: true },
   authorId: { type: String, required: true },
   authorUsername: { type: String, default: "desconhecido" },
-  authorAvatar: { type: String, default: null },
   authorBot: { type: Boolean, default: false },
   content: { type: String, default: "" },
   attachments: [{ _id: false, name: String, url: String }],

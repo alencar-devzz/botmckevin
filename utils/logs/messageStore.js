@@ -13,7 +13,6 @@ function toDoc(message) {
     channelId: message.channelId,
     authorId: message.author.id,
     authorUsername: message.author.username,
-    authorAvatar: message.author.displayAvatarURL({ size: 128 }),
     authorBot: Boolean(message.author.bot),
     content: String(message.content ?? "").slice(0, MAX_CONTENT),
     attachments: [...(message.attachments?.values() ?? [])].map((a) => ({ name: a.name, url: a.url })),
@@ -117,7 +116,6 @@ function authorFromStored(stored) {
     id: stored.authorId,
     username: stored.authorUsername,
     bot: stored.authorBot,
-    displayAvatarURL: () => stored.authorAvatar ?? undefined,
   };
 }
 
