@@ -142,7 +142,7 @@ const inRow = (...components) => new ActionRowBuilder().addComponents(...compone
 
 // Linha de navegação fora dos containers: voltar + atualizar
 function navRow(backId) {
-  return inRow(labelButton(backId, "Voltar"));
+  return inRow(iconButton(backId, EMOJI.back));
 }
 
 // ---------- cabeçalho com seletor de seções ----------
@@ -224,36 +224,18 @@ function tabOptions(panel, current) {
 
 // trail = caminho depois do nome do painel (ex.: ["Aparência"]). O último fica em negrito.
 // extraLines = linhas "-#" abaixo do caminho (dica da tela, marcadores...)
-function header(panel, current, trail = [], extraLines = []) {
+// Cabeçalho: título, caminho e (nas telas principais) o seletor de seções
+function header(panel, current, trail = []) {
   const name = plain(panel.name, 50);
-  const crumb = crumbLine(["Moderação", "Tickets", name, ...trail]);
-  const lines = [`## ${name}`, crumb, ...extraLines.filter(Boolean).map((l) => `-# ${l}`)];
-
   const title = new SectionBuilder()
-    .addTextDisplayComponents(text(lines.join("\n")))
+    .addTextDisplayComponents(text(`### ${name}\n${crumbLine(["Moderação", "Tickets", name, ...trail])}`))
     .setButtonAccessory(iconButton(`tcfg_g_enabled:${panel.id}:${current}`, panel.enabled ? EMOJI.on : EMOJI.off));
-
   const select = new StringSelectMenuBuilder()
     .setCustomId(`tcfg_sect:${panel.id}`)
     .setPlaceholder("Escolha o que configurar...")
     .addOptions(sectionOptions(panel, current));
-
-  const head = box().addSectionComponents(title).addSeparatorComponents(sep()).addActionRowComponents(inRow(select));
-
-  const tabs = null;
-  if (tabs) {
-    head.addActionRowComponents(
-      inRow(
-        new StringSelectMenuBuilder()
-          .setCustomId(`tcfg_sect:${panel.id}:tab`)
-          .setPlaceholder("Escolha a aba...")
-          .addOptions(tabs)
-      )
-    );
-  }
-  return head;
+  return box().addSectionComponents(title).addSeparatorComponents(sep()).addActionRowComponents(inRow(select));
 }
-
 
 // ---------- setas para alternar entre as seções (igual ao /mensagem) ----------
 
@@ -1167,9 +1149,7 @@ function buildSecAutomacoes(panel) {
   const content = block(
     "Automações",
     null,
-    row(["**Reivindicação**", `-# Automática: ${onOff(panel.autoClaim)}.`], `tcfg_go:${panel.id}:reivindicacao`),
-    row(["**Painel staff**", `-# ${onOff(panel.staff.enabled)}.`], `tcfg_go:${panel.id}:painelstaff`),
-    row(["**Regras e limites**", "-# Limite, motivo e confirmação."], `tcfg_go:${panel.id}:regras`)
+    row(["**Atendimento**", "-# Abertura, avisos e controles."], `tcfg_go:${panel.id}:atendimento`, { emoji: EMOJI.send })
   );
   return [header(panel, "automacoes", ["Automações"]), content, navRow(`tcfg_manage:${panel.id}`)];
 }
@@ -1358,6 +1338,100 @@ function buildStaffSubtab(key) {
   };
 }
 
+// ---------- Editor de mensagem ----------
+const line = (title, hint, id, emoji, style) => row([`**${title}**`, `-# ${hint}`], id, { emoji, style });
+
+const MESSAGES = [
+  ["interno", "Boas-vindas", "Exibida quando o ticket é aberto"],
+  ["aparencia", "Painel público", "Mensagem de abertura no canal"],
+  ["reivindicacao", "Ticket assumido", "Quando a equipe assume"],
+  ["ed_success", "Confirmação de abertura", "Aviso para quem abriu"],
+  ["ed_close", "Finalizar ticket", "Confirmação antes de excluir"],
+  ["ed_limit", "Limite atingido", "Aviso de limite por pessoa"],
+];
+
+function editor(panel, { id, title, trail, color, images, content, media, interactions, preview, back }) {
+  const head = box()
+    .addTextDisplayComponents(text(`### ${title} · Editor\n${crumbLine(["Moderação", "Tickets", plain(panel.name, 30), ...trail, "Editor"])}`))
+    .addSeparatorComponents(sep())
+    .addTextDisplayComponents(text(`Container · **1/1** · Layout · **Container** · Cor · **${colorName(panel[color]).toLowerCase()}** · Imagem · **${images || "não"}**`));
+
+  const body = box()
+    .addTextDisplayComponents(text("### Editar mensagem\n-# Escolha o que quer mudar."))
+    .addSeparatorComponents(sep())
+    .addActionRowComponents(
+      inRow(
+        new StringSelectMenuBuilder()
+          .setCustomId(`tcfg_sect:${panel.id}:ed`)
+          .setPlaceholder("Escolha a mensagem ou aviso...")
+          .addOptions(MESSAGES.map(([value, label, description]) => ({ value, label, description, default: value === id })))
+      )
+    )
+    .addSeparatorComponents(sep())
+    .addSectionComponents(line("Conteúdo", "Texto configurado", content, EMOJI.edit));
+  if (media) body.addSectionComponents(line("Mídia", images ? `${images} imagem(ns)` : "Sem imagem", media, EMOJI.gallery));
+  const colorId = color === "color" ? `tcfg_a_color:${panel.id}` : `tcfg_color:${panel.id}:${color}`;
+  body.addSectionComponents(line("Aparência", colorName(panel[color]), colorId, EMOJI.brush));
+  if (interactions) body.addSectionComponents(line("Interações", interactions[0], interactions[1], EMOJI.gear));
+  if (preview) {
+    body.addSeparatorComponents(sep());
+    body.addSectionComponents(line("Prévia completa", "Confira a mensagem, as imagens e os botões antes de publicar.", `tcfg_prev:${panel.id}:${preview}`, EMOJI.lupa));
+  }
+  return [head, body, navRow(`tcfg_go:${panel.id}:${back}`)];
+}
+
+const edPanel = (p) => editor(p, { id: "aparencia", title: "Painel público", trail: ["Publicação"], color: "color", images: p.panelSources.length,
+  content: `tcfg_a_text:${p.id}`, media: `tcfg_a_images:${p.id}`, interactions: ["Botão ou select menu", `tcfg_go:${p.id}:abertura`], preview: "panel", back: "publicacao" });
+const edInternal = (p) => editor(p, { id: "interno", title: "Boas-vindas do ticket", trail: ["Publicação"], color: "internalColor", images: p.internalSources.length,
+  content: `tcfg_i_text:${p.id}`, media: `tcfg_i_images:${p.id}`, interactions: ["Linhas exibidas no ticket", `tcfg_go:${p.id}:interno_exibicao`], preview: "interno", back: "publicacao" });
+const edSuccess = (p) => editor(p, { id: "ed_success", title: "Confirmação de abertura", trail: ["Mensagens"], color: "successColor",
+  content: `tcfg_su_text:${p.id}`, interactions: [p.successButtonEnabled ? "Botão para o ticket" : "Sem botão", `tcfg_su_toggle:${p.id}`], preview: "system", back: "sucesso" });
+const edClose = (p) => editor(p, { id: "ed_close", title: "Finalizar ticket", trail: ["Mensagens"], color: "closeConfirmColor", content: `tcfg_cc_text:${p.id}`, preview: "system", back: "sucesso" });
+const edLimit = (p) => editor(p, { id: "ed_limit", title: "Limite atingido", trail: ["Mensagens"], color: "limitColor", content: `tcfg_lim_text:${p.id}`, preview: "system", back: "sucesso" });
+
+function edClaimed(panel) {
+  const blocks = editor(panel, { id: "reivindicacao", title: "Ticket assumido", trail: ["Automações"], color: "claimedColor", content: `tcfg_c_text:${panel.id}`, preview: "claimed", back: "automacoes" });
+  blocks[1].addSectionComponents(switchRow(["**Reivindicação automática**", "-# Assume quando a equipe escreve."], `tcfg_c_auto:${panel.id}`, panel.autoClaim));
+  return blocks;
+}
+
+// Atendimento: mensagens e avisos agrupados, cada bloco no seu container
+function buildAtendimento(panel) {
+  const head = box()
+    .addTextDisplayComponents(text(`### Atendimento\n${crumbLine(["Moderação", "Tickets", plain(panel.name, 30), "Atendimento"])}`))
+    .addSeparatorComponents(sep())
+    .addTextDisplayComponents(
+      text(`Menu em **${panel.mode === "button" ? "botão" : "dropdown"}** · reivindicação **${panel.autoClaim ? "ligada" : "desligada"}** · painel staff **${panel.staff.enabled ? "ligado" : "desligado"}**.`)
+    );
+  const first = (title, name, hint, id, emoji) =>
+    row([`### ${title}`, `**${name}**`, `-# ${hint}`], id, { emoji, style: ButtonStyle.Primary });
+  const open = box().addSectionComponents(
+    first("Abertura e equipe", "Mensagem de boas-vindas", "Conteúdo exibido quando o ticket é aberto.", `tcfg_go:${panel.id}:interno`, EMOJI.edit)
+  );
+  const notices = box().addSectionComponents(
+    first("Avisos", "Confirmação de abertura", "Mostrada a quem abriu o ticket.", `tcfg_go:${panel.id}:ed_success`, EMOJI.edit),
+    line("Finalizar ticket", "Confirmação antes de excluir.", `tcfg_go:${panel.id}:ed_close`, EMOJI.edit),
+    line("Limite atingido", "Aviso de limite por pessoa.", `tcfg_go:${panel.id}:ed_limit`, EMOJI.edit)
+  );
+  const team = box().addSectionComponents(
+    first("Controles", "Ticket assumido", "Mensagem e reivindicação automática.", `tcfg_go:${panel.id}:reivindicacao`, EMOJI.edit),
+    line("Painel staff", "Botões da equipe no ticket.", `tcfg_go:${panel.id}:painelstaff`, EMOJI.gear),
+    line("Regras e limites", "Limite, motivo e confirmação.", `tcfg_go:${panel.id}:regras`, EMOJI.gear)
+  );
+  return [head, open, notices, team, navRow(`tcfg_go:${panel.id}:automacoes`)];
+}
+
+function buildMessages(panel) {
+  const content = block(
+    "Mensagens do sistema",
+    null,
+    line("Confirmação de abertura", "Depois de abrir o ticket.", `tcfg_go:${panel.id}:ed_success`, EMOJI.edit),
+    line("Finalizar ticket", "Antes de excluir o tópico.", `tcfg_go:${panel.id}:ed_close`, EMOJI.edit),
+    line("Limite atingido", "Aviso de limite por pessoa.", `tcfg_go:${panel.id}:ed_limit`, EMOJI.edit)
+  );
+  return [header(panel, "sucesso", ["Publicação", "Mensagens"]), content, navRow(`tcfg_go:${panel.id}:publicacao`)];
+}
+
 const SECTIONS = {
   estrutura: buildSecEstrutura,
   canais: buildSecCanais,
@@ -1379,6 +1453,14 @@ const SECTIONS = {
   gerenciar: buildSecGerenciar,
   painelstaff: buildSecPainelStaff,
   ...Object.fromEntries(Object.keys(STAFF_SUBTABS).map((key) => [key, buildStaffSubtab(key)])),
+  aparencia: edPanel,
+  interno: edInternal,
+  reivindicacao: edClaimed,
+  sucesso: buildMessages,
+  ed_success: edSuccess,
+  ed_close: edClose,
+  ed_limit: edLimit,
+  atendimento: buildAtendimento,
 };
 
 // O Discord limita a 40 componentes por mensagem (contando os aninhados:

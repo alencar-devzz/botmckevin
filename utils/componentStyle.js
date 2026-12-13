@@ -46,7 +46,16 @@ const toSections = (row) => {
   }));
 };
 
-function clean(container) {
+// Título menor, sem dicas extras no cabeçalho e sem a linha "Estado"
+const tidy = (content, isTitle) => {
+  let lines = content.replace(/^## /, "### ").split("\n").filter((l) => !l.startsWith("-# Estado ·"));
+  if (isTitle && lines[0].startsWith("### ")) lines = lines.slice(0, 2);
+  return lines.join("\n");
+};
+// "Voltar" vira só o ícone
+const back = (b) => (b.label === "Voltar" ? { type: 2, style: 2, custom_id: b.custom_id, emoji: { name: "return", id: "1576686097830781123" } } : b);
+
+function clean(container, index) {
   const components = [];
   for (const child of container.components) {
     if (child.type === 1) {
@@ -54,9 +63,12 @@ function clean(container) {
       if (buttons.length) components.push(...toSections({ ...child, components: buttons }));
     } else if (child.type === 9) {
       if (isReload(child.accessory)) components.push(...child.components);
-      else components.push({ ...child, accessory: child.accessory.type === 2 ? iconOnly(child.accessory) : child.accessory });
+      else {
+        const texts = child.components.map((t) => ({ ...t, content: tidy(t.content, index === 0) }));
+        components.push({ ...child, components: texts, accessory: child.accessory.type === 2 ? iconOnly(child.accessory) : child.accessory });
+      }
     } else if (child.type === 10) {
-      components.push({ ...child, content: child.content.replace(/^## /, "### ") });
+      components.push({ ...child, content: tidy(child.content, index === 0) });
     } else components.push(child);
   }
   return { ...container, components };
@@ -93,11 +105,11 @@ function restyle(components, messageId) {
   const list = components.map(json);
   if (!list.some(isConfig)) return components;
 
-  const containers = list.filter((c) => c.type === 17).map(clean);
+  const containers = list.filter((c) => c.type === 17).map((c, i) => clean(c, i));
   if (!containers.length) return components;
   const nav = list
     .filter((c) => c.type !== 17)
-    .map((c) => (c.type === 1 ? { ...c, components: c.components.filter((b) => !isReload(b)) } : c))
+    .map((c) => (c.type === 1 ? { ...c, components: c.components.filter((b) => !isReload(b)).map(back) } : c))
     .filter((c) => c.type !== 1 || c.components.length);
 
   const [header, ...content] = containers;
@@ -147,7 +159,7 @@ async function handlePage(interaction) {
     await interaction.reply({ content: "Este painel expirou. Abra-o novamente.", flags: MessageFlags.Ephemeral });
     return true;
   }
-  const title = titleOf(clean(list.find((c) => c.type === 17)));
+  const title = titleOf(clean(list.find((c) => c.type === 17), 0));
   remember(lastPage, interaction.message.id, { title, page: Number(interaction.values[0]) });
   await interaction.update({ components: list });
   return true;
