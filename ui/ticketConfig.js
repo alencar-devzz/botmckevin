@@ -191,18 +191,22 @@ const tabInfo = (panel, tab) =>
     sucesso: ["Mensagens do sistema", "Abrir, finalizar e limite."],
   })[tab];
 
+const AREA = {
+  canais: "estrutura", cargos: "estrutura", opcoes: "estrutura", opcoes_remover: "estrutura",
+  reivindicacao: "automacoes", painelstaff: "automacoes", regras: "automacoes",
+  aparencia: "publicacao", imagens_painel: "publicacao", imagens_interno: "publicacao", abertura: "publicacao",
+  interno: "publicacao", interno_exibicao: "publicacao", sucesso: "publicacao", gerenciar: "geral",
+  ...Object.fromEntries(Object.keys(STAFF_SUBTABS).map((key) => [key, "automacoes"])),
+};
+
 function sectionOptions(panel, current) {
-  const parent = PARENT[current] ?? current;
-  // "Gerenciar painel" faz parte da Visão geral (o botão Gerenciamento fica lá)
-  const active = GROUP_OF[parent] ?? (parent === "gerenciar" ? "geral" : parent);
-  // No máximo 4 opções; as demais telas ficam no segundo seletor (abas do grupo)
-  const list = [
-    { value: "geral", label: "Visão geral", description: "Estado, prévia e gerenciamento." },
-    { value: "publico", label: GROUPS.publico.label, description: GROUPS.publico.description },
-    { value: "atendimento", label: GROUPS.atendimento.label, description: GROUPS.atendimento.description },
-    { value: "automacoes", label: GROUPS.automacoes.label, description: GROUPS.automacoes.description },
-  ];
-  return list.map((o) => ({ ...o, default: o.value === active }));
+  const active = AREA[current] ?? current;
+  return [
+    ["geral", "Visão geral", "Estado e gerenciamento"],
+    ["estrutura", "Estrutura", "Canais, equipe e categorias"],
+    ["automacoes", "Automações", "Atendimento e fechamento"],
+    ["publicacao", "Publicação", "Painel público e aparência"],
+  ].map(([value, label, description]) => ({ value, label, description, default: value === active }));
 }
 
 // Segundo seletor (abas do grupo atual), só nas telas que pertencem a um grupo
@@ -236,7 +240,7 @@ function header(panel, current, trail = [], extraLines = []) {
 
   const head = box().addSectionComponents(title).addSeparatorComponents(sep()).addActionRowComponents(inRow(select));
 
-  const tabs = tabOptions(panel, current);
+  const tabs = null;
   if (tabs) {
     head.addActionRowComponents(
       inRow(
@@ -440,12 +444,7 @@ function buildPanelManager({ panel, open = 0 }) {
     })
   );
 
-  return addSectionFooter(
-    [header(panel, "geral", ["Visão geral"], ["Estado e gerenciamento"]), state, details, actions, navRow("tcfg_home", `tcfg_manage:${panel.id}`)],
-    panel,
-    "geral",
-    { preview: false }
-  );
+  return [header(panel, "geral", ["Visão geral"], ["Estado e gerenciamento"]), state, details, actions, navRow("tcfg_home", `tcfg_manage:${panel.id}`)];
 }
 
 // ---------- Aparência ----------
@@ -1093,7 +1092,86 @@ function buildSecPublicacao(panel, guild) {
     )
   );
 
-  return [header(panel, "publicacao", ["Publicação"], ["Onde o painel fica"]), send, sent, navRow(`tcfg_manage:${panel.id}`, `tcfg_go:${panel.id}:publicacao`)];
+  const edit = block(
+    "Edição do painel",
+    null,
+    row(["**Aparência**", "-# Textos, cor e imagens do painel."], `tcfg_go:${panel.id}:aparencia`, { emoji: EMOJI.brush }),
+    row(["**Abertura**", "-# Select menu ou botão."], `tcfg_go:${panel.id}:abertura`, { emoji: EMOJI.gear }),
+    row(["**Ticket interno**", "-# Mensagem dentro do tópico."], `tcfg_go:${panel.id}:interno`, { emoji: EMOJI.edit }),
+    row(["**Mensagens do sistema**", "-# Abrir, finalizar e limite."], `tcfg_go:${panel.id}:sucesso`, { emoji: EMOJI.more }),
+    row(["**Prévia completa**", "-# Veja como os membros enxergam o painel."], `tcfg_prev:${panel.id}:panel`, { emoji: EMOJI.lupa })
+  );
+
+  send.addSeparatorComponents(sep()).addTextDisplayComponents(text(`**Mensagens enviadas · ${panel.sent.length}**\n${sentLines}`));
+  send.addActionRowComponents(
+    inRow(
+      labelButton(`tcfg_s_refresh:${panel.id}`, "Reenviar edição", { disabled: !panel.sent.length }),
+      labelButton(`tcfg_s_clear:${panel.id}`, "Apagar enviados", { style: ButtonStyle.Danger, disabled: !panel.sent.length })
+    )
+  );
+
+  return [header(panel, "publicacao", ["Publicação"]), send, edit, navRow(`tcfg_manage:${panel.id}`)];
+}
+
+// ---------- Estrutura e Automações ----------
+
+function buildSecEstrutura(panel) {
+  const content = block(
+    "Estrutura",
+    null,
+    row(
+      ["**Canais e equipe**", `-# ${panel.ticketChannelId ? `<#${panel.ticketChannelId}>` : "Canal do painel"} · ${panel.attendRoles.length} cargo(s).`],
+      `tcfg_go:${panel.id}:canais`
+    ),
+    row(
+      ["**Categorias**", `-# ${panel.mode === "button" ? "Abertura direta, sem escolha de motivo." : `${panel.options.length} motivo(s) de atendimento.`}`],
+      `tcfg_go:${panel.id}:opcoes`,
+      { emoji: EMOJI.more }
+    )
+  );
+  return [header(panel, "estrutura", ["Estrutura"]), content, navRow(`tcfg_manage:${panel.id}`)];
+}
+
+// Painel em container no lugar do modal: canal-base e cargos (sem canal de transcript)
+function buildSecCanais(panel, guild) {
+  const channel = new ChannelSelectMenuBuilder()
+    .setCustomId(`tcfg_i_chan:${panel.id}`)
+    .setPlaceholder("Faça uma seleção")
+    .setChannelTypes(ChannelType.GuildText);
+  if (panel.ticketChannelId && guild?.channels.cache.has(panel.ticketChannelId)) channel.setDefaultChannels(panel.ticketChannelId);
+
+  const roles = (kind, ids) => {
+    const menu = new RoleSelectMenuBuilder()
+      .setCustomId(`tcfg_r_${kind}:${panel.id}`)
+      .setPlaceholder("Faça uma seleção")
+      .setMinValues(0)
+      .setMaxValues(10);
+    if (ids.length) menu.setDefaultRoles(...ids.slice(0, 10));
+    return menu;
+  };
+
+  const content = block(
+    "Configuração dos tickets",
+    null,
+    text("**Canal-base** (onde as threads nascem)"),
+    inRow(channel),
+    text("**Cargos da equipe**\n-# Atendem e veem os tickets."),
+    inRow(roles("attend", panel.attendRoles)),
+    text("**Cargos marcados**\n-# Chamados quando um ticket é aberto."),
+    inRow(roles("mention", panel.mentionRoles))
+  );
+  return [header(panel, "canais", ["Estrutura", "Canais e equipe"]), content, navRow(`tcfg_go:${panel.id}:estrutura`)];
+}
+
+function buildSecAutomacoes(panel) {
+  const content = block(
+    "Automações",
+    null,
+    row(["**Reivindicação**", `-# Automática: ${onOff(panel.autoClaim)}.`], `tcfg_go:${panel.id}:reivindicacao`),
+    row(["**Painel staff**", `-# ${onOff(panel.staff.enabled)}.`], `tcfg_go:${panel.id}:painelstaff`),
+    row(["**Regras e limites**", "-# Limite, motivo e confirmação."], `tcfg_go:${panel.id}:regras`)
+  );
+  return [header(panel, "automacoes", ["Automações"]), content, navRow(`tcfg_manage:${panel.id}`)];
 }
 
 // ---------- Gerenciar ----------
@@ -1281,6 +1359,10 @@ function buildStaffSubtab(key) {
 }
 
 const SECTIONS = {
+  estrutura: buildSecEstrutura,
+  canais: buildSecCanais,
+  cargos: buildSecCanais,
+  automacoes: buildSecAutomacoes,
   aparencia: buildSecAparencia,
   imagens_painel: buildSecImagensPainel,
   imagens_interno: buildSecImagensInterno,
@@ -1330,40 +1412,8 @@ function fitComponentLimit(blocks) {
 }
 
 function buildSection(requested, panel, guild) {
-  // Escolher um grupo no seletor principal abre a primeira aba dele
-  const section = GROUPS[requested]?.tabs[0] ?? requested;
-  const build = SECTIONS[section] ?? SECTIONS.aparencia;
-  const total = (blocks) => blocks.reduce((sum, b) => sum + countComponents(b), 0);
-
-  // Tenta o ideal (abas + setas) e vai tirando enfeites se a tela passar dos 40 componentes do Discord.
-  // Telas internas (detalhe de opção, remover...) não têm setas.
-  const attempts = SECTIONS[section]
-    ? [
-        { tabs: true, arrows: true, preview: true },
-        { tabs: true, arrows: false, preview: true },
-        { tabs: false, arrows: true, preview: true },
-        { tabs: false, arrows: false, preview: true },
-        { tabs: false, arrows: true, preview: false },
-        { tabs: false, arrows: false, preview: false },
-      ]
-    : [{ tabs: true, arrows: false, preview: false }];
-
-  try {
-    for (const { tabs, arrows, preview } of attempts) {
-      showTabs = tabs;
-      const blocks = build(panel, guild);
-      const result = fitComponentLimit(addSectionFooter(blocks, panel, section, { arrows, preview }));
-      if (total(result) <= MAX_COMPONENTS) return result;
-    }
-  } finally {
-    showTabs = true;
-  }
-  showTabs = false;
-  try {
-    return fitComponentLimit(build(panel, guild));
-  } finally {
-    showTabs = true;
-  }
+  const build = SECTIONS[requested] ?? SECTIONS.publicacao;
+  return fitComponentLimit(build(panel, guild));
 }
 
 module.exports = {

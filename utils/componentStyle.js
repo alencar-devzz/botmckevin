@@ -1,0 +1,165 @@
+// Estilo central das telas de configuração (estilo Bya):
+// título + caminho no 1º container, seções com botão à direita, no máximo 4 containers
+// e o que não couber vai para outra página (select no 1º container).
+// Mensagens públicas não são alteradas.
+const { createHash } = require("crypto");
+const { MessagePayload, MessageFlags } = require("discord.js");
+
+const CONFIG = /^(tcfg_|apar_|port_|autoroles_|pcfg_|chcfg_|clcfg_|sptcfg_|invcfg_|ausentes_|logs_|rmcfg_|bp_panel|bp_token|bp_home|tp_panel|tp_home|nukecfg_|bumpcfg_|pcall_|grl_|cat:|ar:|met:|fig:|emj:|msg:)/;
+const RELOAD = new Set(["1576686116386381984", "1569724363954065498"]);
+const MAX_CONTAINERS = 4;
+const MAX_COMPONENTS = 40;
+const MAX_TEXT = 3900;
+const KEEP = 500;
+
+const screens = new Map(); // token -> componentes originais
+const lastPage = new Map(); // id da mensagem -> { title, page }
+const remember = (map, key, value) => {
+  map.delete(key);
+  map.set(key, value);
+  if (map.size > KEEP) map.delete(map.keys().next().value);
+};
+
+const json = (c) => (typeof c?.toJSON === "function" ? c.toJSON() : c);
+const sum = (list, fn) => list.reduce((total, item) => total + fn(item), 0);
+const count = (c) => 1 + sum(c.components ?? [], count) + (c.accessory ? 1 : 0);
+const chars = (c) => (c.content?.length ?? 0) + sum(c.components ?? [], chars);
+const isConfig = (c) =>
+  CONFIG.test(c.custom_id ?? "") || (c.components ?? []).some(isConfig) || (c.accessory ? isConfig(c.accessory) : false);
+const isReload = (b) => b?.type === 2 && (RELOAD.has(b.emoji?.id) || b.label === "Atualizar");
+
+const iconOnly = (b) => {
+  if (!b.emoji || !b.label || b.style === 3 || b.style === 4 || b.style === 5) return b;
+  const { label, ...rest } = b;
+  return rest;
+};
+
+// Uma linha de botões com texto vira uma seção por botão (texto à esquerda, botão à direita)
+const toSections = (row) => {
+  const buttons = row.components;
+  const convert = buttons.every((b) => b.type === 2 && b.label && b.style < 3 && b.label !== "Cancelar");
+  if (!convert) return [row];
+  return buttons.map((b) => ({
+    type: 9,
+    components: [{ type: 10, content: `**${b.label}**` }],
+    accessory: b.emoji ? iconOnly(b) : b,
+  }));
+};
+
+function clean(container) {
+  const components = [];
+  for (const child of container.components) {
+    if (child.type === 1) {
+      const buttons = child.components.filter((b) => !isReload(b));
+      if (buttons.length) components.push(...toSections({ ...child, components: buttons }));
+    } else if (child.type === 9) {
+      if (isReload(child.accessory)) components.push(...child.components);
+      else components.push({ ...child, accessory: child.accessory.type === 2 ? iconOnly(child.accessory) : child.accessory });
+    } else if (child.type === 10) {
+      components.push({ ...child, content: child.content.replace(/^## /, "### ") });
+    } else components.push(child);
+  }
+  return { ...container, components };
+}
+
+// Divide um container grande demais em partes que cabem numa página
+function split(container, maxCount, maxText) {
+  const parts = [];
+  let current = [];
+  const flush = () => {
+    while (current[0]?.type === 14) current.shift();
+    while (current[current.length - 1]?.type === 14) current.pop();
+    if (current.length) parts.push({ ...container, components: current });
+    current = [];
+  };
+  for (const child of container.components) {
+    const fits = 1 + sum(current, count) + count(child) <= maxCount && sum(current, chars) + chars(child) <= maxText;
+    if (!fits) flush();
+    current.push(child);
+  }
+  flush();
+  return parts;
+}
+
+const titleOf = (c) => {
+  for (const child of c.components ?? []) {
+    const line = child.type === 10 ? child.content : titleOf(child);
+    if (line) return line.split("\n")[0].replace(/<a?:\w+:\d+>|[#*_`>]|^-\s/g, "").trim();
+  }
+  return "";
+};
+
+function restyle(components, messageId) {
+  const list = components.map(json);
+  if (!list.some(isConfig)) return components;
+
+  const containers = list.filter((c) => c.type === 17).map(clean);
+  if (!containers.length) return components;
+  const nav = list
+    .filter((c) => c.type !== 17)
+    .map((c) => (c.type === 1 ? { ...c, components: c.components.filter((b) => !isReload(b)) } : c))
+    .filter((c) => c.type !== 1 || c.components.length);
+
+  const [header, ...content] = containers;
+  const maxCount = MAX_COMPONENTS - count(header) - sum(nav, count) - 2; // 2 = select de páginas
+  const maxText = MAX_TEXT - chars(header) - sum(nav, chars);
+
+  const pages = [[]];
+  for (const part of content.flatMap((c) => split(c, maxCount, maxText))) {
+    const page = pages[pages.length - 1];
+    const full =
+      page.length >= MAX_CONTAINERS - 1 || sum(page, count) + count(part) > maxCount || sum(page, chars) + chars(part) > maxText;
+    if (full && page.length) pages.push([part]);
+    else page.push(part);
+  }
+  if (pages.length === 1) return [header, ...pages[0], ...nav];
+
+  const token = createHash("sha1").update(JSON.stringify(list)).digest("hex").slice(0, 20);
+  remember(screens, token, list);
+  const title = titleOf(header);
+  const saved = lastPage.get(messageId);
+  const current = saved?.title === title ? Math.min(saved.page, pages.length - 1) : 0;
+
+  const select = {
+    type: 1,
+    components: [
+      {
+        type: 3,
+        custom_id: `page:${token}`,
+        placeholder: "Escolha a página...",
+        options: pages.slice(0, 25).map((page, i) => ({
+          label: `Página ${i + 1}`,
+          description: titleOf(page[0]).slice(0, 100) || undefined,
+          value: String(i),
+          default: i === current,
+        })),
+      },
+    ],
+  };
+  return [{ ...header, components: [...header.components, select] }, ...pages[current], ...nav];
+}
+
+// Troca de página (chamado pelo interactionCreate)
+async function handlePage(interaction) {
+  if (!interaction.customId?.startsWith("page:")) return false;
+  const list = screens.get(interaction.customId.slice(5));
+  if (!list) {
+    await interaction.reply({ content: "Este painel expirou. Abra-o novamente.", flags: MessageFlags.Ephemeral });
+    return true;
+  }
+  const title = titleOf(clean(list.find((c) => c.type === 17)));
+  remember(lastPage, interaction.message.id, { title, page: Number(interaction.values[0]) });
+  await interaction.update({ components: list });
+  return true;
+}
+
+const original = MessagePayload.prototype.resolveBody;
+MessagePayload.prototype.resolveBody = function (...args) {
+  if (!this.body && Array.isArray(this.options?.components)) {
+    const messageId = this.target?.message?.id ?? this.target?.id;
+    this.options = { ...this.options, components: restyle(this.options.components, messageId) };
+  }
+  return original.apply(this, args);
+};
+
+module.exports = { restyle, handlePage };

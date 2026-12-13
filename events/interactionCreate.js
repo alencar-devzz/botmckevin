@@ -7,6 +7,7 @@ const { installMenuDecorator } = require("../utils/menuDecorator");
 const { touchRolePanel } = require("../utils/rolePanelSession");
 const { runProtected, opensModal, MODAL_AUTO_DEFER_MS } = require("../utils/safeInteraction");
 const { track } = require("../utils/metrics");
+const { handlePage } = require("../utils/componentStyle");
 
 module.exports = {
   name: "interactionCreate",
@@ -30,6 +31,12 @@ module.exports = {
     }
 
     try {
+      // Select de páginas das telas de configuração
+      if (interaction.isStringSelectMenu() && interaction.customId.startsWith("page:")) {
+        touchMenu(interaction);
+        return await handlePage(interaction);
+      }
+
       // Slash commands (ex.: /ban, /kick, /mute). Cada comando exporta "executeSlash".
       if (interaction.isChatInputCommand()) {
         const command = interaction.client.commands.get(interaction.commandName);
