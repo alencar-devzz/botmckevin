@@ -36,7 +36,7 @@ const ROOTS = [
   // tela inicial: tem os próprios grupos de botões com emoji on4/off4 (o select do canal é o 1º id da tela), não vira lista
   { prefix: "ausentes_channel", trail: [COMUNIDADE, "Ausentes"], home: ["Canal de ausentes"], noList: true },
   { prefix: "ausentes_", trail: [COMUNIDADE, "Ausentes"], home: ["Canal de ausentes"] },
-  { prefix: "tcfg_", trail: [MODERACAO, "Tickets"], home: ["Tickets"], noList: true },
+  { prefix: "tcfg_", trail: ["Funções", MODERACAO, "Tickets"], home: ["Tickets"], noList: true },
   { prefix: "logs_", trail: [MODERACAO, "Logs"], home: ["Logs e registros"] },
   // editor da aparência do painel de cargos (estilo /mensagem): ícones à direita e setas, não vira lista automática
   { prefix: "rmcfg_ed", trail: [MODERACAO, "Cargos"], home: ["Gerenciamento de cargos"], noArrows: true },
@@ -60,6 +60,9 @@ const ROOTS = [
 ];
 
 const MAX_CRUMB = 45;
+
+// Marcador invisível no FIM do texto do título: a tela não recebe o subtítulo "Painel › ..." (ex.: "Excluir X?")
+const NO_CRUMB = "\u2063";
 
 // ---------- texto ----------
 
@@ -136,6 +139,10 @@ function findTitleDisplay(container) {
 function addCrumb(container, root) {
   const display = findTitleDisplay(container);
   if (!display || typeof display.content !== "string") return;
+  if (display.content.endsWith(NO_CRUMB)) {
+    display.content = display.content.slice(0, -NO_CRUMB.length);
+    return; // tela que não quer o subtítulo
+  }
   if (CRUMB_MARK.test(display.content)) return; // já tem o subtítulo
 
   const match = display.content.match(/^(#{1,3}[ \t]+[^\n]*)/);
@@ -546,4 +553,4 @@ function decorateComponents(components) {
   return result.filter((c) => c.type !== TYPE.Container || (c.components ?? []).length > 0);
 }
 
-module.exports = { crumbLine, searchCrumbLine, decorateComponents, ROOTS, detectRoot };
+module.exports = { crumbLine, searchCrumbLine, decorateComponents, ROOTS, detectRoot, NO_CRUMB };

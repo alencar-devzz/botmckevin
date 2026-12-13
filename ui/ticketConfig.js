@@ -11,7 +11,7 @@ const {
   ChannelType,
   ActionRowBuilder,
 } = require("discord.js");
-const { crumbLine } = require("./breadcrumb");
+const { crumbLine, NO_CRUMB } = require("./breadcrumb");
 const {
   FIELDS: STAFF_FIELDS,
   GROUPS: STAFF_GROUPS,
@@ -37,9 +37,10 @@ const {
 // ---------------------------------------------------------------------------
 // TELAS DO /menu > Moderação > Tickets
 //
-// Estilo: cada tela tem um cabeçalho com o nome do painel, o caminho (Painel › ...), o liga/desliga do
-// painel no canto e o seletor de seções logo abaixo. Cada bloco de configuração fica no seu container,
-// com o título em destaque, a descrição em cinza e um botão só com ícone à direita.
+// Estilo: o caminho é sempre Painel › Funções › Moderação › Tickets › ... As telas principais (Visão geral,
+// Estrutura, Automações e Publicação) têm o cabeçalho com ícone de ticket, nome do painel, liga/desliga no canto
+// e o seletor de seções. As subtelas têm só título, caminho e uma linha de resumo. Cada bloco de configuração
+// fica no seu container: título em destaque, descrição em cinza (-#) e um botão só com ícone à direita.
 //
 // Os ids dos componentes (tcfg_*) são os mesmos de sempre: os handlers não precisam saber do visual.
 // O "Voltar" fica numa linha própria fora dos containers (junto do botão de atualizar).
@@ -64,6 +65,19 @@ const EMOJI = {
   on: { name: "on4", id: "1579996428456034514" },
   off: { name: "off4", id: "1579996465475100862" },
 };
+
+// Ícones dos marcadores das listas de texto (mesma família dos ícones dos botões)
+const mark = (emoji) => `<:${emoji.name}:${emoji.id}>`;
+const BULLET = {
+  open: mark(EMOJI.touch),
+  structure: "<:hashtag:1576686055740932290>",
+  team: "<:member:1576685957745352939>",
+  publish: mark(EMOJI.send),
+};
+
+// Caminho dos tickets: Painel › Funções › Moderação › Tickets › ... (só o último item fica em negrito)
+const BASE_TRAIL = ["Funções", "Moderação", "Tickets"];
+const crumb = (...trail) => crumbLine([...BASE_TRAIL, ...trail.flat()]);
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3500));
 
@@ -223,17 +237,28 @@ function tabOptions(panel, current) {
   });
 }
 
-// trail = caminho depois do nome do painel (ex.: ["Aparência"]). O último fica em negrito.
-// extraLines = linhas "-#" abaixo do caminho (dica da tela, marcadores...)
-// Cabeçalho: título, caminho e (nas telas principais) o seletor de seções
-function header(panel, current, trail = []) {
+// Telas principais (as do seletor de seções): título com o ícone de ticket e o liga/desliga do painel no
+// canto, caminho, separador e o seletor. As demais telas (subtelas) têm só título, caminho e um resumo.
+const MAIN_SCREENS = new Set(["geral", "estrutura", "automacoes", "publicacao"]);
+
+// trail = caminho depois do nome do painel (ex.: ["Atendimento"]). O último item vira o título da subtela.
+// summary = linha de resumo abaixo do separador (só nas subtelas), com os valores em **negrito**
+function header(panel, current, trail = [], summary = null) {
   const name = plain(panel.name, 50);
+
+  if (!MAIN_SCREENS.has(current)) {
+    const title = trail.length ? trail[trail.length - 1] : name;
+    const head = box().addTextDisplayComponents(text(`### ${title}\n${crumb(name, ...trail)}`));
+    if (summary) head.addSeparatorComponents(sep()).addTextDisplayComponents(text(summary));
+    return head;
+  }
+
   const title = new SectionBuilder()
-    .addTextDisplayComponents(text(`### ${name}\n${crumbLine(["Moderação", "Tickets", name, ...trail])}`))
+    .addTextDisplayComponents(text(`### ${name}\n${crumb(name)}`))
     .setButtonAccessory(iconButton(`tcfg_g_enabled:${panel.id}:${current}`, panel.enabled ? EMOJI.on : EMOJI.off));
   const select = new StringSelectMenuBuilder()
     .setCustomId(`tcfg_sect:${panel.id}`)
-    .setPlaceholder("Escolha o que configurar...")
+    .setPlaceholder("Escolha o que configurar")
     .addOptions(sectionOptions(panel, current));
   return box().addSectionComponents(title).addSeparatorComponents(sep()).addActionRowComponents(inRow(select));
 }
@@ -312,11 +337,8 @@ function stateText(panel) {
 // ---------- Lista de painéis ----------
 
 function buildTicketHome({ panels, openByPanel = {}, enabled = true }) {
-  const totalOpen = Object.values(openByPanel).reduce((sum, n) => sum + n, 0);
-  const totalSent = panels.reduce((sum, p) => sum + p.sent.length, 0);
-
   const title = new SectionBuilder()
-    .addTextDisplayComponents(text(`## Painéis de tickets\n${crumbLine(["Moderação", "Tickets"])}`))
+    .addTextDisplayComponents(text(`### Painéis de tickets\n${crumb()}`))
     .setButtonAccessory(iconButton("tcfg_master", enabled ? EMOJI.on : EMOJI.off));
 
   const head = box()
@@ -325,11 +347,11 @@ function buildTicketHome({ panels, openByPanel = {}, enabled = true }) {
     .addTextDisplayComponents(
       text(
         [
-          `**${plural(panels.length, "painel", "painéis")}** de ${MAX_PANELS} · ${plural(totalSent, "mensagem enviada", "mensagens enviadas")} · ${plural(totalOpen, "ticket aberto", "tickets abertos")}`,
-          enabled
-            ? "-# Cada painel tem atendimento, opções e publicação próprios."
-            : "-# Sistema desativado: ninguém consegue abrir tickets agora.",
-        ].join("\n")
+          `**${panels.length} painel(is)** · atendimento, categorias e publicação separados por painel.`,
+          enabled ? null : "-# Sistema desativado: ninguém consegue abrir tickets agora.",
+        ]
+          .filter(Boolean)
+          .join("\n")
       )
     );
 
@@ -343,29 +365,23 @@ function buildTicketHome({ panels, openByPanel = {}, enabled = true }) {
   );
 
   if (!panels.length) {
-    list.addTextDisplayComponents(text("-# Nenhum painel por aqui ainda. Toque em **Criar** para começar."));
+    list.addTextDisplayComponents(text("*Nenhum painel por aqui ainda. Toque em Criar para começar.*"));
   } else {
-    list.addTextDisplayComponents(
-      text(
-        panels
-          .map((p) => {
-            const opts = p.mode === "select" ? ` · ${plural(p.options.length, "opção", "opções")}` : "";
-            return `**${plain(p.name, 40)}** · ${modeLabel(p).toLowerCase()}${opts} · ${stateText(p).toLowerCase()} · ${openByPanel[p.id] ?? 0} aberto(s)`;
-          })
-          .join("\n")
-      )
-    );
     list.addActionRowComponents(
       inRow(
         new StringSelectMenuBuilder()
           .setCustomId("tcfg_pick")
-          .setPlaceholder("Escolha um painel para gerenciar...")
+          .setPlaceholder("Escolha um painel para gerenciar…")
           .addOptions(
-            panels.slice(0, 25).map((p) => ({
-              label: p.name.slice(0, 100),
-              description: `${modeLabel(p)} · ${plural(p.sent.length, "envio", "envios")} · ${p.enabled ? "Ativo" : "Desativado"}`.slice(0, 100),
-              value: p.id,
-            }))
+            panels.slice(0, 25).map((p) => {
+              const categories = p.mode === "select" ? `${p.options.length} categoria(s)` : "sem categoria(s)";
+              const base = p.ticketChannelId ? "com canal-base" : "sem canal-base";
+              return {
+                label: plain(p.name, 100),
+                description: `${p.enabled ? "Ativado" : "Desativado"} · ${categories} · ${base}`.slice(0, 100),
+                value: p.id,
+              };
+            })
           )
       )
     );
@@ -396,21 +412,23 @@ function buildPanelManager({ panel, open = 0 }) {
     null,
     text(
       [
-        `**Atendimento** · ${panel.enabled ? "ativo" : "desativado"} · ${plural(open, "ticket aberto", "tickets abertos")} agora`,
-        `**Abertura** · ${aberturaText}`,
-        `**Estrutura** · tópicos ${panel.ticketChannelId ? `em <#${panel.ticketChannelId}>` : "no mesmo canal do painel"}`,
-        `**Equipe** · ${plural(panel.attendRoles.length, "cargo atende", "cargos atendem")} · ${plural(panel.mentionRoles.length, "marcado", "marcados")} ao abrir`,
-        `**Publicação** · ${sentText ?? "pendente"}`,
+        `- **Atendimento** · ${panel.enabled ? `ativo · ${plural(open, "ticket aberto", "tickets abertos")} agora` : "desativado"}`,
+        `- ${BULLET.open} **Abertura** · ${aberturaText}`,
+        `- ${BULLET.structure} **Estrutura** · tópicos ${panel.ticketChannelId ? `em <#${panel.ticketChannelId}>` : "no canal do painel"}`,
+        `- ${BULLET.team} **Equipe** · ${panel.attendRoles.length} cargo(s) · ${panel.mentionRoles.length} marcado(s) ao abrir`,
+        `- ${BULLET.publish} **Publicação** · ${sentText ?? "pendente"}`,
         `-# ${hint}`,
       ].join("\n")
     )
   );
 
-  state.addActionRowComponents(
+  const manage = block(
+    "Gerenciamento",
+    "Renomeie ou exclua esta central.",
     inRow(
       new StringSelectMenuBuilder()
         .setCustomId(`tcfg_manage_sel:${panel.id}`)
-        .setPlaceholder("Gerenciar o painel...")
+        .setPlaceholder("Gerenciar o painel…")
         .addOptions(
           { label: "Renomear painel", description: "Alterar o nome desta configuração", value: "rename" },
           { label: "Excluir painel", description: "Remove a configuração e a publicação", value: "delete" }
@@ -418,7 +436,7 @@ function buildPanelManager({ panel, open = 0 }) {
     )
   );
 
-  return [header(panel, "geral", ["Visão geral"]), state, navRow("tcfg_home")];
+  return [header(panel, "geral"), state, manage, navRow("tcfg_home")];
 }
 
 // ---------- Aparência ----------
@@ -453,7 +471,7 @@ function buildSecAparencia(panel) {
     )
   );
 
-  return [header(panel, "aparencia", ["Aparência"], ["Aparência do painel", tokensLine()]), content, navRow(`tcfg_manage:${panel.id}`, `tcfg_go:${panel.id}:aparencia`)];
+  return [header(panel, "aparencia", ["Aparência"], `Cor **${colorName(panel.color).toLowerCase()}** · imagens **${panel.panelSources.length}** · informações automáticas **${panel.showInfo ? "ligadas" : "desligadas"}**.`), content, navRow(`tcfg_manage:${panel.id}`, `tcfg_go:${panel.id}:aparencia`)];
 }
 
 // ---------- Imagens (painel público e ticket interno) ----------
@@ -513,7 +531,12 @@ function buildImagesScreen(panel, scope) {
   const section = isPanel ? "aparencia" : "interno";
   const current = isPanel ? "imagens_painel" : "imagens_interno";
   return [
-    header(panel, current, [isPanel ? "Aparência" : "Ticket interno", "Imagens"], [isPanel ? "Imagens do painel público" : "Imagens dentro do ticket"]),
+    header(
+      panel,
+      current,
+      [isPanel ? "Editor" : "Boas-vindas", "Imagens"],
+      `Imagens **${sources.length}** · imagem de canto **${thumb ? "sim" : "não"}**.`
+    ),
     main,
     corner,
     navRow(`tcfg_back:${panel.id}:${section}`),
@@ -569,7 +592,7 @@ function buildSecAbertura(panel) {
           })
         );
 
-  return [header(panel, "abertura", ["Abertura"], ["Como o ticket é aberto"]), mode, detail, navRow(`tcfg_go:${panel.id}:aparencia`, `tcfg_go:${panel.id}:abertura`)];
+  return [header(panel, "abertura", ["Abertura"], `Abertura por **${panel.mode === "button" ? "botão" : "select menu"}**.`), mode, detail, navRow(`tcfg_go:${panel.id}:aparencia`, `tcfg_go:${panel.id}:abertura`)];
 }
 
 // ---------- Opções do menu (ou conteúdo do ticket, no modo botão) ----------
@@ -601,51 +624,55 @@ function buildSecOpcoes(panel) {
       )
     );
     return [
-      header(panel, "opcoes", ["Conteúdo do ticket"], ["Aberto pelo botão", tokensLine()]),
+      header(panel, "opcoes", ["Categorias"], "Sem categorias · o ticket abre direto pelo botão."),
       content,
       navRow(`tcfg_go:${panel.id}:estrutura`, `tcfg_go:${panel.id}:opcoes`),
     ];
   }
 
-  const list = block(
-    `Opções do menu · ${panel.options.length}/${MAX_OPTIONS}`,
-    "Escolha uma opção para editar.",
-    text(
-      panel.options
-        .map(
-          (o, i) =>
-            `${i + 1}. ${optionEmoji(o) ? `${o.emoji.trim()} ` : ""}**${short(o.label, 30)}**${o.description ? ` · ${short(o.description, 40)}` : ""}`
-        )
-        .join("\n")
-    ),
-    inRow(
-      new StringSelectMenuBuilder()
-        .setCustomId(`tcfg_o_pick:${panel.id}`)
-        .setPlaceholder("Editar uma opção...")
-        .addOptions(panel.options.slice(0, 25).map(optionSelectItem))
+  const list = box()
+    .addSectionComponents(
+      actionRow(
+        ["### Motivos de atendimento", "-# Organize as opções e as permissões de cada categoria."],
+        `tcfg_o_add:${panel.id}`,
+        "Adicionar",
+        { style: ButtonStyle.Success, disabled: panel.options.length >= MAX_OPTIONS }
+      )
     )
-  );
-
-  const manage = block(
-    null,
-    null,
-    actionRow(
-      ["**Nova opção**", `-# Adicione uma opção ao menu (${panel.options.length}/${MAX_OPTIONS}).`],
-      `tcfg_o_add:${panel.id}`,
-      "Adicionar",
-      { style: ButtonStyle.Success, disabled: panel.options.length >= MAX_OPTIONS }
-    ),
-    row(["**Remover opções**", "-# Escolha várias para remover de uma vez."], `tcfg_go:${panel.id}:opcoes_remover`, {
-      emoji: EMOJI.trash,
-      style: ButtonStyle.Danger,
-      disabled: panel.options.length <= 1,
-    })
-  );
+    .addTextDisplayComponents(
+      text(
+        panel.options
+          .map(
+            (o, i) =>
+              `${i + 1}. ${optionEmoji(o) ? `${o.emoji.trim()} ` : ""}**${short(o.label, 30)}**${o.description ? ` · ${short(o.description, 40)}` : ""}`
+          )
+          .join("\n")
+      )
+    )
+    .addActionRowComponents(
+      inRow(
+        new StringSelectMenuBuilder()
+          .setCustomId(`tcfg_o_pick:${panel.id}`)
+          .setPlaceholder("Editar uma opção…")
+          .addOptions(panel.options.slice(0, 25).map(optionSelectItem))
+      )
+    )
+    .addSectionComponents(
+      row(["**Remover opções**", "-# Escolha várias para remover de uma vez."], `tcfg_go:${panel.id}:opcoes_remover`, {
+        emoji: EMOJI.trash,
+        style: ButtonStyle.Danger,
+        disabled: panel.options.length <= 1,
+      })
+    );
 
   return [
-    header(panel, "opcoes", ["Opções do menu"], ["Categorias de atendimento", tokensLine()]),
+    header(
+      panel,
+      "opcoes",
+      ["Categorias"],
+      `**${panel.options.length}** categoria(s) · limite de ${MAX_OPTIONS} por painel.`
+    ),
     list,
-    manage,
     navRow(`tcfg_go:${panel.id}:estrutura`, `tcfg_go:${panel.id}:opcoes`),
   ];
 }
@@ -657,13 +684,13 @@ function buildSecOpcoesRemover(panel) {
     inRow(
       new StringSelectMenuBuilder()
         .setCustomId(`tcfg_o_rm:${panel.id}`)
-        .setPlaceholder("Escolha as opções para remover...")
+        .setPlaceholder("Escolha as opções para remover…")
         .setMinValues(1)
         .setMaxValues(Math.max(1, Math.min(panel.options.length - 1, 25)))
         .addOptions(panel.options.slice(0, 25).map(optionSelectItem))
     )
   );
-  return [header(panel, "opcoes_remover", ["Opções do menu", "Remover"], ["Escolha o que sai do menu"]), content, navRow(`tcfg_go:${panel.id}:opcoes`)];
+  return [header(panel, "opcoes_remover", ["Categorias", "Remover"], "Escolha o que sai do menu · o painel mantém pelo menos **1** opção."), content, navRow(`tcfg_go:${panel.id}:opcoes`)];
 }
 
 function buildOptionDetail(panel, opt) {
@@ -699,7 +726,7 @@ function buildOptionDetail(panel, opt) {
   );
 
   return [
-    header(panel, "opcoes", ["Opções do menu", plain(opt.label, 30)], ["Editar opção", tokensLine()]),
+    header(panel, "opcoes", ["Categorias", plain(opt.label, 30)], `Categoria **${plain(opt.label, 30)}** · cargos **${opt.staffRoles?.length ? "próprios" : "do painel"}**.`),
     content,
     navRow(`tcfg_go:${panel.id}:opcoes`),
   ];
@@ -768,7 +795,7 @@ function buildSecInterno(panel, guild) {
     inRow(
       new StringSelectMenuBuilder()
         .setCustomId(`tcfg_i_arch:${panel.id}`)
-        .setPlaceholder("Arquivar após inatividade...")
+        .setPlaceholder("Arquivar após inatividade…")
         .addOptions(
           Object.entries(ARCHIVE_OPTIONS).map(([value, label]) => ({
             label,
@@ -785,7 +812,12 @@ function buildSecInterno(panel, guild) {
   );
 
   return [
-    header(panel, "interno", ["Ticket interno"], ["Dentro do tópico", tokensLine()]),
+    header(
+      panel,
+      "interno",
+      ["Boas-vindas"],
+      `Arquivamento após **${ARCHIVE_OPTIONS[panel.archiveMinutes]}** · tópicos ${panel.ticketChannelId ? `em <#${panel.ticketChannelId}>` : "no canal do painel"}.`
+    ),
     content,
     topic,
     navRow(`tcfg_manage:${panel.id}`, `tcfg_go:${panel.id}:interno`),
@@ -800,7 +832,6 @@ function buildSecInternoExibicao(panel) {
       [
         "### Linha \"Aberto por\"",
         "-# Mostra quem abriu o ticket, dentro do ticket.",
-        `-# Estado · ${onOff(panel.showAuthorLine)}`,
       ],
       `tcfg_i_authorline:${panel.id}`,
       panel.showAuthorLine
@@ -809,7 +840,6 @@ function buildSecInternoExibicao(panel) {
       [
         "**Linha \"Opção selecionada\"**",
         "-# Mostra qual categoria o membro escolheu.",
-        `-# Estado · ${onOff(panel.showOptionLine)}`,
       ],
       `tcfg_i_optline:${panel.id}`,
       panel.showOptionLine
@@ -818,14 +848,18 @@ function buildSecInternoExibicao(panel) {
       [
         "**Rodapé do ticket**",
         "-# Nome do painel, número e quando foi aberto.",
-        `-# Estado · ${onOff(panel.showTicketFooter)}`,
       ],
       `tcfg_i_footer:${panel.id}`,
       panel.showTicketFooter
     )
   );
   return [
-    header(panel, "interno_exibicao", ["Ticket interno", "Exibição"], ["O que aparece dentro do tópico"]),
+    header(
+      panel,
+      "interno_exibicao",
+      ["Boas-vindas", "Exibição"],
+      `Aberto por **${yesNo(panel.showAuthorLine)}** · opção selecionada **${yesNo(panel.showOptionLine)}** · rodapé **${yesNo(panel.showTicketFooter)}**.`
+    ),
     content,
     navRow(`tcfg_back:${panel.id}:interno`),
   ];
@@ -841,7 +875,6 @@ function buildSecReivindicacao(panel) {
       [
         "### Reivindicação automática",
         "-# Quando alguém da equipe escreve no ticket, ele é assumido sozinho, sem clicar em Assumir.",
-        `-# Estado · ${onOff(panel.autoClaim)}`,
       ],
       `tcfg_c_auto:${panel.id}`,
       panel.autoClaim
@@ -861,11 +894,12 @@ function buildSecReivindicacao(panel) {
   );
 
   return [
-    header(panel, "reivindicacao", ["Reivindicação"], [
-      "Quando a equipe assume o ticket",
-      tokensLine(),
-      "Variáveis: {staff} {user} {server} {tempo_atual} (horário do Discord, só vale aqui)",
-    ]),
+    header(
+      panel,
+      "reivindicacao",
+      ["Atendimento", "Reivindicação"],
+      `Reivindicação automática **${panel.autoClaim ? "ligada" : "desligada"}** · variáveis {staff} {user} {server} {tempo_atual}.`
+    ),
     content,
     navRow(`tcfg_go:${panel.id}:atendimento`, `tcfg_go:${panel.id}:reivindicacao`),
   ];
@@ -944,7 +978,7 @@ function buildSecSucesso(panel) {
   );
 
   return [
-    header(panel, "sucesso", ["Mensagens do sistema"], ["Confirmação ao abrir, ao finalizar e aviso de limite", tokensLine()]),
+    header(panel, "sucesso", ["Mensagens"], "Confirmação ao abrir, ao finalizar e aviso de limite."),
     open,
     close,
     limit,
@@ -957,14 +991,14 @@ function buildSecSucesso(panel) {
 function buildSecCargos(panel) {
   const attend = new RoleSelectMenuBuilder()
     .setCustomId(`tcfg_r_attend:${panel.id}`)
-    .setPlaceholder("Cargos que podem assumir e finalizar...")
+    .setPlaceholder("Cargos que podem assumir e finalizar…")
     .setMinValues(0)
     .setMaxValues(10);
   if (panel.attendRoles.length) attend.setDefaultRoles(...panel.attendRoles.slice(0, 10));
 
   const mention = new RoleSelectMenuBuilder()
     .setCustomId(`tcfg_r_mention:${panel.id}`)
-    .setPlaceholder("Cargos marcados quando abrir um ticket...")
+    .setPlaceholder("Cargos marcados quando abrir um ticket…")
     .setMinValues(0)
     .setMaxValues(10);
   if (panel.mentionRoles.length) mention.setDefaultRoles(...panel.mentionRoles.slice(0, 10));
@@ -986,7 +1020,12 @@ function buildSecCargos(panel) {
   );
 
   return [
-    header(panel, "cargos", ["Equipe e cargos"], ["Padrão do painel"]),
+    header(
+      panel,
+      "cargos",
+      ["Equipe e cargos"],
+      `**${panel.attendRoles.length}** cargo(s) atendem · **${panel.mentionRoles.length}** marcado(s) ao abrir.`
+    ),
     attendBlock,
     mentionBlock,
     navRow(`tcfg_manage:${panel.id}`, `tcfg_go:${panel.id}:cargos`),
@@ -998,7 +1037,7 @@ function buildSecCargos(panel) {
 function buildSecRegras(panel) {
   const content = block(
     "Como os tickets funcionam",
-    "O liga/desliga do painel fica no canto do cabeçalho.",
+    "Limite, motivo e confirmação do atendimento.",
     row(
       [
         "**Limite por pessoa**",
@@ -1011,7 +1050,6 @@ function buildSecRegras(panel) {
       [
         "**Perguntar o motivo ao abrir**",
         "-# O membro descreve o motivo antes do ticket ser criado.",
-        `-# Estado · ${onOff(panel.askReason)}`,
       ],
       `tcfg_g_reason:${panel.id}`,
       panel.askReason
@@ -1020,14 +1058,18 @@ function buildSecRegras(panel) {
       [
         "**Confirmar antes de finalizar**",
         "-# A equipe confirma antes do tópico ser excluído.",
-        `-# Estado · ${onOff(panel.confirmClose)}`,
       ],
       `tcfg_g_confirm:${panel.id}`,
       panel.confirmClose
     )
   );
 
-  return [header(panel, "regras", ["Regras e limites"], ["Limite, motivo e confirmação"]), content, navRow(`tcfg_go:${panel.id}:atendimento`, `tcfg_go:${panel.id}:regras`)];
+  return [header(
+      panel,
+      "regras",
+      ["Atendimento", "Regras e limites"],
+      `Limite **${panel.maxPerUser === 0 ? "sem limite" : panel.maxPerUser}** · motivo **${yesNo(panel.askReason)}** · confirmação **${yesNo(panel.confirmClose)}**.`
+    ), content, navRow(`tcfg_go:${panel.id}:atendimento`, `tcfg_go:${panel.id}:regras`)];
 }
 
 // ---------- Publicação ----------
@@ -1035,7 +1077,7 @@ function buildSecRegras(panel) {
 function buildSecPublicacao(panel, guild) {
   const sendSelect = new ChannelSelectMenuBuilder()
     .setCustomId(`tcfg_s_send:${panel.id}`)
-    .setPlaceholder("Escolha o canal do painel...")
+    .setPlaceholder("Escolha o canal do painel…")
     .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
     .setMinValues(1)
     .setMaxValues(1);
@@ -1057,7 +1099,7 @@ function buildSecPublicacao(panel, guild) {
     )
   );
 
-  return [header(panel, "publicacao", ["Publicação"]), send, look, navRow(`tcfg_manage:${panel.id}`)];
+  return [header(panel, "publicacao"), send, look, navRow(`tcfg_manage:${panel.id}`)];
 }
 
 // ---------- Estrutura e Automações ----------
@@ -1076,7 +1118,7 @@ function buildSecEstrutura(panel) {
       "Abrir"
     )
   );
-  return [header(panel, "estrutura", ["Estrutura"]), content, navRow(`tcfg_manage:${panel.id}`)];
+  return [header(panel, "estrutura"), content, navRow(`tcfg_manage:${panel.id}`)];
 }
 
 // Painel em container no lugar do modal: canal-base e cargos (sem canal de transcript)
@@ -1107,16 +1149,21 @@ function buildSecCanais(panel, guild) {
     text("**Cargos marcados**\n-# Chamados quando um ticket é aberto."),
     inRow(roles("mention", panel.mentionRoles))
   );
-  return [header(panel, "canais", ["Estrutura", "Canais e equipe"]), content, navRow(`tcfg_go:${panel.id}:estrutura`)];
+  return [header(
+      panel,
+      "canais",
+      ["Estrutura", "Canais e equipe"],
+      `Canal-base ${panel.ticketChannelId ? `<#${panel.ticketChannelId}>` : "**o do painel**"} · **${panel.attendRoles.length}** cargo(s) · **${panel.mentionRoles.length}** marcado(s) ao abrir.`
+    ), content, navRow(`tcfg_go:${panel.id}:estrutura`)];
 }
 
 function buildSecAutomacoes(panel) {
   const content = block(
     "Automações",
     null,
-    actionRow(["**Atendimento**", "-# Abertura, avisos e controles."], `tcfg_go:${panel.id}:atendimento`, "Abrir")
+    actionRow(["**Atendimento**", "-# Abertura, controles, horário e avisos."], `tcfg_go:${panel.id}:atendimento`, "Abrir")
   );
-  return [header(panel, "automacoes", ["Automações"]), content, navRow(`tcfg_manage:${panel.id}`)];
+  return [header(panel, "automacoes"), content, navRow(`tcfg_manage:${panel.id}`)];
 }
 
 // ---------- Gerenciar ----------
@@ -1135,31 +1182,30 @@ function buildSecGerenciar(panel) {
     })
   );
 
-  return [header(panel, "gerenciar", ["Gerenciar painel"], ["Renomear, duplicar ou excluir"]), content, navRow(`tcfg_manage:${panel.id}`)];
+  return [header(panel, "gerenciar", ["Gerenciar painel"], "Renomear, duplicar ou excluir este painel."), content, navRow(`tcfg_manage:${panel.id}`)];
 }
 
 function buildDeleteConfirm(panel, open = 0) {
-  const content = block(
-    `Excluir "${plain(panel.name, 40)}"?`,
-    "Esta ação não pode ser desfeita.",
-    text(
-      [
-        `Serão apagados: as configurações, ${plural(panel.panelSources.length + panel.internalSources.length, "imagem enviada", "imagens enviadas")} e ${plural(panel.sent.length, "mensagem do painel", "mensagens do painel")}.`,
-        open ? `-# Existem ${plural(open, "ticket aberto", "tickets abertos")}: eles continuam funcionando com as configurações padrão.` : "",
-      ]
-        .filter(Boolean)
-        .join("\n")
-    ),
-    inRow(
-      labelButton(`tcfg_x_delok:${panel.id}`, "Confirmar exclusão", { style: ButtonStyle.Danger }),
-      labelButton(`tcfg_manage:${panel.id}`, "Voltar")
+  // Sem caminho "Painel › ..." nesta tela (NO_CRUMB avisa o decorador do /menu): é só a pergunta e os botões
+  const container = box()
+    .addTextDisplayComponents(
+      text(
+        [
+          `### ${mark(EMOJI.trash)} Excluir ${plain(panel.name, 40)}?`,
+          "-# Apaga a configuração, as imagens e a publicação. O histórico fica salvo.",
+          open ? `-# Existem ${plural(open, "ticket aberto", "tickets abertos")}: eles continuam funcionando com as configurações padrão.` : null,
+        ]
+          .filter(Boolean)
+          .join("\n") + NO_CRUMB
+      )
     )
-  );
-
-  const title = box().addTextDisplayComponents(
-    text(`## ${plain(panel.name, 50)}\n${crumbLine(["Moderação", "Tickets", plain(panel.name, 50), "Excluir"])}`)
-  );
-  return [title, content];
+    .addActionRowComponents(
+      inRow(
+        labelButton(`tcfg_x_delok:${panel.id}`, "Confirmar exclusão", { style: ButtonStyle.Danger }),
+        labelButton(`tcfg_manage:${panel.id}`, "Voltar")
+      )
+    );
+  return [container];
 }
 
 // ---------- Painel staff ----------
@@ -1167,7 +1213,7 @@ function buildDeleteConfirm(panel, open = 0) {
 function staffToggleItem(panel, key) {
   const t = STAFF_TOGGLES[key];
   const on = Boolean(panel.staff[key]);
-  return switchRow([`**${t.title}**`, `-# ${t.desc}`, `-# Estado · ${onOff(on)}`], `tcfg_sp_tg:${panel.id}:${key}`, on);
+  return switchRow([`**${t.title}**`, `-# ${t.desc}`], `tcfg_sp_tg:${panel.id}:${key}`, on);
 }
 
 function staffGroupItem(panel, groupId) {
@@ -1189,7 +1235,7 @@ function staffCategoryItems(panel) {
   const current = panel.staff.callCategoryId;
   const select = new ChannelSelectMenuBuilder()
     .setCustomId(`tcfg_sp_cat:${panel.id}`)
-    .setPlaceholder("Escolha a categoria da call...")
+    .setPlaceholder("Escolha a categoria da call…")
     .setChannelTypes(ChannelType.GuildCategory)
     .setMinValues(1)
     .setMaxValues(1);
@@ -1210,7 +1256,7 @@ function buildSecPainelStaff(panel) {
   const s = panel.staff;
   const optionSelect = new StringSelectMenuBuilder()
     .setCustomId(`tcfg_sp_opts:${panel.id}`)
-    .setPlaceholder("Opções ativas no menu...")
+    .setPlaceholder("Opções ativas no menu…")
     .setMinValues(0)
     .setMaxValues(4)
     .addOptions(
@@ -1245,7 +1291,12 @@ function buildSecPainelStaff(panel) {
   const edit = block("Editar textos e ajustes", "Tudo é configurável: textos, nomes, emojis, cores e permissões.", inRow(tabSelect));
 
   return [
-    header(panel, "painelstaff", ["Painel staff"], ["Botão cinza que surge quando o ticket é assumido"]),
+    header(
+      panel,
+      "painelstaff",
+      ["Atendimento", "Painel staff"],
+      `Painel staff **${panel.staff.enabled ? "ligado" : "desligado"}** · botão cinza que surge quando o ticket é assumido.`
+    ),
     top,
     menu,
     edit,
@@ -1266,7 +1317,7 @@ function buildStaffSubtab(key) {
       else if (type === "format") {
         const select = new StringSelectMenuBuilder()
           .setCustomId(`tcfg_sp_fmt:${panel.id}`)
-          .setPlaceholder("Formato da mensagem...")
+          .setPlaceholder("Formato da mensagem…")
           .addOptions(
             Object.entries(MENTION_FORMATS).map(([value, f]) => ({
               label: f.label,
@@ -1292,11 +1343,7 @@ function buildStaffSubtab(key) {
     });
 
     return [
-      header(panel, key, ["Painel staff", tab.title], [
-        tab.hint,
-        tokensLine(),
-        "Texto vazio no modal = padrão · - (traço) = sem texto (nos campos opcionais)",
-      ]),
+      header(panel, key, ["Atendimento", "Painel staff", tab.title], `${tab.hint.charAt(0).toUpperCase()}${tab.hint.slice(1)}${/[.!?]$/.test(tab.hint) ? "" : "."}`),
       container,
       navRow(`tcfg_go:${panel.id}:painelstaff`, `tcfg_go:${panel.id}:${key}`),
     ];
@@ -1314,10 +1361,10 @@ function editor(panel, { id, title, trail, color, images = 0, content, media, in
   const colorText = colorName(panel[color]).toLowerCase();
 
   const head = box()
-    .addTextDisplayComponents(text(`### ${title} · Editor\n${crumbLine(["Moderação", "Tickets", plain(panel.name, 30), ...trail, "Editor"])}`))
+    .addTextDisplayComponents(text(`### ${title} · Editor\n${crumb(plain(panel.name, 30), ...trail, "Editor")}`))
     .addSeparatorComponents(sep())
     .addTextDisplayComponents(
-      text(`Container · **1/1** · Layout · **Container** · Cor · **${colorText}** · Imagem · **${images ? "sim" : "não"}**`)
+      text(`-# Container · **1/1** · Layout · **Container** · Cor · **${colorText}** · Imagem · **${images ? "sim" : "não"}**`)
     );
 
   const body = box()
@@ -1354,8 +1401,8 @@ const panelState = (p) => (p.sent.length ? `Publicado em ${plural(p.sent.length,
 const edPanel = (p) =>
   editor(p, {
     id: "aparencia",
-    title: "Painel público",
-    trail: ["Publicação"],
+    title: "Tickets",
+    trail: [],
     color: "color",
     images: p.panelSources.length + (p.panelThumb ? 1 : 0),
     content: `tcfg_a_text:${p.id}`,
@@ -1370,7 +1417,7 @@ const edInternal = (p) =>
   editor(p, {
     id: "interno",
     title: "Boas-vindas do ticket",
-    trail: ["Publicação"],
+    trail: ["Atendimento", "Boas-vindas"],
     color: "internalColor",
     images: p.internalSources.length + (p.internalThumb ? 1 : 0),
     content: `tcfg_i_text:${p.id}`,
@@ -1383,8 +1430,8 @@ const edInternal = (p) =>
 const edSuccess = (p) =>
   editor(p, {
     id: "ed_success",
-    title: "Confirmação de abertura",
-    trail: ["Mensagens"],
+    title: "Ticket · Confirmação de abertura",
+    trail: ["Atendimento", "Confirmação de abertura"],
     color: "successColor",
     content: `tcfg_su_text:${p.id}`,
     interactions: [p.successButtonEnabled ? "Botão para o ticket" : "Sem botão", `tcfg_su_toggle:${p.id}`],
@@ -1393,16 +1440,16 @@ const edSuccess = (p) =>
   });
 
 const edClose = (p) =>
-  editor(p, { id: "ed_close", title: "Finalizar ticket", trail: ["Mensagens"], color: "closeConfirmColor", content: `tcfg_cc_text:${p.id}`, preview: "system", back: "atendimento" });
+  editor(p, { id: "ed_close", title: "Ticket · Finalizar ticket", trail: ["Atendimento", "Finalizar ticket"], color: "closeConfirmColor", content: `tcfg_cc_text:${p.id}`, preview: "system", back: "atendimento" });
 
 const edLimit = (p) =>
-  editor(p, { id: "ed_limit", title: "Limite atingido", trail: ["Mensagens"], color: "limitColor", content: `tcfg_lim_text:${p.id}`, preview: "system", back: "atendimento" });
+  editor(p, { id: "ed_limit", title: "Ticket · Limite atingido", trail: ["Atendimento", "Limite atingido"], color: "limitColor", content: `tcfg_lim_text:${p.id}`, preview: "system", back: "atendimento" });
 
 const edClaimed = (p) =>
   editor(p, {
     id: "reivindicacao",
-    title: "Ticket assumido",
-    trail: ["Automações"],
+    title: "Ticket · Assumido",
+    trail: ["Atendimento", "Ticket assumido"],
     color: "claimedColor",
     content: `tcfg_c_text:${p.id}`,
     extras: [switchRow(["**Reivindicação automática**", "-# Assume quando a equipe escreve."], `tcfg_c_auto:${p.id}`, p.autoClaim)],
@@ -1411,12 +1458,12 @@ const edClaimed = (p) =>
   });
 
 const edOff = (p) =>
-  editor(p, { id: "ed_off", title: "Fora do horário", trail: ["Atendimento"], color: "offColor", content: `tcfg_off_text:${p.id}`, preview: "off", back: "atendimento" });
+  editor(p, { id: "ed_off", title: "Ticket · Fora do horário", trail: ["Atendimento", "Fora do horário"], color: "offColor", content: `tcfg_off_text:${p.id}`, preview: "off", back: "atendimento" });
 
 // Atendimento: mensagens e avisos agrupados, cada bloco no seu container
 function buildAtendimento(panel) {
   const head = box()
-    .addTextDisplayComponents(text(`### Atendimento\n${crumbLine(["Moderação", "Tickets", plain(panel.name, 30), "Atendimento"])}`))
+    .addTextDisplayComponents(text(`### Atendimento\n${crumb(plain(panel.name, 30), "Atendimento")}`))
     .addSeparatorComponents(sep())
     .addTextDisplayComponents(
       text(`Menu em **${panel.mode === "button" ? "botão" : "dropdown"}** · reivindicação **${panel.autoClaim ? "ligada" : "desligada"}** · horário **${panel.hours.on ? "ligado" : "desligado"}**.`)
@@ -1432,7 +1479,7 @@ function buildAtendimento(panel) {
   const h = panel.hours;
   const availability = box().addSectionComponents(
     first("Disponibilidade", "Horário de atendimento", h.on ? `${h.start} às ${h.end}.` : "Desligado.", `tcfg_hours:${panel.id}`, EMOJI.gear),
-    line("Mensagem fora do horário", h.block ? "Bloqueia a abertura e mostra este aviso." : "Abre o ticket e mostra este aviso.", `tcfg_go:${panel.id}:ed_off`, EMOJI.edit)
+    line("Mensagem fora do horário", h.block ? "Bloqueia a abertura e mostra este aviso no clique." : "Abre o ticket e mostra este aviso.", `tcfg_go:${panel.id}:ed_off`, EMOJI.edit)
   );
   const notices = box().addSectionComponents(
     first("Avisos", "Confirmação de abertura", "Mostrada a quem abriu o ticket.", `tcfg_go:${panel.id}:ed_success`, EMOJI.edit),
@@ -1450,7 +1497,7 @@ function buildMessages(panel) {
     line("Finalizar ticket", "Antes de excluir o tópico.", `tcfg_go:${panel.id}:ed_close`, EMOJI.edit),
     line("Limite atingido", "Aviso de limite por pessoa.", `tcfg_go:${panel.id}:ed_limit`, EMOJI.edit)
   );
-  return [header(panel, "sucesso", ["Publicação", "Mensagens"]), content, navRow(`tcfg_back:${panel.id}:publicacao`)];
+  return [header(panel, "sucesso", ["Mensagens"], "Confirmação de abertura, finalização e limite atingido."), content, navRow(`tcfg_back:${panel.id}:publicacao`)];
 }
 
 const SECTIONS = {
