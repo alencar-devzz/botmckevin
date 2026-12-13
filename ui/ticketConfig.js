@@ -165,8 +165,8 @@ const GROUPS = {
   },
   atendimento: {
     label: "Atendimento",
-    description: "Equipe, cargos, regras e limites.",
-    tabs: ["cargos", "regras"],
+    description: "Ticket interno, equipe, regras e limites.",
+    tabs: ["interno", "cargos", "regras"],
   },
   automacoes: {
     label: "Automações",
@@ -183,6 +183,7 @@ const tabInfo = (panel, tab) =>
     abertura: ["Abertura", "Select menu ou botão."],
     opcoes: [panel.mode === "button" ? "Conteúdo do ticket" : "Opções do menu", "Motivos de atendimento."],
     publicacao: ["Publicação", "Canal e mensagens enviadas."],
+    interno: ["Ticket interno", "Textos, canal e arquivamento."],
     cargos: ["Equipe e cargos", "Quem atende e quem é marcado."],
     regras: ["Regras e limites", "Limite, motivo e confirmação."],
     reivindicacao: ["Reivindicação", "Assumir tickets."],
@@ -192,14 +193,14 @@ const tabInfo = (panel, tab) =>
 
 function sectionOptions(panel, current) {
   const parent = PARENT[current] ?? current;
-  const active = GROUP_OF[parent] ?? parent;
+  // "Gerenciar painel" faz parte da Visão geral (o botão Gerenciamento fica lá)
+  const active = GROUP_OF[parent] ?? (parent === "gerenciar" ? "geral" : parent);
+  // No máximo 4 opções; as demais telas ficam no segundo seletor (abas do grupo)
   const list = [
     { value: "geral", label: "Visão geral", description: "Estado, prévia e gerenciamento." },
     { value: "publico", label: GROUPS.publico.label, description: GROUPS.publico.description },
-    { value: "interno", label: "Ticket interno", description: "Textos, canal e arquivamento." },
     { value: "atendimento", label: GROUPS.atendimento.label, description: GROUPS.atendimento.description },
     { value: "automacoes", label: GROUPS.automacoes.label, description: GROUPS.automacoes.description },
-    { value: "gerenciar", label: "Gerenciar painel", description: "Renomear, duplicar ou excluir." },
   ];
   return list.map((o) => ({ ...o, default: o.value === active }));
 }
