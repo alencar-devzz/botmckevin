@@ -6,6 +6,7 @@ require("./utils/componentStyle");
 const mongoose = require("mongoose");
 const { connectDatabase } = require("./database/connect");
 const { startKeepAliveServer, stopKeepAliveServer } = require("./keepAlive");
+const { installDiagnostics } = require("./utils/diagnostico");
 
 // Um erro solto (ex.: o Mongo falhando num handler sem try/catch) não pode derrubar o processo:
 // no Node 22 uma promessa rejeitada sem tratamento encerra o bot, e a Render reinicia tudo.
@@ -61,6 +62,7 @@ for (const file of fs.readdirSync(eventsPath).filter((f) => f.endsWith(".js"))) 
 }
 
 startKeepAliveServer(client);
+installDiagnostics(client);
 
 // Só erros importantes aparecem nos logs da Render
 client.on("error", (err) => console.error("[DISCORD] Erro:", err));

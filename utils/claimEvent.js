@@ -23,7 +23,10 @@ async function claimEvent(key) {
     await EventClaim.create({ _id: String(key) });
     return true;
   } catch (err) {
-    if (err?.code === 11000) return false;
+    if (err?.code === 11000) {
+      if (String(key).startsWith("cmd:")) console.log("[DIAG] Comando ignorado: outra instância do bot já pegou essa mensagem.");
+      return false;
+    }
     console.error("[CLAIM] Erro ao reivindicar evento (seguindo sem a trava):", err?.message ?? err);
     return true;
   }
