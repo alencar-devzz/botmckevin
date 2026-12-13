@@ -20,8 +20,9 @@ const num = (n) => Number(n).toLocaleString("pt-BR");
 
 // Emojis do próprio bot usados nos atalhos e nos botões de ícone do editor
 const E = {
-  more: { name: "more", id: "1576686110333992990" },
-  pencil: { name: "pencil4", id: "1579704719960580226" },
+  more: { name: "more2", id: "1581544580015329290" },
+  pencil3: { name: "pencil3", id: "1581545257869377596" },
+  palette: { name: "palette", id: "1579377343821254716" },
   gallery: { name: "galery2", id: "1579704882741514280" },
   brush: { name: "brush", id: "1576685999700967456" },
   touch: { name: "interaction", id: "1576686140130459881" },
@@ -201,9 +202,9 @@ function blockParts(b) {
   const len = textLength(b.text);
   const imgs = b.image && b.thumb ? "Imagem principal e miniatura" : b.image ? "Só a imagem principal" : b.thumb ? "Só a miniatura" : "Nenhuma imagem enviada";
   return [
-    { view: "text", emoji: E.pencil, short: "Texto", title: "Texto do bloco", sub: len ? `${num(len)} caracteres escritos` : "Nada escrito ainda" },
+    { view: "text", emoji: E.pencil3, short: "Texto", title: "Texto do bloco", sub: len ? `${num(len)} caracteres escritos` : "Nada escrito ainda" },
     { view: "media", emoji: E.gallery, short: "Imagens", title: "Imagens", sub: imgs },
-    { view: "look", emoji: E.brush, short: "Visual", title: "Visual do bloco", sub: `${MSG_LAYOUTS[b.layout]?.label ?? "Container"} · ${colorLabel(b.color)}${b.wide ? " · espaço amplo" : ""}` },
+    { view: "look", emoji: E.palette, short: "Visual", title: "Visual do bloco", sub: `${MSG_LAYOUTS[b.layout]?.label ?? "Container"} · ${colorLabel(b.color)}${b.wide ? " · espaço amplo" : ""}` },
     { view: "btns", emoji: E.touch, short: "Botões", title: "Botões e respostas", sub: b.buttons.length ? `${b.buttons.length} de ${LIMITS.buttons} botões` : "Sem botões ainda" },
   ];
 }
@@ -340,7 +341,7 @@ function buildTextPanel({ draft }) {
     .addSectionComponents(
       new SectionBuilder()
         .addTextDisplayComponents(text("**Editar texto**  ·  emojis aceitos\n-# `[separador]` fino  ·  `[separador_largo]` espaçado."))
-        .setButtonAccessory(iconBtn("msg:txt:edit", E.pencil, ButtonStyle.Primary))
+        .setButtonAccessory(iconBtn("msg:txt:edit", E.pencil3, ButtonStyle.Primary))
     )
     .addSectionComponents(
       new SectionBuilder()

@@ -215,7 +215,7 @@ function buildCallHubLook(guild, cfg, prefix, part = "home") {
         title: cleanTitle(cfg.texts[section.titleKey], section.id),
         desc: "Editar título e descrição da seção",
         id: `chcfg_edit:${section.id}`,
-        emoji: "pencil",
+        emoji: "pencil3",
       });
     }
     out.push(nav(sections));

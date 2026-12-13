@@ -49,6 +49,7 @@ const {
 const EMOJI = {
   edit: { name: "pencil4", id: "1579704719960580226" },
   gallery: { name: "galery2", id: "1579704882741514280" },
+  pencil3: { name: "pencil3", id: "1581545257869377596" },
   brush: { name: "palette", id: "1579377343821254716" },
   up: { name: "up", id: "1576685975084732557" },
   down: { name: "down", id: "1576685981011148913" },
@@ -60,7 +61,7 @@ const EMOJI = {
   reload: { name: "reload2", id: "1576686116386381984" },
   lupa: { name: "lupa", id: "1576686122501808438" },
   trash: { name: "trash", id: "1576686145683718164" },
-  more: { name: "more", id: "1576686110333992990" },
+  more: { name: "more2", id: "1581544580015329290" },
   touch: { name: "interaction", id: "1576686140130459881" },
   on: { name: "on4", id: "1579996428456034514" },
   off: { name: "off4", id: "1579996465475100862" },
@@ -453,7 +454,7 @@ function buildSecAparencia(panel) {
         `-# Rodapé · \`${short(panel.footer)}\``,
       ],
       `tcfg_a_text:${panel.id}`,
-      { emoji: EMOJI.edit }
+      { emoji: EMOJI.pencil3 }
     ),
     row(["**Cor**", `-# Barra lateral · ${colorName(panel.color)}`], `tcfg_a_color:${panel.id}`, { emoji: EMOJI.brush }),
     row(
@@ -581,7 +582,7 @@ function buildSecAbertura(panel) {
           row(
             ["**Aparência do botão**", `-# Texto · \`${short(panel.buttonLabel, 30)}\``, `-# Cor · ${BUTTON_STYLES[panel.buttonStyle]}`],
             `tcfg_m_btn:${panel.id}`,
-            { emoji: EMOJI.edit }
+            { emoji: EMOJI.brush }
           )
         )
       : block(
@@ -620,7 +621,7 @@ function buildSecOpcoes(panel) {
           `-# Mensagem · \`${short(opt.message ?? "Usa a mensagem padrão", 60)}\``,
         ],
         `tcfg_o_edit:${panel.id}:${opt.key}`,
-        { emoji: EMOJI.edit }
+        { emoji: EMOJI.pencil3 }
       )
     );
     return [
@@ -756,7 +757,7 @@ function buildSecInterno(panel, guild) {
         `-# Nome do tópico · \`${short(panel.threadName)}\``,
       ],
       `tcfg_i_text:${panel.id}`,
-      { emoji: EMOJI.edit }
+      { emoji: EMOJI.pencil3 }
     ),
     row(
       [
@@ -886,7 +887,7 @@ function buildSecReivindicacao(panel) {
         `-# Rodapé · \`${short(panel.claimedFooter, 60)}\``,
       ],
       `tcfg_c_text:${panel.id}`,
-      { emoji: EMOJI.edit }
+      { emoji: EMOJI.pencil3 }
     ),
     row(["**Cor ao assumir**", `-# Barra lateral da mensagem de assumido · ${colorName(panel.claimedColor)}`], `tcfg_color:${panel.id}:claimedColor`, {
       emoji: EMOJI.brush,
@@ -919,7 +920,7 @@ function buildSecSucesso(panel) {
         `-# Mensagem · \`${short(panel.successMessage, 60)}\``,
       ],
       `tcfg_su_text:${panel.id}`,
-      { emoji: EMOJI.edit }
+      { emoji: EMOJI.pencil3 }
     ),
     row(["**Cor da confirmação**", `-# Barra lateral · ${colorName(panel.successColor)}`], `tcfg_color:${panel.id}:successColor`, {
       emoji: EMOJI.brush,
@@ -952,7 +953,7 @@ function buildSecSucesso(panel) {
         `-# Botão · \`${short(panel.closeConfirmButtonLabel, 30)}\``,
       ],
       `tcfg_cc_text:${panel.id}`,
-      { emoji: EMOJI.edit }
+      { emoji: EMOJI.pencil3 }
     ),
     row(["**Cor da confirmação**", `-# Barra lateral · ${colorName(panel.closeConfirmColor)}`], `tcfg_color:${panel.id}:closeConfirmColor`, {
       emoji: EMOJI.brush,
@@ -970,7 +971,7 @@ function buildSecSucesso(panel) {
         `-# Mensagem · \`${short(panel.limitMessage, 60)}\``,
       ],
       `tcfg_lim_text:${panel.id}`,
-      { emoji: EMOJI.edit }
+      { emoji: EMOJI.pencil3 }
     ),
     row(["**Cor do aviso**", `-# Barra lateral · ${colorName(panel.limitColor)}`], `tcfg_color:${panel.id}:limitColor`, {
       emoji: EMOJI.brush,
@@ -1377,7 +1378,7 @@ function editor(panel, { id, title, trail, color, images = 0, content, media, in
       })
     )
     .addSeparatorComponents(sep())
-    .addSectionComponents(line("Conteúdo", "Texto configurado", content, EMOJI.edit));
+    .addSectionComponents(line("Conteúdo", "Texto configurado", content, EMOJI.pencil3));
 
   if (media) body.addSectionComponents(line("Mídia", images ? `${images} imagem(ns)` : "Sem imagem", media, EMOJI.gallery));
 

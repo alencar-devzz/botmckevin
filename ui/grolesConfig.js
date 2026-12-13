@@ -27,7 +27,7 @@ const MAX_RULES = 25;
 
 // Emojis do próprio bot usados nos ícones do editor (mesmos do /mensagem e da Portaria)
 const E = {
-  pencil: { name: "pencil4", id: "1579704719960580226" },
+  pencil3: { name: "pencil3", id: "1581545257869377596" },
   gallery: { name: "galery2", id: "1579704882741514280" },
   palette: { name: "palette", id: "1579377343821254716" },
   gear: { name: "settings2", id: "1579714999436185761" },
@@ -112,7 +112,7 @@ function buildRoleManageHome(guild, cfg, prefix, tab) {
             `-# Cor: ${cfg.color === null ? "sem cor" : `\`#${cfg.color.toString(16).padStart(6, "0")}\``} · Miniatura: ${thumbLabel(cfg.thumbnail)} · Cargos por página: ${cfg.perPage}`
           )
         )
-        .setButtonAccessory(iconBtn("rmcfg_edgo:home", E.pencil))
+        .setButtonAccessory(iconBtn("rmcfg_edgo:home", E.palette))
     )
     .addTextDisplayComponents(text("-# Variáveis nos textos: `{executor}` `{target}` `{role}` `{server}`"))
     .addActionRowComponents(new ActionRowBuilder().addComponents(btn("rmcfg_reset_ui", "Restaurar aparência", ButtonStyle.Danger)));
@@ -223,7 +223,7 @@ function buildRoleManageEditor(cfg, part = "home") {
             `-# Lista vazia: ${shown(cfg, "emptyList")}`,
             `-# Botão do cargo: ${shown(cfg, "detail")}`,
           ].join("\n"),
-          iconBtn("rmcfg_edit:extra:texts", E.pencil)
+          iconBtn("rmcfg_edit:extra:texts", E.pencil3)
         )
       )
       .addTextDisplayComponents(text("-# Variáveis nos textos: `{executor}` `{target}` `{role}` `{server}`. Markdown do Discord funciona normalmente."));

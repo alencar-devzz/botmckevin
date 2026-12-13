@@ -35,7 +35,7 @@ const inRow = (...components) => new ActionRowBuilder().addComponents(...compone
 const EMOJI = {
   on: { name: "on4", id: "1579996428456034514" },
   off: { name: "off4", id: "1579996465475100862" },
-  more: { name: "more", id: "1576686110333992990" },
+  more: { name: "more2", id: "1581544580015329290" },
   right: { name: "right2", id: "1576686028587012217" },
   back: { name: "return", id: "1576686097830781123" },
   search: { name: "lupa", id: "1576686122501808438" },

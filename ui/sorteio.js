@@ -23,6 +23,7 @@ const { editorHeader: kitHeader, addEditorFooter, buildEditorOverview } = requir
 
 const EMOJI = {
   pencil: "<:pencil4:1579704719960580226>",
+  pencil3: "<:pencil3:1581545257869377596>",
   send: "<:send:1576686091761885218>",
   back: "<:return:1576686097830781123>",
   home: "<:home:1576686016629051475>",
@@ -30,7 +31,7 @@ const EMOJI = {
   clock: "<:clock:1576686104747442348>",
   settings: "<:settings2:1579714999436185761>",
   member: "<:member:1576685957745352939>",
-  more: "<:more:1576686110333992990>",
+  more: "<:more2:1581544580015329290>",
   reload: "<a:reload:1576686041258000476>",
   reload2: "<:reload2:1576686116386381984>",
   lupa: "<:lupa:1576686122501808438>",
@@ -326,7 +327,7 @@ function entregaView(guild, doc) {
       btn(`sr:dm:${id}`, doc.dm?.enabled ? "Desligar DM" : "Ligar DM", doc.dm?.enabled ? ButtonStyle.Danger : ButtonStyle.Success, false, doc.dm?.enabled ? EMOJI.off : EMOJI.on),
       "**Aviso por DM**\n-# Liga ou desliga o envio por mensagem privada."
     ),
-    section(btn(`sr:dme:${id}`, "Escrever", ButtonStyle.Secondary, false, EMOJI.pencil), "**Texto da DM**\n-# Mensagem enviada a quem ganhar."),
+    section(btn(`sr:dme:${id}`, "Escrever", ButtonStyle.Secondary, false, EMOJI.pencil3), "**Texto da DM**\n-# Mensagem enviada a quem ganhar."),
     section(btn(`sr:dmr:${id}`, "Restaurar", ButtonStyle.Secondary, false, EMOJI.reload), "**Texto padrão**\n-# Volta ao modelo original da DM.")
   );
 
@@ -373,9 +374,9 @@ function winnerTextoView(doc) {
   const id = String(doc._id);
   const w = doc.win ?? {};
   const main = box().addSectionComponents(
-    section(btn(`sr:wnte:${id}:t`, "Editar", ButtonStyle.Secondary, false, EMOJI.pencil), `**Resultado do sorteio**\n-# ${w.text ? preview1(w.text) : "Modelo padrão"}`),
-    section(btn(`sr:wnte:${id}:r`, "Editar", ButtonStyle.Secondary, false, EMOJI.pencil), `**Novo sorteio de vencedores**\n-# ${w.textReroll ? preview1(w.textReroll) : "Modelo padrão"}`),
-    section(btn(`sr:wnte:${id}:e`, "Editar", ButtonStyle.Secondary, false, EMOJI.pencil), `**Sem vencedores**\n-# ${w.textEmpty ? preview1(w.textEmpty) : "Modelo padrão"}`),
+    section(btn(`sr:wnte:${id}:t`, "Editar", ButtonStyle.Secondary, false, EMOJI.pencil3), `**Resultado do sorteio**\n-# ${w.text ? preview1(w.text) : "Modelo padrão"}`),
+    section(btn(`sr:wnte:${id}:r`, "Editar", ButtonStyle.Secondary, false, EMOJI.pencil3), `**Novo sorteio de vencedores**\n-# ${w.textReroll ? preview1(w.textReroll) : "Modelo padrão"}`),
+    section(btn(`sr:wnte:${id}:e`, "Editar", ButtonStyle.Secondary, false, EMOJI.pencil3), `**Sem vencedores**\n-# ${w.textEmpty ? preview1(w.textEmpty) : "Modelo padrão"}`),
     section(btn(`sr:wntr:${id}`, "Restaurar", ButtonStyle.Secondary, !(w.text || w.textReroll || w.textEmpty), EMOJI.reload), "**Modelos padrão**\n-# Volta os três textos ao original.")
   );
   // Prévias dos outros dois textos (a do resultado fica no rodapé, abaixo das setas)
@@ -681,7 +682,7 @@ function conteudoView(doc, b) {
       text(`**Texto atual**\n\`\`\`\n${clip(current || "(vazio)", 900)}\n\`\`\``)
     )
     .addSectionComponents(
-      section(btn(`sr:cte:${id}:${i}`, "Editar", ButtonStyle.Primary, false, EMOJI.pencil), "**Escrever texto**\n-# Envie o novo texto no chat."),
+      section(btn(`sr:cte:${id}:${i}`, "Editar", ButtonStyle.Primary, false, EMOJI.pencil3), "**Escrever texto**\n-# Envie o novo texto no chat."),
       section(btn(`sr:ctr:${id}:${i}`, "Restaurar", ButtonStyle.Secondary, false, EMOJI.reload), "**Modelo padrão**\n-# Volta ao texto original do bloco.")
     );
   return blockPartView(doc, i, "text", [main]);

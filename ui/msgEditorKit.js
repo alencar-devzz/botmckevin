@@ -12,11 +12,12 @@ const EMOJI = {
   brush: { name: "brush", id: "1576685999700967456" },
   palette: { name: "palette", id: "1579377343821254716" },
   pencil: { name: "pencil4", id: "1579704719960580226" },
+  pencil3: { name: "pencil3", id: "1581545257869377596" },
   gallery: { name: "galery2", id: "1579704882741514280" },
   touch: { name: "interaction", id: "1576686140130459881" },
   gear: { name: "settings2", id: "1579714999436185761" },
   send: { name: "send", id: "1576686091761885218" },
-  more: { name: "more", id: "1576686110333992990" },
+  more: { name: "more2", id: "1581544580015329290" },
   trash: { name: "trash", id: "1576686145683718164" },
   reload: { name: "reload2", id: "1576686116386381984" },
   on: { name: "on4", id: "1579996428456034514" },
@@ -36,6 +37,7 @@ const ITEM_ICONS = [
   [/bot[oõ]es|intera[cç]/i, "touch"],
   [/publicar|envio|enviar/i, "send"],
   [/respostas?|avisos?/i, "pencil"],
+  [/^(conte[uú]do|texto)$/i, "pencil3"],
   [/conte[uú]do|texto|mensagem|t[ií]tulo/i, "brush"],
 ];
 const itemEmoji = (title) => EMOJI[ITEM_ICONS.find(([re]) => re.test(String(title ?? "")))?.[1] ?? "gear"];
@@ -51,6 +53,7 @@ const LABEL_ICONS = [
   [/\bcor\b|cores|paleta|apar[eê]ncia/i, "palette"],
   [/imagem|imagens|miniatura|m[ií]dia/i, "gallery"],
   [/adicionar|novo\b|nova\b/i, "more"],
+  [/^(editar|definir|trocar)( t[ií]tulo e)? texto\b/i, "pencil3"],
   [/link|bot[aã]o|bot[oõ]es/i, "touch"],
   [/publicar|enviar/i, "send"],
   [/editar|definir|trocar|texto|padr[aã]o|respostas?/i, "pencil"],
@@ -179,9 +182,9 @@ const backRow = (id, label = "Voltar") => row(btn(id, label));
 
 // As quatro partes do editor, com o nome na tela inicial, no seletor e o ícone de cada uma
 const PART_META = {
-  text: { hub: "Conteúdo", label: "Texto", desc: "Conteúdo e separadores", emoji: "pencil" },
+  text: { hub: "Conteúdo", label: "Texto", desc: "Conteúdo e separadores", emoji: "pencil3" },
   media: { hub: "Mídia", label: "Mídia", desc: "Imagem principal e miniatura", emoji: "gallery" },
-  look: { hub: "Aparência", label: "Aparência", desc: "Formato, cor e espaçamento", emoji: "brush" },
+  look: { hub: "Aparência", label: "Aparência", desc: "Formato, cor e espaçamento", emoji: "palette" },
   btns: { hub: "Interações", label: "Botões", desc: "Botões e respostas", emoji: "touch" },
   msgs: { hub: "Respostas", label: "Respostas", desc: "Mensagens que o painel envia", emoji: "pencil" },
 };
@@ -276,7 +279,7 @@ function textBox({ body, empty = "Nenhum texto neste bloco.", info = [], editId,
   container.addSectionComponents(
     new SectionBuilder()
       .addTextDisplayComponents(text("**Editar texto**  ·  emojis aceitos\n-# `[separador]` fino  ·  `[separador_largo]` espaçado."))
-      .setButtonAccessory(iconBtn(editId, EMOJI.pencil, ButtonStyle.Primary))
+      .setButtonAccessory(iconBtn(editId, EMOJI.pencil3, ButtonStyle.Primary))
   );
   if (clearId) {
     container.addSectionComponents(

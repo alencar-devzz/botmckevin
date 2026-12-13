@@ -299,7 +299,7 @@ const ICON = {
   touch: { name: "interaction", id: "1576686140130459881" },
   up: { name: "up", id: "1576685975084732557" },
   down: { name: "down", id: "1576685981011148913" },
-  more: { name: "more", id: "1576686110333992990" },
+  more: { name: "more2", id: "1581544580015329290" },
   left: { name: "left2", id: "1576686022643814480" },
   right: { name: "right2", id: "1576686028587012217" },
 };
