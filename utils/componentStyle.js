@@ -26,7 +26,12 @@ const count = (c) => 1 + sum(c.components ?? [], count) + (c.accessory ? 1 : 0);
 const chars = (c) => (c.content?.length ?? 0) + sum(c.components ?? [], chars);
 const isConfig = (c) =>
   CONFIG.test(c.custom_id ?? "") || (c.components ?? []).some(isConfig) || (c.accessory ? isConfig(c.accessory) : false);
-const isReload = (b) => b?.type === 2 && !b.custom_id?.startsWith("tcfg_s_") && (RELOAD.has(b.emoji?.id) || b.label === "Atualizar");
+// Botão "Restaurar"/"Resetar" também usa o ícone de reload (ui/breadcrumb.js põe o ícone sozinho),
+// mas NÃO é o botão Atualizar: sem esta checagem ele era apagado da tela e sobrava só o texto.
+const RESTORE = /restaur|resetar|reset/i;
+const isRestore = (b) => RESTORE.test(String(b.label ?? "")) || RESTORE.test(String(b.custom_id ?? ""));
+const isReload = (b) =>
+  b?.type === 2 && !b.custom_id?.startsWith("tcfg_s_") && !isRestore(b) && (RELOAD.has(b.emoji?.id) || b.label === "Atualizar");
 
 const iconOnly = (b) => {
   if (!b.emoji || !b.label || b.style === 3 || b.style === 4 || b.style === 5) return b;

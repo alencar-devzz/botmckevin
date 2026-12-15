@@ -1,9 +1,12 @@
 const { decorateComponents } = require("../ui/breadcrumb");
+const { record } = require("./navHistory");
 
 // Intercepta as respostas (update, reply, editReply, followUp) de botões, selects e modais e passa os
 // components por ui/breadcrumb.js: subtítulo "Painel > ..." no título e botão Voltar fora do container.
 // Telas que não são do /menu não mudam. O /sorteio fica de fora de propósito (visual próprio).
 const METHODS = ["update", "reply", "editReply", "followUp"];
+// Só estas trocam a tela da própria mensagem: entram no histórico de navegação (utils/navHistory.js)
+const SCREEN_METHODS = new Set(["update", "editReply"]);
 
 function decorateOptions(options) {
   if (!options || typeof options !== "object" || !Array.isArray(options.components)) return options;
@@ -24,7 +27,11 @@ function installMenuDecorator(interaction) {
   for (const method of METHODS) {
     if (typeof interaction[method] !== "function") continue;
     const original = interaction[method].bind(interaction);
-    interaction[method] = (options, ...rest) => original(decorateOptions(options), ...rest);
+    interaction[method] = (options, ...rest) => {
+      const decorated = decorateOptions(options);
+      if (SCREEN_METHODS.has(method) && Array.isArray(decorated?.components)) record(interaction, decorated.components);
+      return original(decorated, ...rest);
+    };
   }
 }
 

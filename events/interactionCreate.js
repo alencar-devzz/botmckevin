@@ -4,6 +4,7 @@ const { handleSelect } = require("../handlers/selectHandlers");
 const { handleModal } = require("../handlers/modalHandlers");
 const { touchMenu } = require("../utils/menuSession");
 const { installMenuDecorator } = require("../utils/menuDecorator");
+const { prepare: prepareNav } = require("../utils/navHistory");
 const { touchRolePanel } = require("../utils/rolePanelSession");
 const { runProtected, opensModal, MODAL_AUTO_DEFER_MS } = require("../utils/safeInteraction");
 const { track } = require("../utils/metrics");
@@ -60,6 +61,13 @@ module.exports = {
       // Renova o prazo de expiração do painel do comando groles
       if (interaction.isMessageComponent() || interaction.isModalSubmit()) {
         touchRolePanel(interaction);
+      }
+
+      // Botão Voltar: troca o clique pela ação que abriu a página anterior (utils/navHistory.js).
+      // Se a página anterior foi aberta por um select, o handler de select é quem reabre.
+      if (interaction.isMessageComponent() || interaction.isModalSubmit()) {
+        const replay = prepareNav(interaction);
+        if (replay?.kind === "select") return await runProtected(interaction, handleSelect);
       }
 
       // TODOS os botões passam pela confirmação automática (deferUpdate) e avisam se algo falhar.
