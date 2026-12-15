@@ -506,6 +506,21 @@ function applyArrowRows(items, root = {}) {
   }
 }
 
+// "Restaurar"/"Resetar" à direita de uma seção: só o ícone reload2, em vermelho (igual em todos os sistemas)
+const RESTORE_LABEL = /^(restaurar|resetar)\b/i;
+function iconRestoreButtons(nodes) {
+  for (const node of nodes ?? []) {
+    if (!node || typeof node !== "object") continue;
+    const b = node.type === TYPE.Section ? node.accessory : null;
+    if (b?.type === TYPE.Button && b.style !== 5 && !b.url && typeof b.label === "string" && RESTORE_LABEL.test(cleanLabel(b.label))) {
+      delete b.label;
+      b.emoji = { ...ICON.reload };
+      b.style = 4;
+    }
+    if (Array.isArray(node.components)) iconRestoreButtons(node.components);
+  }
+}
+
 // Rede de segurança: botão à direita de uma seção que ficou só com texto (ex.: "Abrir") ganha o ícone.
 // Mantém o texto e o estilo. Não mexe em link, voltar/confirmar, liga/desliga nem em quem já tem emoji.
 // Botões de texto da Portaria que ficam sem ícone de propósito (Abrir editor, Definir, Testar)
@@ -548,6 +563,7 @@ function decorateComponents(components) {
   if (back) result.push({ type: TYPE.ActionRow, components: [back] });
 
   if (!root.noArrows) applyArrowRows(result, root);
+  iconRestoreButtons(result);
   addMissingIcons(result);
   // applyArrowRows pode ter esvaziado um container (a linha do botão geral era a única opção dele)
   return result.filter((c) => c.type !== TYPE.Container || (c.components ?? []).length > 0);

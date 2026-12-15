@@ -670,7 +670,7 @@ async function handleTicketConfigButton(interaction) {
     }
     case "tcfg_i_chanreset": {
       const updated = await updatePanel(id, {}, ["ticketChannelId"]);
-      return interaction.update({ components: viewSection(interaction, "canais", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "cargos", updated, guild) });
     }
     case "tcfg_i_authorline": {
       const updated = await updatePanel(id, { showAuthorLine: !panel.showAuthorLine });
@@ -986,7 +986,7 @@ async function handleTicketConfigSelect(interaction) {
 
     case "tcfg_i_chan": {
       const updated = await updatePanel(id, { ticketChannelId: interaction.values[0] });
-      return interaction.update({ components: viewSection(interaction, "canais", updated, guild) });
+      return interaction.update({ components: viewSection(interaction, "cargos", updated, guild) });
     }
 
     case "tcfg_s_send": {

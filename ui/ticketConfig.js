@@ -129,6 +129,11 @@ function row(lines, customId, { emoji = EMOJI.gear, style = ButtonStyle.Secondar
     .setButtonAccessory(iconButton(customId, emoji, { style, disabled }));
 }
 
+// Linha "Restaurar padrão": texto à esquerda e, à direita, só o ícone reload2 em vermelho
+function restoreRow(customId, { disabled = false } = {}) {
+  return row(["**Restaurar padrão**"], customId, { emoji: EMOJI.reload, style: ButtonStyle.Danger, disabled });
+}
+
 // Linha de liga/desliga: o ícone à direita mostra o estado atual
 function switchRow(lines, customId, on, { disabled = false } = {}) {
   return new SectionBuilder()
@@ -891,7 +896,7 @@ function buildSecInternoBotoes(panel) {
     row(info("Finalizar ticket", panel.closeButtonLabel, panel.closeButtonStyle, panel.closeButtonEmoji), `tcfg_tb:${panel.id}:close`, {
       emoji: EMOJI.pencil3,
     }),
-    inRow(labelButton(`tcfg_tbreset:${panel.id}`, "Restaurar padrão"))
+    restoreRow(`tcfg_tbreset:${panel.id}`)
   );
 
   return [
@@ -1024,7 +1029,7 @@ function buildSecSucesso(panel) {
 
 // ---------- Cargos ----------
 
-function buildSecCargos(panel) {
+function buildSecCargos(panel, guild) {
   const attend = new RoleSelectMenuBuilder()
     .setCustomId(`tcfg_r_attend:${panel.id}`)
     .setPlaceholder("Cargos que podem assumir e finalizar…")
@@ -1039,12 +1044,26 @@ function buildSecCargos(panel) {
     .setMaxValues(10);
   if (panel.mentionRoles.length) mention.setDefaultRoles(...panel.mentionRoles.slice(0, 10));
 
+  const channel = new ChannelSelectMenuBuilder()
+    .setCustomId(`tcfg_i_chan:${panel.id}`)
+    .setPlaceholder("Canal onde as threads nascem…")
+    .setChannelTypes(ChannelType.GuildText);
+  if (panel.ticketChannelId && guild?.channels.cache.has(panel.ticketChannelId)) channel.setDefaultChannels(panel.ticketChannelId);
+
+  const channelBlock = block(
+    "Canal-base",
+    "Onde as threads dos tickets nascem.",
+    text(`**Atual** · ${panel.ticketChannelId ? `<#${panel.ticketChannelId}>` : "o mesmo canal do painel"}`),
+    inRow(channel),
+    restoreRow(`tcfg_i_chanreset:${panel.id}`, { disabled: !panel.ticketChannelId })
+  );
+
   const attendBlock = block(
     "Atendimento",
     "Quem pode assumir e finalizar os tickets.",
     text(`**Atual** · ${rolesText(panel.attendRoles)}`),
     inRow(attend),
-    inRow(labelButton(`tcfg_r_reset:${panel.id}:attend`, "Restaurar padrão", { disabled: !panel.custom.attendRoles }))
+    restoreRow(`tcfg_r_reset:${panel.id}:attend`, { disabled: !panel.custom.attendRoles })
   );
 
   const mentionBlock = block(
@@ -1052,7 +1071,7 @@ function buildSecCargos(panel) {
     "Quem é chamado quando um ticket é aberto.",
     text(`**Atual** · ${rolesText(panel.mentionRoles)}`),
     inRow(mention),
-    inRow(labelButton(`tcfg_r_reset:${panel.id}:mention`, "Restaurar padrão", { disabled: !panel.custom.mentionRoles }))
+    restoreRow(`tcfg_r_reset:${panel.id}:mention`, { disabled: !panel.custom.mentionRoles })
   );
 
   return [
@@ -1060,8 +1079,9 @@ function buildSecCargos(panel) {
       panel,
       "cargos",
       ["Equipe e cargos"],
-      `**${panel.attendRoles.length}** cargo(s) atendem · **${panel.mentionRoles.length}** marcado(s) ao abrir.`
+      `${panel.ticketChannelId ? `<#${panel.ticketChannelId}> · ` : ""}**${panel.attendRoles.length}** cargo(s) atendem · **${panel.mentionRoles.length}** marcado(s) ao abrir.`
     ),
+    channelBlock,
     attendBlock,
     mentionBlock,
     navRow(`tcfg_manage:${panel.id}`, `tcfg_go:${panel.id}:cargos`),
@@ -1167,7 +1187,7 @@ function buildSecCanais(panel, guild) {
 
   const roles = (kind, ids) => {
     const menu = new RoleSelectMenuBuilder()
-      .setCustomId(`tcfg_r_${kind}:${panel.id}`)
+      .setCustomId(`tcfg_r_${kind}:${panel.id}:canais`)
       .setPlaceholder("Faça uma seleção")
       .setMinValues(0)
       .setMaxValues(10);
@@ -1602,8 +1622,8 @@ function buildMessages(panel) {
 
 const SECTIONS = {
   estrutura: buildSecEstrutura,
-  canais: buildSecCanais,
-  cargos: buildSecCanais,
+  canais: buildSecCargos, // a tela de canal e a de cargos agora são uma só
+
   automacoes: buildSecAutomacoes,
   aparencia: buildSecAparencia,
   imagens_painel: buildSecImagensPainel,
