@@ -48,10 +48,10 @@ const homePanel = async (guild, tab) => buildNukeHome(guild, await getNukeConfig
 
 // Em qual aba (ui/nukeConfig.js > tabsGroup) cada toggle aparece, pra reabrir na mesma depois de clicar
 const TAB_OF = {
-  nukecfg_log: "opcoes",
-  nukecfg_migrate: "opcoes",
-  nukecfg_pin: "aviso",
-  nukecfg_ping: "aviso",
+  nukecfg_log: "depois",
+  nukecfg_migrate: "depois",
+  nukecfg_pin: "depois",
+  nukecfg_ping: "depois",
 };
 const messagePanel = async (guild) => buildNukeMessagePanel(guild, await getNukeConfig(guild.id), getNukePart(guild.id));
 
@@ -86,7 +86,7 @@ async function handleNukeConfigButton(interaction) {
 
     case "nukecfg_access":
       await updateNukeConfig(guild.id, { access: NEXT_ACCESS[cfg.access] });
-      return interaction.update({ components: await homePanel(guild) });
+      return interaction.update({ components: await homePanel(guild, "acesso") });
 
     case "nukecfg_page": {
       if (arg === "msg") return interaction.update({ components: buildNukeMessagePanel(guild, cfg, setNukePart(guild.id, "home")) });

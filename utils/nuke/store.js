@@ -17,7 +17,7 @@ const str = (value, fallback) => (typeof value === "string" ? value : fallback);
 function toConfig(doc) {
   return {
     enabled: doc?.enabled ?? true,
-    access: ["staff", "roles", "admin"].includes(doc?.access) ? doc.access : "staff",
+    access: doc?.access === "roles" || doc?.access === "admin" ? "roles" : "staff",
     roles: ids(doc?.roles),
     blockedRoles: ids(doc?.blockedRoles),
     users: ids(doc?.users),
@@ -111,15 +111,10 @@ function canUseNuke(cfg, member, channel) {
   if (cfg.blockedRoles.length && member.roles.cache.hasAny(...cfg.blockedRoles)) {
     return { ok: false, reason: "role" };
   }
-  if (cfg.users.includes(member.id)) return { ok: true };
-
-  if (cfg.access === "admin") return { ok: false, reason: "role" };
-  if (cfg.access === "roles") {
-    return cfg.roles.length && member.roles.cache.hasAny(...cfg.roles) ? { ok: true } : { ok: false, reason: "role" };
-  }
-  // staff: equipe + cargos extras
-  const allowed = [...ALL_STAFF_ROLE_IDS, ...cfg.roles];
-  return member.roles.cache.hasAny(...allowed) ? { ok: true } : { ok: false, reason: "role" };
+  // Pessoas e cargos escolhidos valem sempre; os cargos da moderação dependem do interruptor
+  const allowed = cfg.access === "staff" ? [...ALL_STAFF_ROLE_IDS, ...cfg.roles] : cfg.roles;
+  if (cfg.users.includes(member.id) || (allowed.length && member.roles.cache.hasAny(...allowed))) return { ok: true };
+  return { ok: false, reason: "role" };
 }
 
 module.exports = {
