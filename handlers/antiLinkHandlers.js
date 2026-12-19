@@ -1,3 +1,4 @@
+const { canConfigure } = require("../utils/access");
 const { MessageFlags, PermissionFlagsBits } = require("discord.js");
 const { getAntiRaidConfig, updateAntiRaidConfig } = require("../utils/antiraid/store");
 const D = require("../utils/antiraid/defaults");
@@ -29,8 +30,8 @@ const pickNum = (values, list) => {
 const pickKey = (values, map) => (values?.[0] in map ? values[0] : null);
 const pickKeys = (values, map) => (values ?? []).filter((v) => v in map);
 
-const canManage = (member) =>
-  member?.guild?.ownerId === member?.id || member?.permissions.has(PermissionFlagsBits.Administrator);
+// Dono, administradores e quem foi liberado no /menu > Acesso (menos quem foi bloqueado lá)
+const canManage = canConfigure;
 
 async function deny(interaction, content) {
   const payload = { components: buildNotice(content), flags: V2 | EPHEMERAL };
@@ -62,7 +63,7 @@ const FLAGS = {
 };
 
 async function handleAntiLinkButton(interaction) {
-  if (!canManage(interaction.member)) return deny(interaction, DENIED);
+  if (!(await canManage(interaction.member))) return deny(interaction, DENIED);
 
   const { customId, guild } = interaction;
   const flag = FLAGS[customId];
@@ -93,7 +94,7 @@ async function handleAntiLinkButton(interaction) {
 // ======================= Selects =======================
 
 async function handleAntiLinkSelect(interaction) {
-  if (!canManage(interaction.member)) return deny(interaction, DENIED);
+  if (!(await canManage(interaction.member))) return deny(interaction, DENIED);
 
   const values = interaction.values ?? [];
   let patch = null;
@@ -209,7 +210,7 @@ async function parseGuilds(interaction, input, previous) {
 }
 
 async function handleAntiLinkModal(interaction) {
-  if (!canManage(interaction.member)) return deny(interaction, DENIED);
+  if (!(await canManage(interaction.member))) return deny(interaction, DENIED);
 
   const { customId, guild } = interaction;
   const kind = customId.slice("ar:al:modal:".length);

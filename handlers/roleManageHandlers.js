@@ -14,6 +14,7 @@ const {
 } = require("../utils/roleManage");
 const { TEXT_KEYS, DEFAULT_TEXTS } = require("../utils/roleManageDefaults");
 const { getPrefix } = require("../utils/getPrefix");
+const { accessVerdict } = require("../utils/access");
 const { COLORS } = require("../utils/msgBuilder/store");
 const { suppressRoleChange, unsuppressRoleChange } = require("../utils/logs/suppress");
 const { logPanelRoleChange } = require("../utils/logs/panelRoles");
@@ -262,7 +263,10 @@ async function handleRoleManageModal(interaction) {
 
 async function guardConfig(interaction) {
   const cfg = await getRoleManageConfig(interaction.guild.id);
-  if (isConfigAdmin(cfg, interaction.member)) return cfg;
+  // Liberados no /menu > Acesso entram sempre; bloqueados nunca (o dono não é bloqueado)
+  const verdict = await accessVerdict(interaction.member);
+  if (verdict === "owner" || verdict === "allow") return cfg;
+  if (verdict !== "deny" && isConfigAdmin(cfg, interaction.member)) return cfg;
   await deny(interaction, "Você não tem permissão para configurar o gerenciamento de cargos.");
   return null;
 }

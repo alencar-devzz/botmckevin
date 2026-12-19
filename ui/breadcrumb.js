@@ -47,6 +47,7 @@ const ROOTS = [
   { prefix: "bp_home", trail: [SELF, "Cargos por perfil"], home: ["Cargos por perfil"], noArrows: true },
   { prefix: "tp_panel", trail: [SELF, "Cargos por tag"], home: ["Cargos por tag"], noArrows: true },
   { prefix: "tp_home", trail: [SELF, "Cargos por tag"], home: ["Cargos por tag"], noArrows: true },
+  { prefix: "acc_", trail: ["Acesso"], home: ["Acesso aos sistemas"], noArrows: true },
   { prefix: "nukecfg_", trail: [MODERACAO, "nnuke"], home: ["Comando nnuke"] },
   { prefix: "bumpcfg_", trail: [MODERACAO, "Bump"], home: ["Bump reminder"] },
   // noArrows: a tela já tem os próprios toggles (on4/off4) por recurso, não pode virar lista com setas

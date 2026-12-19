@@ -216,6 +216,10 @@ async function handleButton(interaction) {
     if (btn === "outros") {
       return interaction.update({ components: await categoryPanel("outros", interaction.guildId) });
     }
+    // Item do menu de três pontos: quem pode configurar o Sistema de proteção e o Gerenciamento de cargos
+    if (btn === "acesso") {
+      return require("./accessHandlers").openAccessPanel(interaction);
+    }
     // Compatibilidade: atalhos diretos ainda usados pela busca (aparencia, comunidade, moderacao)
     const { openMainOption } = require("./selectHandlers");
     return openMainOption(interaction, btn);

@@ -10,6 +10,40 @@ const {
 } = require("discord.js");
 const { crumbLine } = require("./breadcrumb");
 
+// Menu de três pontos (Overflow Menu, tipo 25): fica na mesma linha de Funções e Outros. O discord.js 14 ainda não tem
+// builder para ele; um botão de reserva entra no lugar e vira o menu na hora de gerar o JSON (como no ui/ticket.js).
+// O item (tipo 26) chega como clique de botão (events/overflowMenuCompat.js) com o custom_id abaixo.
+const OVERFLOW_SLOT = "main_overflow_slot";
+const MAIN_OVERFLOW_MENU = {
+  type: 25,
+  groups: [
+    {
+      components: [
+        {
+          type: 26,
+          custom_id: "main_btn:acesso",
+          label: "Acesso aos sistemas",
+          description: "Quem pode configurar a proteção e os cargos.",
+          style: 1,
+        },
+      ],
+    },
+  ],
+};
+
+function withOverflowMenu(container, menu) {
+  const toJSON = container.toJSON.bind(container);
+  container.toJSON = (...args) => {
+    const json = toJSON(...args);
+    for (const row of json.components ?? []) {
+      if (row.type !== 1) continue;
+      row.components = row.components.map((c) => (c.custom_id === OVERFLOW_SLOT ? menu : c));
+    }
+    return json;
+  };
+  return container;
+}
+
 const MENU_EMOJI = "<:menu:1576686151576588458>";
 const SEARCH_EMOJI = { name: "search", id: "1576686122501808438" };
 
@@ -120,11 +154,12 @@ function buildMainMenu({ guild, client, prefix } = {}) {
       new ButtonBuilder()
         .setCustomId("main_btn:outros")
         .setLabel("Outros")
-        .setStyle(ButtonStyle.Secondary)
+        .setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId(OVERFLOW_SLOT).setLabel("-").setStyle(ButtonStyle.Secondary)
     )
   );
 
-  return [container, buildSearchButtonRow()];
+  return [withOverflowMenu(container, MAIN_OVERFLOW_MENU), buildSearchButtonRow()];
 }
 
 module.exports = { buildMainMenu, buildSearchButton, buildSearchButtonRow, SISTEMAS, OUTROS_SISTEMAS, MENU_EMOJI, SEARCH_EMOJI };

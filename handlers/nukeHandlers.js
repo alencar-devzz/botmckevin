@@ -44,7 +44,7 @@ const deny = (interaction, content) => {
   return interaction.replied || interaction.deferred ? interaction.followUp(payload) : interaction.reply(payload);
 };
 
-const homePanel = async (guild, tab) => buildNukeHome(guild, await getNukeConfig(guild.id), tab);
+const homePanel = async (guild, tab, opts) => buildNukeHome(guild, await getNukeConfig(guild.id), tab, opts);
 
 // Em qual aba (ui/nukeConfig.js > tabsGroup) cada toggle aparece, pra reabrir na mesma depois de clicar
 const TAB_OF = {
@@ -77,7 +77,8 @@ async function handleNukeConfigButton(interaction) {
 
   if (TOGGLES[action]) {
     await updateNukeConfig(guild.id, { [TOGGLES[action]]: !cfg[TOGGLES[action]] });
-    return interaction.update({ components: await homePanel(guild, TAB_OF[action]) });
+    // a seta de "Comportamento" continua aberta depois de clicar numa chave
+    return interaction.update({ components: await homePanel(guild, TAB_OF[action], { expanded: true }) });
   }
 
   switch (action) {

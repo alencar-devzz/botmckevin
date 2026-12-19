@@ -1,4 +1,5 @@
 const { MessageFlags, PermissionFlagsBits } = require("discord.js");
+const { canConfigure } = require("../utils/access");
 const { getAntiRaidConfig, updateAntiRaidConfig } = require("../utils/antiraid/store");
 const D = require("../utils/antiraid/defaults");
 const { CORE_ACTIONS, CORE_LIMITS, CORE_WINDOWS, PUNISHMENTS } = D;
@@ -43,8 +44,8 @@ const pickKey = (values, map) => (values?.[0] in map ? values[0] : null);
 const pickKeys = (values, map) => (values ?? []).filter((v) => v in map);
 
 // Só o dono ou quem tem Administrador mexe no Anti-Raid
-const canManage = (member) =>
-  member?.guild?.ownerId === member?.id || member?.permissions.has(PermissionFlagsBits.Administrator);
+// Dono, administradores e quem foi liberado no /menu > Acesso (menos quem foi bloqueado lá)
+const canManage = canConfigure;
 
 async function deny(interaction, content) {
   const payload = { components: buildNotice(content), flags: V2 | EPHEMERAL };
@@ -85,7 +86,7 @@ async function quickComponents(guild, notice = null, fromMenu = false) {
 // /menu > Moderação > Sistema de proteção: abre a central do Anti-Raid na própria mensagem do menu.
 // Daqui o botão "Abrir sistemas" leva ao sistema completo.
 async function openAntiRaidPanel(interaction) {
-  if (!canManage(interaction.member)) {
+  if (!(await canManage(interaction.member))) {
     return deny(interaction, "Só o dono ou quem tem Administrador pode configurar o Anti-Raid.");
   }
   markFromMenu(interaction.message?.id);
@@ -161,7 +162,7 @@ async function handlePanicSelect(interaction) {
 // ======================= Botões =======================
 
 async function handleAntiRaidButton(interaction) {
-  if (!canManage(interaction.member)) {
+  if (!(await canManage(interaction.member))) {
     return deny(interaction, "Só o dono ou quem tem Administrador pode configurar o Anti-Raid.");
   }
 
@@ -243,7 +244,7 @@ async function handleCoreButton(interaction) {
 // ======================= Selects =======================
 
 async function handleAntiRaidSelect(interaction) {
-  if (!canManage(interaction.member)) {
+  if (!(await canManage(interaction.member))) {
     return deny(interaction, "Só o dono ou quem tem Administrador pode configurar o Anti-Raid.");
   }
   // Menu do hub: escolhe a proteção do grupo e abre o painel dela

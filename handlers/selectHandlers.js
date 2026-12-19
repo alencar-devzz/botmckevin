@@ -292,6 +292,11 @@ async function handleSelect(interaction) {
     return handleSpotifyConfigSelect(interaction);
   }
 
+  // Acesso ao Sistema de proteção e ao Gerenciamento de cargos (/menu > menu de três pontos)
+  if (customId.startsWith("acc_")) {
+    return require("./accessHandlers").handleAccessSelect(interaction);
+  }
+
   // Configuração do comando nnuke no /menu
   if (customId.startsWith("nukecfg_")) {
     return handleNukeConfigSelect(interaction);

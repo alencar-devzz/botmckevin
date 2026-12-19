@@ -18,6 +18,7 @@ const { addBackButton } = require("./backButton");
 const { editorHeader, partSelectMenu, partHead, buildEditorHub, textBox, imageBox, thumbBox, addColorPick, addPartNav, addFormatSelect, iconBtn, EMOJI, backRow } = require("./msgEditorKit");
 const { COLORS } = require("../utils/msgBuilder/store");
 const { group, addSetting, addSpreadRows, stateTag, tabsGroup } = require("./quickRows");
+const { addCollapsible } = require("../utils/collapsible");
 const { textLabel, uploadLabel, modal } = require("./modalHelpers");
 const { MODE_LABEL, MODE_SHORT, VARIABLES, TOKENS, DEFAULTS } = require("../utils/nuke/defaults");
 const { parseColor, isUrl } = require("../utils/nuke/render");
@@ -105,7 +106,8 @@ const TABS = [
   ["open:msg", "Mensagem", "Aviso enviado no canal novo"],
 ];
 
-function buildNukeHome(guild, cfg, tab) {
+// opts.expanded: abre a seta de "Comportamento" (usado ao reabrir a tela depois de clicar numa chave)
+function buildNukeHome(guild, cfg, tab, opts = {}) {
   const current = TABS.some(([key]) => key === tab) && tab !== "open:msg" ? tab : "geral";
   const name = TABS.find(([key]) => key === current)[1];
   const select = new StringSelectMenuBuilder()
@@ -151,14 +153,21 @@ function buildNukeHome(guild, cfg, tab) {
       .addActionRowComponents(channelSelect("nukecfg_protectedch", "Selecione os canais...", guild, cfg.protectedChannels));
   }
   if (current === "depois") {
-    title("Comportamento");
-    body.addSectionComponents(
-      section("Log", "Registra o uso do comando.", toggle("nukecfg_log", cfg.sendLog)),
-      section("Atualizar IDs", "Troca o ID do canal nas configurações do bot.", toggle("nukecfg_migrate", cfg.migrate)),
-      section("Fixar aviso", "Fixa a mensagem no canal novo.", toggle("nukecfg_pin", cfg.pin)),
-      section("Notificar", "Menciona quem usou o comando.", toggle("nukecfg_ping", cfg.pingExecutor)),
-      section("Tempos", `Espera ${cfg.cooldown}s · apagar aviso ${cfg.autoDeleteSeconds ? `${cfg.autoDeleteSeconds}s` : "nunca"}.`, open("nukecfg_edit", E.gear))
-    );
+    // Seta que expande: as chaves só aparecem ao abrir (o título e a descrição ficam na seta)
+    addCollapsible(body, [
+      {
+        label: "Comportamento",
+        description: "Durante e depois do nuke.",
+        expanded: Boolean(opts.expanded),
+        components: [
+          section("Log", "Registra o uso do comando.", toggle("nukecfg_log", cfg.sendLog)),
+          section("Atualizar IDs", "Troca o ID do canal nas configurações do bot.", toggle("nukecfg_migrate", cfg.migrate)),
+          section("Fixar aviso", "Fixa a mensagem no canal novo.", toggle("nukecfg_pin", cfg.pin)),
+          section("Notificar", "Menciona quem usou o comando.", toggle("nukecfg_ping", cfg.pingExecutor)),
+          section("Tempos", `Espera ${cfg.cooldown}s · apagar aviso ${cfg.autoDeleteSeconds ? `${cfg.autoDeleteSeconds}s` : "nunca"}.`, open("nukecfg_edit", E.gear)),
+        ],
+      },
+    ]);
   }
   return [header, body, nav("back_moderacao")];
 }
