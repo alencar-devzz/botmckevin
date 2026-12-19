@@ -15,6 +15,7 @@ const {
   ChannelType,
 } = require("discord.js");
 const { CORE_ACTIONS, CORE_LIMITS, CORE_WINDOWS, PUNISHMENTS, MODULES } = require("../utils/antiraid/defaults");
+const { addCollapsible } = require("../utils/collapsible");
 
 // Painéis do Anti-Raid (comando painelps). Tudo em Components V2, sem modais.
 // IDs dos componentes: "ar:<área>:<ação>"
@@ -104,15 +105,60 @@ const GROUPS = [
   { title: "Proteções sensíveis", keys: ["protectedRoles", "movCall"] },
 ];
 
+// Grupos que dividem o mesmo container (2 containers + cabeçalho, para caber no limite de 4 do estilo central
+// e nos 40 componentes da mensagem). Os números são posições em GROUPS.
+const HUB_BOXES = [[0, 1], [2, 3]];
+
+// Resumo de uma proteção no título da seta (texto puro: o Collapsible não aceita markdown)
+const hubStatus = (m, cfg) => (m.info ? m.status ?? "ajustes" : m.active(cfg) ? "Ligado" : "Desligado");
+
+const hubMods = (group) => group.keys.map((k) => MODULES.find((m) => m.key === k)).filter((m) => m?.built);
+
 // opts.fromMenu: aberto pelo /menu > Moderação > Sistema de proteção (sem o botão Fechar)
+// opts.legacy: versão antiga com select menus (reserva, caso o Discord recuse o Collapsible)
+// Cada proteção é uma seta que expande (Collapsible, tipo 24 da documentação de componentes do Discord).
+// Abrir e fechar acontece só no cliente da pessoa; o botão dentro da seta abre o painel (ar:mod:<chave>).
 function buildAntiRaidHub(guild, cfg, opts = {}) {
+  if (opts.legacy) return buildAntiRaidHubSelects(guild, cfg, opts);
+
+  const containers = [
+    box().addTextDisplayComponents(text("## Anti-Raid\n-# Toque na seta de uma proteção para abrir e configurar.")),
+  ];
+
+  for (const indexes of HUB_BOXES) {
+    const container = box();
+    let filled = false;
+    for (const index of indexes) {
+      const group = GROUPS[index];
+      const mods = hubMods(group);
+      if (!mods.length) continue;
+      filled = true;
+      container.addTextDisplayComponents(text(`### ${group.title}`));
+      addCollapsible(
+        container,
+        mods.map((m) => ({
+          label: `${m.label}  ·  ${hubStatus(m, cfg)}`,
+          description: m.desc,
+          components: [row(btn(`ar:mod:${m.key}`, "Configurar"))],
+        }))
+      );
+    }
+    if (filled) containers.push(container);
+  }
+
+  containers.push(row(btn("ar:quick", "Voltar ao início"), btn("ar:hist", "Histórico de incidentes"), ...(opts.fromMenu ? [] : [btn("ar:close", "Fechar")])));
+  return containers;
+}
+
+// Versão antiga do hub (um select menu por grupo)
+function buildAntiRaidHubSelects(guild, cfg, opts = {}) {
   const head = box().addTextDisplayComponents(
     text("## Anti-Raid\n-# Escolha uma proteção em cada grupo para configurar.")
   );
   const containers = [head];
 
   GROUPS.forEach((group, index) => {
-    const mods = group.keys.map((k) => MODULES.find((m) => m.key === k)).filter((m) => m?.built);
+    const mods = hubMods(group);
     if (!mods.length) return;
 
     const lines = mods.map((m) => `**${m.label}**  ${m.info ? `\`${m.status ?? "ajustes"}\`` : tag(m.active(cfg))}`);

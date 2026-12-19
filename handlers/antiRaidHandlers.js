@@ -193,7 +193,15 @@ async function handleAntiRaidButton(interaction) {
 
   if (customId === "ar:hub") {
     const cfg = await getAntiRaidConfig(guild.id);
-    return interaction.update({ components: buildAntiRaidHub(guild, cfg, { fromMenu: isFromMenu(interaction) }) });
+    const opts = { fromMenu: isFromMenu(interaction) };
+    // Setas que expandem (Collapsible). Se o Discord recusar o componente, volta para os select menus.
+    try {
+      return await interaction.update({ components: buildAntiRaidHub(guild, cfg, opts) });
+    } catch (error) {
+      if (interaction.replied || interaction.deferred) throw error;
+      console.error("[antiraid] Collapsible recusado, usando os selects:", error?.message ?? error);
+      return interaction.update({ components: buildAntiRaidHub(guild, cfg, { ...opts, legacy: true }) });
+    }
   }
 
   if (customId === "ar:close") {
