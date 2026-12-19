@@ -225,6 +225,14 @@ async function handleButton(interaction) {
     if (btn === "acesso") {
       return require("./accessHandlers").openAccessPanel(interaction);
     }
+    // Item "Comandos do bot" do menu de três pontos: abre o mesmo painel do /help (mensagem só sua, o /menu continua aberto)
+    if (btn === "comandos") {
+      const { renderHome } = require("./helpHandlers");
+      return interaction.reply({
+        components: await renderHome(interaction),
+        flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2,
+      });
+    }
     // Compatibilidade: atalhos diretos ainda usados pela busca (aparencia, comunidade, moderacao)
     const { openMainOption } = require("./selectHandlers");
     return openMainOption(interaction, btn);

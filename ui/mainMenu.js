@@ -26,6 +26,13 @@ const MAIN_OVERFLOW_MENU = {
           description: "Quem pode configurar os sistemas do /menu.",
           style: 1,
         },
+        {
+          type: 26,
+          custom_id: "main_btn:comandos",
+          label: "Comandos do bot",
+          description: "Abre a central de ajuda com todos os comandos.",
+          style: 1,
+        },
       ],
     },
   ],
