@@ -32,6 +32,7 @@ const {
   buildBehaviorModal,
 } = require("../ui/spotifyConfig");
 const { buildCardPayload } = require("./spotifyHandlers");
+const { canConfigureSystem } = require("../utils/access");
 
 const V2 = MessageFlags.IsComponentsV2;
 const EPHEMERAL = MessageFlags.Ephemeral;
@@ -39,9 +40,7 @@ const EPHEMERAL = MessageFlags.Ephemeral;
 // Quem configura: Administrador ou cargos da equipe
 async function guard(interaction) {
   const member = interaction.member;
-  const allowed =
-    member?.permissions?.has(PermissionFlagsBits.Administrator) ||
-    member?.roles?.cache?.hasAny(...ALL_STAFF_ROLE_IDS);
+  const allowed = await canConfigureSystem(member, "spotify");
   if (allowed) return true;
 
   await interaction.reply({

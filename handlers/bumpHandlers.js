@@ -26,6 +26,7 @@ const {
   buildContainerStyleModal,
   buildMediaModal,
 } = require("../ui/bumpConfig");
+const { canConfigureSystem } = require("../utils/access");
 
 const V2 = MessageFlags.IsComponentsV2;
 const EPHEMERAL = MessageFlags.Ephemeral;
@@ -37,9 +38,7 @@ const TOGGLES = ["enabled", "remind", "thank", "mentionLastBumper", "thanksMenti
 // Quem configura: Administrador ou cargos da equipe
 async function guard(interaction) {
   const member = interaction.member;
-  const allowed =
-    member?.permissions?.has(PermissionFlagsBits.Administrator) ||
-    member?.roles?.cache?.hasAny(...ALL_STAFF_ROLE_IDS);
+  const allowed = await canConfigureSystem(member, "bump");
   if (allowed) return true;
 
   await interaction.reply({

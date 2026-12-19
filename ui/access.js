@@ -10,7 +10,7 @@ const {
 } = require("discord.js");
 const { crumbLine } = require("./breadcrumb");
 
-// Tela "Acesso" (/menu > menu de três pontos): quem pode configurar o Sistema de proteção e o Gerenciamento de cargos.
+// Tela "Acesso" (/menu > menu de três pontos): quem pode configurar os sistemas do /menu.
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3000));
 const inRow = (component) => new ActionRowBuilder().addComponents(component);
 
@@ -32,7 +32,7 @@ function buildAccessPanel(guild, cfg) {
     .addTextDisplayComponents(text(`### Acesso aos sistemas\n${crumbLine(["Acesso"])}`))
     .addSeparatorComponents(new SeparatorBuilder())
     .addTextDisplayComponents(
-      text("-# Vale para o **Sistema de proteção** e o **Gerenciamento de cargos**. O dono do servidor sempre pode, e os administradores também, a menos que estejam bloqueados.")
+      text("-# Vale para **todos os sistemas** do /menu (proteção, cargos, aparência, logs, portaria, tickets, sorteios e os demais). O dono do servidor sempre pode, e os administradores também, a menos que estejam bloqueados.")
     );
 
   const allowed = new ContainerBuilder()

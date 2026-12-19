@@ -9,15 +9,14 @@ const {
 } = require("../utils/callPresence/store");
 const engine = require("../utils/callPresence/engine");
 const { buildCallPresenceHome, buildRotationModal } = require("../ui/callPresenceConfig");
+const { canConfigureSystem } = require("../utils/access");
 
 const EPHEMERAL = MessageFlags.Ephemeral;
 
 // Quem configura: Administrador ou cargos da equipe
 async function guard(interaction) {
   const member = interaction.member;
-  const allowed =
-    member?.permissions?.has(PermissionFlagsBits.Administrator) ||
-    member?.roles?.cache?.hasAny(...ALL_STAFF_ROLE_IDS);
+  const allowed = await canConfigureSystem(member, "presencaCall");
   if (allowed) return true;
 
   await interaction.reply({

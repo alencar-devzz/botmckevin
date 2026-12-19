@@ -7,6 +7,7 @@ const { buildView, buildNotice, buildMessageHome, VIEWS, NEEDS_REPORT } = requir
 const modals = require("../ui/mensagemModals");
 const { isMenuMessage } = require("../utils/menuSession");
 const menuNav = require("../utils/msgBuilder/menuNav");
+const { accessVerdict } = require("../utils/access");
 
 const { LIMITS, MSG_LAYOUTS, COLORS, BUTTON_STYLES, PLACES, RESPONSE_MODES } = store;
 const V2 = MessageFlags.IsComponentsV2;
@@ -36,7 +37,10 @@ async function notice(interaction, content) {
 }
 
 async function guard(interaction) {
-  if (canUse(interaction.member)) return true;
+  // Liberados no /menu > Acesso entram sempre; bloqueados nunca (a equipe e os administradores seguem como antes)
+  const verdict = await accessVerdict(interaction.member);
+  if (verdict === "owner" || verdict === "allow") return true;
+  if (verdict !== "deny" && canUse(interaction.member)) return true;
   await notice(interaction, "Só a equipe pode usar o Criador de mensagens.");
   return false;
 }

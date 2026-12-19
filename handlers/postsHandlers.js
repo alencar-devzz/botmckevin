@@ -34,6 +34,7 @@ const {
   buildPostMissing,
   paginate,
 } = require("../ui/posts");
+const { canConfigureSystem } = require("../utils/access");
 
 const EPHEMERAL = MessageFlags.Ephemeral;
 const V2 = MessageFlags.IsComponentsV2;
@@ -43,9 +44,7 @@ const MAX_COMMENTS = 500;
 
 async function guard(interaction) {
   const member = interaction.member;
-  const allowed =
-    member?.permissions?.has(PermissionFlagsBits.Administrator) ||
-    member?.roles?.cache?.hasAny(...ALL_STAFF_ROLE_IDS);
+  const allowed = await canConfigureSystem(member, "posts");
   if (allowed) return true;
 
   await interaction.reply({

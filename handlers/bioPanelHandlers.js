@@ -18,6 +18,7 @@ const {
 } = require("../utils/bioPanel/message");
 const { LAYOUTS, COLORS, BUTTON_STYLES, PLACES, LIMITS: MSG_LIMITS, parseHex, dropSources, responseSources } = require("../utils/msgBuilder/store");
 const { textLength, parseEmoji } = require("../utils/msgBuilder/render");
+const { canConfigureSystem } = require("../utils/access");
 
 const V2 = MessageFlags.IsComponentsV2;
 const EPHEMERAL = MessageFlags.Ephemeral;
@@ -29,8 +30,8 @@ const deny = (i, msg) => {
 };
 
 async function guard(interaction) {
-  const ok = interaction.member?.permissions?.has(PermissionFlagsBits.Administrator);
-  if (!ok) await deny(interaction, "Apenas administradores podem configurar este sistema.");
+  const ok = await canConfigureSystem(interaction.member, "bio_panel");
+  if (!ok) await deny(interaction, "Você não tem permissão para configurar este sistema.");
   return ok;
 }
 

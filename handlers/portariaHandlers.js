@@ -23,6 +23,7 @@ const {
 const { FIELDS, GREETING_KINDS, ALL_KINDS, isUrl, resolveSettings, parseDelay } = require("../utils/portariaSettings");
 const { COLOR_PRESETS, parseHexColor, parseImageUrls } = require("../utils/ticketSettings");
 const { saveUploads, deleteUploads } = require("../utils/ticketMedia");
+const { canConfigureSystem } = require("../utils/access");
 
 const EPHEMERAL = MessageFlags.Ephemeral;
 
@@ -41,9 +42,7 @@ function selectValues(interaction, id) {
 
 async function guard(interaction) {
   const member = interaction.member;
-  const allowed =
-    member?.permissions?.has(PermissionFlagsBits.Administrator) ||
-    member?.roles?.cache?.hasAny(...ALL_STAFF_ROLE_IDS);
+  const allowed = await canConfigureSystem(member, "portaria");
   if (allowed) return true;
 
   await interaction.reply({

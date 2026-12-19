@@ -44,6 +44,7 @@ const { buildOutrosPanel } = require("../ui/outros");
 const { buildSistemasPanel } = require("../ui/sistemas");
 const { categoryPanel } = require("../utils/categoryPanels");
 const { buildMessageHome } = require("../ui/mensagemPanels");
+const { gateSystem } = require("../utils/access");
 
 // Abre uma opção do menu principal. Usado pelo resultado da busca e pelos botões cat:sistemas:open:*.
 async function openMainOption(interaction, value) {
@@ -55,6 +56,7 @@ async function openMainOption(interaction, value) {
       : interaction.reply({ components, flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral });
 
   if (value === "aparencia") {
+    if (!(await gateSystem(interaction, "aparencia"))) return;
     return openAparencia(interaction);
   }
   if (value === "geral") {
@@ -76,6 +78,8 @@ async function openMainOption(interaction, value) {
 
 // Opções da categoria Moderação (busca e cat:moderacao:open:*)
 async function openModeracaoOption(interaction, value) {
+  // Sem acesso: o aviso sai já no botão da engrenagem e a tela do sistema não abre ("cargos" e "protecao" se checam sozinhos)
+  if (!(await gateSystem(interaction, value))) return;
   if (value === "tickets") {
     return openTicketHome(interaction);
   }
@@ -106,6 +110,7 @@ const { getPanels, getToken, isEnabled: isBioEnabled, getAutoInvite } = require(
 const { buildBioPanelHome } = require("../ui/bioPanel/bioPanelConfig");
 
 async function openSelfOption(interaction, value) {
+  if (!(await gateSystem(interaction, value))) return;
   if (value === "bio_panel") {
     const { guildId } = interaction;
     const [panels, hasToken, bioEnabled, autoInvite] = await Promise.all([
@@ -136,6 +141,7 @@ async function openSelfOption(interaction, value) {
 
 // Opções da categoria Geral (busca e cat:geral:open:*)
 async function openGeralOption(interaction, value) {
+  if (!(await gateSystem(interaction, value))) return;
   if (value === "logs") {
     return openLogsPanel(interaction);
   }
@@ -153,6 +159,7 @@ async function openGeralOption(interaction, value) {
 
 // Opções da categoria Comunidade e interação (busca e cat:comunidade:open:*)
 async function openComunidadeOption(interaction, value) {
+  if (!(await gateSystem(interaction, value))) return;
   if (value === "posts") {
     return openPostsPanel(interaction);
   }
@@ -172,6 +179,7 @@ async function openComunidadeOption(interaction, value) {
 
 // Opções da categoria Outros (busca e cat:outros:open:*)
 async function openOutrosOption(interaction, value) {
+  if (!(await gateSystem(interaction, value))) return;
   if (value === "msg") {
     return require("./mensagemHandlers").showMenuHome(interaction);
   }

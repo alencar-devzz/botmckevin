@@ -19,6 +19,7 @@ const {
   buildBonusModal,
   buildRewardModal,
 } = require("../ui/convitesConfig");
+const { canConfigureSystem } = require("../utils/access");
 
 const V2 = MessageFlags.IsComponentsV2;
 const EPHEMERAL = MessageFlags.Ephemeral;
@@ -26,9 +27,7 @@ const EPHEMERAL = MessageFlags.Ephemeral;
 // Quem configura: Administrador ou cargos da equipe (mesma regra dos outros painéis do n!menu)
 async function guard(interaction) {
   const member = interaction.member;
-  const allowed =
-    member?.permissions?.has(PermissionFlagsBits.Administrator) ||
-    member?.roles?.cache?.hasAny(...ALL_STAFF_ROLE_IDS);
+  const allowed = await canConfigureSystem(member, "convites");
   if (allowed) return true;
 
   await interaction.reply({

@@ -45,6 +45,7 @@ const {
 } = require("../ui/callHubConfig");
 const { buildCallPanel, buildNotice, buildPicker, buildMemberPicker, buildLimitModal } = require("../ui/callPanel");
 const { say, MESSAGES, MESSAGE_KEYS, DEFAULT_MESSAGES } = require("../utils/callHubMessages");
+const { canConfigureSystem } = require("../utils/access");
 
 const V2 = MessageFlags.IsComponentsV2;
 const EPHEMERAL = MessageFlags.Ephemeral;
@@ -59,9 +60,7 @@ const reply = (interaction, content) =>
 // Quem configura: Administrador ou cargos da equipe
 async function guard(interaction) {
   const member = interaction.member;
-  const allowed =
-    member?.permissions?.has(PermissionFlagsBits.Administrator) ||
-    member?.roles?.cache?.hasAny(...ALL_STAFF_ROLE_IDS);
+  const allowed = await canConfigureSystem(member, "calls");
   if (allowed) return true;
 
   await interaction.reply({

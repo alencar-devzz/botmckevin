@@ -29,15 +29,14 @@ const {
   buildPrefixoModal,
   buildNomeModal,
 } = require("../ui/aparenciaModals");
+const { canConfigureSystem } = require("../utils/access");
 
 const EPHEMERAL = MessageFlags.Ephemeral;
 
 // Só administradores e a equipe podem mexer na aparência do bot
 async function guard(interaction) {
   const member = interaction.member;
-  const allowed =
-    member?.permissions?.has(PermissionFlagsBits.Administrator) ||
-    member?.roles?.cache?.hasAny(...ALL_STAFF_ROLE_IDS);
+  const allowed = await canConfigureSystem(member, "aparencia");
   if (allowed) return true;
 
   await interaction.reply({

@@ -9,6 +9,7 @@ const { buildWinnerMessage } = require("../utils/sorteio/render");
 const { parseEmoji } = require("../utils/msgBuilder/render");
 const ui = require("../ui/sorteio");
 const modals = require("../ui/sorteioModals");
+const { canConfigureSystem } = require("../utils/access");
 
 // /sorteio: botões e menus (customId "sr:<ação>:<sorteio>[:<bloco>[:<qual>]]").
 // Textos, imagens e emojis entram por modais (ui/sorteioModals.js).
@@ -29,7 +30,8 @@ function parseSpan(raw) {
   return total;
 }
 
-const isStaff = (interaction) => Boolean(interaction.member?.roles?.cache?.hasAny(...ALL_STAFF_ROLE_IDS));
+// Equipe (cargos de utils/staffRoles.js) ou liberados no /menu > Acesso (bloqueados nunca passam)
+const isStaff = (interaction) => canConfigureSystem(interaction.member, "sorteios");
 
 // Lembra, pelo id da mensagem efêmera, que essa central de sorteios foi aberta pelo n!menu
 // (Comunidade e interação > Sorteios), para o botão "Voltar ao menu" continuar aparecendo
@@ -62,7 +64,7 @@ const warn = (interaction, title, body) =>
 
 // Abre a central de sorteios a partir do n!menu (Comunidade e interação > Sorteios).
 async function openSorteioMenu(interaction) {
-  if (!isStaff(interaction)) {
+  if (!(await isStaff(interaction))) {
     return interaction.reply({
       components: ui.noticeView("Sem permissão", "Só a equipe pode configurar sorteios."),
       flags: V2 | EPHEMERAL,
@@ -173,7 +175,7 @@ async function handleSorteioButton(interaction) {
   }
 
   // ----- daqui para baixo: só a equipe -----
-  if (!isStaff(interaction)) {
+  if (!(await isStaff(interaction))) {
     return interaction.reply({ components: ui.noticeView("Sem permissão", "Só a equipe configura sorteios."), flags: V2 | EPHEMERAL });
   }
 
@@ -479,7 +481,7 @@ async function handleSorteioSelect(interaction) {
   const { guild } = interaction;
   const values = interaction.values ?? [];
 
-  if (!isStaff(interaction)) {
+  if (!(await isStaff(interaction))) {
     return interaction.reply({ components: ui.noticeView("Sem permissão", "Só a equipe configura sorteios."), flags: V2 | EPHEMERAL });
   }
 
@@ -617,7 +619,7 @@ async function handleSorteioModal(interaction) {
   const [, , kind, id, a, b] = interaction.customId.split(":");
   const { guild, user } = interaction;
 
-  if (!isStaff(interaction)) {
+  if (!(await isStaff(interaction))) {
     return interaction.reply({ components: ui.noticeView("Sem permissão", "Só a equipe configura sorteios."), flags: V2 | EPHEMERAL });
   }
 

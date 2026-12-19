@@ -23,7 +23,7 @@ const MAIN_OVERFLOW_MENU = {
           type: 26,
           custom_id: "main_btn:acesso",
           label: "Acesso aos sistemas",
-          description: "Quem pode configurar a proteção e os cargos.",
+          description: "Quem pode configurar os sistemas do /menu.",
           style: 1,
         },
       ],

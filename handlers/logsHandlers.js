@@ -29,14 +29,13 @@ const {
   buildLogCategoryPanel,
   buildLogsAllPanel,
 } = require("../ui/logs");
+const { canConfigureSystem } = require("../utils/access");
 
 const EPHEMERAL = MessageFlags.Ephemeral;
 
 async function guard(interaction) {
   const member = interaction.member;
-  const allowed =
-    member?.permissions?.has(PermissionFlagsBits.Administrator) ||
-    member?.roles?.cache?.hasAny(...ALL_STAFF_ROLE_IDS);
+  const allowed = await canConfigureSystem(member, "logs");
   if (allowed) return true;
 
   await interaction.reply({
