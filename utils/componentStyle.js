@@ -22,10 +22,12 @@ const remember = (map, key, value) => {
 
 const json = (c) => (typeof c?.toJSON === "function" ? c.toJSON() : c);
 const sum = (list, fn) => list.reduce((total, item) => total + fn(item), 0);
-const count = (c) => 1 + sum(c.components ?? [], count) + (c.accessory ? 1 : 0);
-const chars = (c) => (c.content?.length ?? 0) + sum(c.components ?? [], chars);
+// Collapsible (tipo 24) guarda os componentes dentro de items[].components, e eles contam no limite de 40
+const kids = (c) => c.components ?? c.items?.flatMap((item) => item.components ?? []) ?? [];
+const count = (c) => 1 + sum(kids(c), count) + (c.accessory ? 1 : 0);
+const chars = (c) => (c.content?.length ?? 0) + sum(kids(c), chars);
 const isConfig = (c) =>
-  CONFIG.test(c.custom_id ?? "") || (c.components ?? []).some(isConfig) || (c.accessory ? isConfig(c.accessory) : false);
+  CONFIG.test(c.custom_id ?? "") || kids(c).some(isConfig) || (c.accessory ? isConfig(c.accessory) : false);
 // Botão "Restaurar"/"Resetar" também usa o ícone de reload (ui/breadcrumb.js põe o ícone sozinho),
 // mas NÃO é o botão Atualizar: sem esta checagem ele era apagado da tela e sobrava só o texto.
 const RESTORE = /restaur|resetar|reset/i;

@@ -12,6 +12,7 @@ const {
 } = require("discord.js");
 const { stateBtn } = require("./stateBtn");
 const { addBackButton } = require("./backButton");
+const { addCollapsible } = require("../utils/collapsible");
 const { LOG_CATEGORIES, LOG_KEYS } = require("../utils/logs/categories");
 
 const text = (content) => new TextDisplayBuilder().setContent(content);
@@ -129,19 +130,27 @@ function buildLogsStructurePanel() {
   return [header, info, selectContainer];
 }
 
-// Configuração manual: um select de canal para cada tipo de log (salva ao escolher)
-function buildLogsManualPanel(guild, all, structure = "channels") {
+// Configuração manual: um select de canal para cada tipo de log (salva ao escolher).
+// Os selects ficam dentro de um Collapsible (seta que expande). Título e subtítulo aparecem recolhidos;
+// expanded = true mantém aberto (usado ao reabrir a tela depois de escolher um canal).
+function buildLogsManualPanel(guild, all, structure = "channels", { expanded = false } = {}) {
   const header = tabHeader("Configuração manual", "Configuração manual");
   header.addTextDisplayComponents(text("-# Escolha o canal de cada tipo de log. Deixe em branco para desativar aquele tipo."));
 
+  // label/description do Collapsible são texto puro (o "-#" não funciona ali): a description faz o papel de subtítulo
   const selects = new ContainerBuilder();
-  for (const key of LOG_KEYS) {
-    selects.addActionRowComponents(
-      channelSelect(`logs_manual:${key}`, all[key], guild, `${LOG_CATEGORIES[key].label} — escolha um canal`, {
-        optional: true,
-      })
-    );
-  }
+  addCollapsible(selects, [
+    {
+      label: "Selecionar canais dos logs",
+      description: "Toque para abrir e escolher o canal de cada tipo de log.",
+      expanded,
+      components: LOG_KEYS.map((key) =>
+        channelSelect(`logs_manual:${key}`, all[key], guild, `${LOG_CATEGORIES[key].label} — escolha um canal`, {
+          optional: true,
+        })
+      ),
+    },
+  ]);
 
   const structureSelect = new StringSelectMenuBuilder()
     .setCustomId("logs_pref")

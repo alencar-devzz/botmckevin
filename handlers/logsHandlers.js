@@ -76,8 +76,8 @@ async function testPanel(guild) {
   return buildLogsTestPanel(guild, await getAllCategories(guild.id));
 }
 
-async function manualPanel(guild) {
-  return buildLogsManualPanel(guild, await getAllCategories(guild.id), await getStructure(guild.id));
+async function manualPanel(guild, options) {
+  return buildLogsManualPanel(guild, await getAllCategories(guild.id), await getStructure(guild.id), options);
 }
 
 async function advancedPanel(guild) {
@@ -234,7 +234,7 @@ async function handleLogsSelect(interaction) {
     if (!LOG_CATEGORIES[key]) return;
     if (!interaction.values.length) {
       await updateCategory(guild.id, key, { channelId: null });
-      return interaction.update({ components: await manualPanel(guild) });
+      return interaction.update({ components: await manualPanel(guild, { expanded: true }) });
     }
     const channel =
       guild.channels.cache.get(interaction.values[0]) ??
@@ -246,7 +246,7 @@ async function handleLogsSelect(interaction) {
       });
     }
     await updateCategory(guild.id, key, { channelId: channel.id, enabled: true });
-    return interaction.update({ components: await manualPanel(guild) });
+    return interaction.update({ components: await manualPanel(guild, { expanded: true }) });
   }
 
   // Enviar teste: um tipo de log ou todos os configurados
