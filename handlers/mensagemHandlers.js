@@ -39,7 +39,7 @@ async function notice(interaction, content) {
 
 async function guard(interaction) {
   // Liberados no /menu > Acesso entram sempre; bloqueados nunca (a equipe e os administradores seguem como antes)
-  const verdict = await accessVerdict(interaction.member);
+  const verdict = await accessVerdict(interaction.member, "msg");
   if (verdict === "owner" || verdict === "allow") return true;
   if (verdict !== "deny" && canUse(interaction.member)) return true;
   await notice(interaction, "Só a equipe pode usar o Criador de mensagens.");

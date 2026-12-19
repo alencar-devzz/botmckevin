@@ -263,8 +263,8 @@ async function handleRoleManageModal(interaction) {
 
 async function guardConfig(interaction) {
   const cfg = await getRoleManageConfig(interaction.guild.id);
-  // Liberados no /menu > Acesso entram sempre; bloqueados nunca (o dono não é bloqueado)
-  const verdict = await accessVerdict(interaction.member);
+  // Liberados neste sistema no /menu > Acesso entram sempre; bloqueados nunca (o dono não é bloqueado)
+  const verdict = await accessVerdict(interaction.member, "cargos");
   if (verdict === "owner" || verdict === "allow") return cfg;
   if (verdict !== "deny" && isConfigAdmin(cfg, interaction.member)) return cfg;
   await deny(interaction, "Você não tem permissão para configurar o gerenciamento de cargos.");

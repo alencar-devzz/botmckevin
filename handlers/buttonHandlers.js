@@ -207,6 +207,11 @@ async function handleButton(interaction) {
     return handleModerationButton(interaction);
   }
 
+  // /menu > Acesso: páginas da lista e botão "Configurar acesso" de cada sistema
+  if (customId.startsWith("acc_")) {
+    return require("./accessHandlers").handleAccessButton(interaction);
+  }
+
   // /menu: botões do menu principal (Sistemas / Outros)
   if (customId.startsWith("main_btn:")) {
     const btn = customId.split(":")[1];
