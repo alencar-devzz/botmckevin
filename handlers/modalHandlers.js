@@ -16,6 +16,7 @@ const { handleAntiLinkModal } = require("./antiLinkHandlers");
 const { handleMessageModal } = require("./mensagemHandlers");
 const { handleDupModal } = require("./dupCategoriaHandlers");
 const { handleSearchModal } = require("./menuSearchHandlers");
+const { handleHelpModal } = require("./helpHandlers");
 const { handleSorteioModal } = require("./sorteioHandlers");
 const { handleFigModal } = require("./figurinhaHandlers");
 const { handleInvitesConfigModal } = require("./convitesConfigHandlers");
@@ -31,6 +32,11 @@ async function handleModal(interaction) {
   // Painel do comando n!fig (adicionar, importar e renomear figurinhas)
   if (customId.startsWith("fig:m:")) {
     return handleFigModal(interaction);
+  }
+
+  // /help: pesquisa de comandos
+  if (customId === "help:q") {
+    return handleHelpModal(interaction);
   }
 
   // /menu: busca de sistemas

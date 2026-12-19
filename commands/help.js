@@ -1,5 +1,5 @@
 const { MessageFlags, SlashCommandBuilder, InteractionContextType } = require("discord.js");
-const { renderHelp } = require("../handlers/helpHandlers");
+const { renderHome } = require("../handlers/helpHandlers");
 
 // /help — central de ajuda efêmera (Components V2).
 // Não precisa de manutenção: ela lê o client.commands, então qualquer comando novo
@@ -15,7 +15,7 @@ module.exports = {
 
   async executeSlash(interaction) {
     return interaction.reply({
-      components: await renderHelp(interaction, { cat: "all", page: 0 }),
+      components: await renderHome(interaction),
       flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2,
     });
   },
