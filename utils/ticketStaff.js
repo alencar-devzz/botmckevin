@@ -13,21 +13,8 @@ const MENTION_FORMATS = {
 
 // Campos de texto. blankable = pode ficar sem texto ("-" no modal). Os demais voltam ao padrão se ficarem vazios.
 const FIELDS = {
-  // ----- botão e menu -----
-  buttonLabel: { label: "Texto do botão", desc: "Botão cinza que aparece quando o ticket é assumido.", def: "Painel staff", max: 80 },
-  menuTitle: { label: "Título do menu", desc: "Título do container do menu. Texto livre.", def: "## Painel staff", max: 200, blankable: true },
-  menuDescription: {
-    label: "Descrição do menu",
-    desc: "Texto abaixo do título. Texto livre.",
-    def: "-# Escolha uma ação para gerenciar este ticket.",
-    max: 500,
-    blankable: true,
-    paragraph: true,
-  },
-  placeholder: { label: "Placeholder do select", desc: "Texto do select antes de escolher.", def: "Selecione uma ação", max: 100 },
-
-  // ----- entradas do menu -----
-  optMentionLabel: { label: "Nome da opção", desc: "Nome que aparece no select.", def: "Mencionar autor", max: 100 },
+  // ----- itens do menu de três pontos -----
+  optMentionLabel: { label: "Nome da opção", desc: "Nome que aparece no menu de três pontos.", def: "Mencionar autor", max: 100 },
   optMentionDesc: {
     label: "Descrição da opção",
     desc: "Vazio = padrão. - (traço) = sem descrição.",
@@ -37,7 +24,7 @@ const FIELDS = {
   },
   optMentionEmoji: { label: "Emoji (opcional)", desc: "Emoji unicode ou do servidor (<:nome:id>).", def: "", max: 60, emoji: true },
 
-  optAddLabel: { label: "Nome da opção", desc: "Nome que aparece no select.", def: "Adicionar membro", max: 100 },
+  optAddLabel: { label: "Nome da opção", desc: "Nome que aparece no menu de três pontos.", def: "Adicionar membro", max: 100 },
   optAddDesc: {
     label: "Descrição da opção",
     desc: "Vazio = padrão. - (traço) = sem descrição.",
@@ -47,7 +34,7 @@ const FIELDS = {
   },
   optAddEmoji: { label: "Emoji (opcional)", desc: "Emoji unicode ou do servidor (<:nome:id>).", def: "", max: 60, emoji: true },
 
-  optRemoveLabel: { label: "Nome da opção", desc: "Nome que aparece no select.", def: "Remover membro", max: 100 },
+  optRemoveLabel: { label: "Nome da opção", desc: "Nome que aparece no menu de três pontos.", def: "Remover membro", max: 100 },
   optRemoveDesc: {
     label: "Descrição da opção",
     desc: "Vazio = padrão. - (traço) = sem descrição.",
@@ -57,7 +44,7 @@ const FIELDS = {
   },
   optRemoveEmoji: { label: "Emoji (opcional)", desc: "Emoji unicode ou do servidor (<:nome:id>).", def: "", max: 60, emoji: true },
 
-  optCallLabel: { label: "Nome da opção", desc: "Nome que aparece no select.", def: "Criar call", max: 100 },
+  optCallLabel: { label: "Nome da opção", desc: "Nome que aparece no menu de três pontos.", def: "Criar call", max: 100 },
   optCallDesc: {
     label: "Descrição da opção",
     desc: "Vazio = padrão. - (traço) = sem descrição.",
@@ -199,7 +186,6 @@ const FIELDS = {
     max: 300,
     paragraph: true,
   },
-  backLabel: { label: "Texto do botão Voltar", desc: "Botão que volta ao menu do Painel staff.", def: "Voltar", max: 80 },
   actionError: {
     label: "Erro ao adicionar/remover",
     desc: "Quando não foi possível concluir a ação.",
@@ -218,24 +204,23 @@ const FIELDS = {
 
 // Grupos editados por um modal (no máximo 5 campos cada). section = tela do /menu para onde volta.
 const GROUPS = {
-  geral: { title: "Botão e menu", modal: "Botão e menu do Painel staff", section: "sp_geral", fields: ["buttonLabel", "menuTitle", "menuDescription", "placeholder"] },
-  menu_mention: { title: "Opção 1 · Mencionar autor", modal: "Opção: mencionar autor", section: "sp_menu", fields: ["optMentionLabel", "optMentionDesc", "optMentionEmoji"] },
-  menu_add: { title: "Opção 2 · Adicionar membro", modal: "Opção: adicionar membro", section: "sp_menu", fields: ["optAddLabel", "optAddDesc", "optAddEmoji"] },
-  menu_remove: { title: "Opção 3 · Remover membro", modal: "Opção: remover membro", section: "sp_menu", fields: ["optRemoveLabel", "optRemoveDesc", "optRemoveEmoji"] },
-  menu_call: { title: "Opção 4 · Criar call", modal: "Opção: criar call", section: "sp_menu", fields: ["optCallLabel", "optCallDesc", "optCallEmoji"] },
+  menu_mention: { title: "Item 1 · Mencionar autor", modal: "Opção: mencionar autor", section: "sp_menu", fields: ["optMentionLabel", "optMentionDesc", "optMentionEmoji"] },
+  menu_add: { title: "Item 2 · Adicionar membro", modal: "Opção: adicionar membro", section: "sp_menu", fields: ["optAddLabel", "optAddDesc", "optAddEmoji"] },
+  menu_remove: { title: "Item 3 · Remover membro", modal: "Opção: remover membro", section: "sp_menu", fields: ["optRemoveLabel", "optRemoveDesc", "optRemoveEmoji"] },
+  menu_call: { title: "Item 4 · Criar call", modal: "Opção: criar call", section: "sp_menu", fields: ["optCallLabel", "optCallDesc", "optCallEmoji"] },
   mention_modal: { title: "Janela do recado", modal: "Janela do recado", section: "sp_mencionar", fields: ["mentionModalTitle", "mentionModalLabel", "mentionModalPlaceholder"] },
   mention_text: { title: "Mensagens do mencionar", modal: "Mensagens do mencionar", section: "sp_mencionar", fields: ["mentionText", "mentionDefaultMessage", "mentionDone"] },
   add: { title: "Textos de adicionar membro", modal: "Textos de adicionar membro", section: "sp_adicionar", fields: ["addTitle", "addDescription", "addPlaceholder", "addDone", "addSkipped"] },
   remove: { title: "Textos de remover membro", modal: "Textos de remover membro", section: "sp_remover", fields: ["removeTitle", "removeDescription", "removePlaceholder", "removeDone", "removeEmpty"] },
   call: { title: "Textos da call", modal: "Textos da call", section: "sp_call", fields: ["callNameTemplate", "callCreated", "callExists", "callButtonLabel", "callAnnounce"] },
-  msgs: { title: "Avisos e erros", modal: "Avisos e erros", section: "sp_msgs", fields: ["noPermission", "noActions", "backLabel", "actionError", "callError"] },
+  msgs: { title: "Avisos e erros", modal: "Avisos e erros", section: "sp_msgs", fields: ["noPermission", "noActions", "actionError", "callError"] },
 };
 
 // Liga/desliga. Padrão: tudo ligado.
 const TOGGLES = {
   enabled: {
     title: "Painel staff",
-    desc: "Mostra o botão quando o ticket é assumido.",
+    desc: "Mostra o botão de três pontos quando o ticket é assumido.",
     section: "painelstaff",
   },
   askMessage: {
@@ -260,7 +245,7 @@ const TOGGLES = {
   },
 };
 
-// Opções do menu (ligar/desligar cada uma). Chave do toggle = opt + nome
+// Itens do menu de três pontos (ligar/desligar cada um). Chave do toggle = opt + nome
 const OPTION_TOGGLES = {
   mention: "optMention",
   add: "optAdd",
@@ -273,13 +258,13 @@ const OPTION_FIELDS = { mention: "Mention", add: "Add", remove: "Remove", call: 
 // Subtelas do /menu
 const SUBTABS = {
   sp_geral: {
-    title: "Botão e menu",
-    hint: "o botão cinza e o menu que ele abre",
-    items: [["toggle", "enabled"], ["group", "geral"], ["color", "staffMenuColor"]],
+    title: "Botão de três pontos",
+    hint: "o botão de três pontos (sem texto) e a cor dos seletores",
+    items: [["toggle", "enabled"], ["color", "staffMenuColor"]],
   },
   sp_menu: {
-    title: "Opções do menu",
-    hint: "nome, descrição e emoji de cada opção",
+    title: "Itens do menu",
+    hint: "nome, descrição e emoji de cada item do menu de três pontos",
     items: [["group", "menu_mention"], ["group", "menu_add"], ["group", "menu_remove"], ["group", "menu_call"]],
   },
   sp_mencionar: {
@@ -294,17 +279,17 @@ const SUBTABS = {
     hint: "call de voz do ticket",
     items: [["toggle", "callPrivate"], ["toggle", "callDeleteOnClose"], ["toggle", "callAuthor"], ["group", "call"], ["category"]],
   },
-  sp_msgs: { title: "Avisos e erros", hint: "sem permissão, erros e botão Voltar", items: [["group", "msgs"], ["color", "staffResultColor"]] },
+  sp_msgs: { title: "Avisos e erros", hint: "sem permissão e erros", items: [["group", "msgs"], ["color", "staffResultColor"]] },
 };
 
 const COLOR_TITLES = {
-  staffMenuColor: "Cor do menu do Painel staff",
+  staffMenuColor: "Cor dos seletores do Painel staff",
   staffMentionColor: "Cor da mensagem de menção",
   staffResultColor: "Cor das respostas do Painel staff",
 };
 
 const COLOR_LABELS = {
-  staffMenuColor: ["Cor do menu", "Barra lateral do menu do Painel staff"],
+  staffMenuColor: ["Cor dos seletores", "Barra lateral dos seletores de adicionar e remover membro"],
   staffMentionColor: ["Cor da menção", "Barra lateral da mensagem enviada ao autor"],
   staffResultColor: ["Cor das respostas", "Barra lateral das respostas, avisos e da call"],
 };

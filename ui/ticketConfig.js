@@ -1339,7 +1339,7 @@ function buildSecPainelStaff(panel) {
   const top = block(null, null, staffToggleItem(panel, "enabled"));
 
   const menu = block(
-    "Opções do menu",
+    "Itens do menu de três pontos",
     "Mencionar autor, adicionar e remover são só da staff; criar call é da staff e do autor.",
     inRow(optionSelect)
   );
@@ -1351,7 +1351,7 @@ function buildSecPainelStaff(panel) {
       panel,
       "painelstaff",
       ["Atendimento", "Painel staff"],
-      `Painel staff **${panel.staff.enabled ? "ligado" : "desligado"}** · botão cinza que surge quando o ticket é assumido.`
+      `Painel staff **${panel.staff.enabled ? "ligado" : "desligado"}** · botão de três pontos que surge quando o ticket é assumido.`
     ),
     top,
     menu,

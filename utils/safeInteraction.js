@@ -42,6 +42,7 @@ const MODAL_BUTTONS = [
   /^pcfg_(emoji|cdel_edit)(:|$)/, // posts
   /^post_comment(:|$)/,
   /^ticket_open:/, // abre modal quando o painel pede motivo
+  /^tstaff_act:[^:]+:mention$/, // Painel staff (menu de três pontos): Mencionar autor abre o modal do recado
   /^uba:(add|search)$/, // unbanall: banir pessoas e buscar banidos
   /^fig:(add|imp|ren)$/, // comando n!fig: botões que abrem modal (fig:imp:stop não abre)
   /^dup:[^:]+:(rename|filter)$/, // /duplicar-categoria: nomes da cópia e filtro por nome

@@ -10,7 +10,7 @@ const {
   MessageFlags,
 } = require("discord.js");
 const { applyVars, optionEmoji } = require("../utils/ticketSettings");
-const { OPTION_FIELDS } = require("../utils/ticketStaff");
+const { ACTIONS, OPTION_FIELDS, OPTION_TOGGLES } = require("../utils/ticketStaff");
 const { addTemplate, stripTokens } = require("../utils/ticketTemplate");
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3000));
@@ -20,51 +20,67 @@ function ensureContent(container, added, fallback) {
   if (!added) container.addTextDisplayComponents(text(fallback));
 }
 
-function backRow(panel) {
-  return new ActionRowBuilder().addComponents(
-    new ButtonBuilder()
-      .setCustomId(`tstaff_back:${panel.id}`)
-      .setLabel(panel.staff.backLabel.slice(0, 80))
-      .setStyle(ButtonStyle.Secondary)
-  );
+// Menu de três pontos (Overflow Menu, tipo 25) do Painel staff. Fica na última posição dos botões do ticket,
+// SEM label (o componente não aceita texto: o Discord desenha só os três pontos).
+// Cada item (tipo 26) manda uma interação com custom_id `tstaff_act:<painel>:<ação>`.
+// O discord.js 14 ainda não tem builder para ele, então o JSON é montado na mão (veja ui/ticket.js).
+const OVERFLOW_MENU_TYPE = 25;
+const MENU_ACTION_ITEM_TYPE = 26;
+
+function staffMenuItem(panel, key) {
+  const s = panel.staff;
+  const name = OPTION_FIELDS[key];
+  const item = {
+    type: MENU_ACTION_ITEM_TYPE,
+    custom_id: `tstaff_act:${panel.id}:${key}`,
+    label: s[`opt${name}Label`].slice(0, 80), // item: 1-80 caracteres
+    style: 1, // 1 = padrão (2 = perigo, 3 = link)
+  };
+  const description = s[`opt${name}Desc`];
+  if (description) item.description = description.slice(0, 100);
+  const emoji = optionEmoji({ emoji: s[`opt${name}Emoji`] });
+  if (emoji) item.emoji = typeof emoji === "string" ? { name: emoji } : emoji;
+  return item;
 }
 
-// Menu efêmero do Painel staff: um container sozinho com o select de ações
-// actions = chaves liberadas para a pessoa: mention | add | remove | call
-function buildStaffMenu(panel, actions) {
-  const s = panel.staff;
+// JSON do menu de três pontos com as opções LIGADAS no /menu (null se não sobrar nenhuma).
+// O menu fica na mensagem pública: quem não pode usar uma opção recebe o aviso de "sem permissão" ao clicar.
+function buildStaffOverflowMenuJSON(panel) {
+  const items = ACTIONS.filter((key) => panel.staff[OPTION_TOGGLES[key]]).map((key) => staffMenuItem(panel, key));
+  if (!items.length) return null;
+  return { type: OVERFLOW_MENU_TYPE, groups: [{ components: items }] };
+}
+
+// Mensagens antigas ainda têm o botão "Painel staff" (tstaff_open). Ao clicar nele, a pessoa recebe os mesmos itens
+// em botões (efêmero), para o botão antigo não ficar quebrado até o ticket ser finalizado.
+function buildStaffLegacyMenu(panel, actions) {
   const container = new ContainerBuilder();
   if (panel.staffMenuColor != null) container.setAccentColor(panel.staffMenuColor);
-
-  addTemplate(container, s.menuTitle);
-  addTemplate(container, s.menuDescription);
-
-  const select = new StringSelectMenuBuilder()
-    .setCustomId(`tstaff_menu:${panel.id}`)
-    .setPlaceholder(s.placeholder.slice(0, 150))
-    .addOptions(
+  container.addTextDisplayComponents(text("## Painel staff\n-# Escolha uma ação para gerenciar este ticket."));
+  container.addActionRowComponents(
+    new ActionRowBuilder().addComponents(
       actions.map((key) => {
         const name = OPTION_FIELDS[key];
-        const option = { label: s[`opt${name}Label`].slice(0, 100), value: key };
-        const description = s[`opt${name}Desc`];
-        if (description) option.description = description.slice(0, 100);
-        const emoji = optionEmoji({ emoji: s[`opt${name}Emoji`] });
-        if (emoji) option.emoji = emoji;
-        return option;
+        const button = new ButtonBuilder()
+          .setCustomId(`tstaff_act:${panel.id}:${key}`)
+          .setLabel(panel.staff[`opt${name}Label`].slice(0, 80))
+          .setStyle(ButtonStyle.Secondary);
+        const emoji = optionEmoji({ emoji: panel.staff[`opt${name}Emoji`] });
+        if (emoji) button.setEmoji(emoji);
+        return button;
       })
-    );
-  container.addActionRowComponents(new ActionRowBuilder().addComponents(select));
+    )
+  );
   return [container];
 }
 
-// Resposta simples (sem permissão, erro, confirmação...) com botão Voltar
-function buildStaffNotice(panel, content, { back = true } = {}) {
+// Resposta simples (sem permissão, erro, confirmação...)
+function buildStaffNotice(panel, content) {
   const container = new ContainerBuilder();
   if (panel.staffResultColor != null) container.setAccentColor(panel.staffResultColor);
   const added = addTemplate(container, content);
   ensureContent(container, added, "Pronto.");
-  // O botão Voltar fica SEMPRE fora do container, numa linha própria logo abaixo dele
-  return back ? [container, backRow(panel)] : [container];
+  return [container];
 }
 
 // Seletor de pessoas para adicionar ao ticket
@@ -83,7 +99,7 @@ function buildStaffAddPicker(panel) {
         .setMaxValues(10)
     )
   );
-  return [container, backRow(panel)];
+  return [container];
 }
 
 // Seletor das pessoas adicionadas (para remover). members = [{ id, label }]
@@ -110,10 +126,10 @@ function buildStaffRemovePicker(panel, members) {
         )
     )
   );
-  return [container, backRow(panel)];
+  return [container];
 }
 
-// Resposta com o link da call: o botão de entrar fica no container e o Voltar fora dele
+// Resposta com o link da call: o botão de entrar fica no container
 function buildStaffCallResult(panel, content, url) {
   const container = new ContainerBuilder();
   if (panel.staffResultColor != null) container.setAccentColor(panel.staffResultColor);
@@ -126,7 +142,7 @@ function buildStaffCallResult(panel, content, url) {
         .setURL(url)
     )
   );
-  return [container, backRow(panel)];
+  return [container];
 }
 
 // Mensagem pública no ticket chamando o autor, no formato escolhido no /menu:
@@ -166,7 +182,8 @@ function buildStaffCallAnnounce(panel, vars) {
 }
 
 module.exports = {
-  buildStaffMenu,
+  buildStaffOverflowMenuJSON,
+  buildStaffLegacyMenu,
   buildStaffNotice,
   buildStaffAddPicker,
   buildStaffRemovePicker,

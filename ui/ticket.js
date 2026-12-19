@@ -13,6 +13,7 @@ const {
   ActionRowBuilder,
 } = require("discord.js");
 const { applyVars, getOption, optionEmoji, DEFAULTS } = require("../utils/ticketSettings");
+const { buildStaffOverflowMenuJSON } = require("./ticketStaff");
 const {
   stripTokens,
   addTemplate,
@@ -293,20 +294,32 @@ function buildTicketContainer({
   const closeEmoji = optionEmoji({ emoji: panel.closeButtonEmoji });
   if (closeEmoji) closeButton.setEmoji(closeEmoji);
 
-  // Ordem fixa: Assumir, Painel staff, Finalizar. O botão cinza do Painel staff só surge depois de assumido
-  // (configurável em /menu > Tickets > Painel staff).
-  const buttons = [claimButton];
-  if (claimedBy && panel.staff?.enabled) {
-    buttons.push(
-      new ButtonBuilder()
-        .setCustomId(`tstaff_open:${panel.id}`)
-        .setLabel(panel.staff.buttonLabel.slice(0, 80))
-        .setStyle(ButtonStyle.Secondary)
-    );
-  }
-  buttons.push(closeButton);
+  // Ordem fixa: Assumir, Finalizar e, por último, o menu de três pontos do Painel staff (Overflow Menu, sem label).
+  // O menu só surge depois de assumido (configurável em /menu > Tickets > Painel staff).
+  const buttons = [claimButton, closeButton];
+  const overflowMenu = claimedBy && panel.staff?.enabled ? buildStaffOverflowMenuJSON(panel) : null;
+  // O discord.js 14 não conhece o tipo 25: entra um botão de reserva e, na hora de gerar o JSON, ele é trocado pelo menu
+  if (overflowMenu) buttons.push(new ButtonBuilder().setCustomId(OVERFLOW_SLOT).setLabel("-").setStyle(ButtonStyle.Secondary));
 
-  return container.addActionRowComponents(new ActionRowBuilder().addComponents(...buttons));
+  container.addActionRowComponents(new ActionRowBuilder().addComponents(...buttons));
+  return overflowMenu ? withOverflowMenu(container, overflowMenu) : container;
+}
+
+// Reserva do menu de três pontos (nunca chega ao Discord)
+const OVERFLOW_SLOT = "tstaff_overflow_slot";
+
+// Troca o botão de reserva pelo JSON do Overflow Menu (tipo 25) depois que o builder já validou o container
+function withOverflowMenu(container, menu) {
+  const toJSON = container.toJSON.bind(container);
+  container.toJSON = (...args) => {
+    const json = toJSON(...args);
+    for (const row of json.components ?? []) {
+      if (row.type !== 1) continue;
+      row.components = row.components.map((c) => (c.custom_id === OVERFLOW_SLOT ? menu : c));
+    }
+    return json;
+  };
+  return container;
 }
 
 // Mensagem enviada quando um staff assume o ticket (botão ou reivindicação automática).

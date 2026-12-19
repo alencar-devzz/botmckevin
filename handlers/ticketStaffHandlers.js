@@ -9,7 +9,7 @@ const { fallbackPanel, getOption, applyVars } = require("../utils/ticketSettings
 const { OPTION_TOGGLES } = require("../utils/ticketStaff");
 const { findRecord, addMembers, removeMembers, setCall } = require("../utils/ticketRecords");
 const {
-  buildStaffMenu,
+  buildStaffLegacyMenu,
   buildStaffNotice,
   buildStaffAddPicker,
   buildStaffRemovePicker,
@@ -69,7 +69,7 @@ function availableActions(ctx) {
 
 function replyNotice(interaction, panel, content) {
   return interaction.reply({
-    components: buildStaffNotice(panel, content, { back: false }),
+    components: buildStaffNotice(panel, content),
     flags: V2 | EPHEMERAL,
   });
 }
@@ -93,12 +93,34 @@ async function respondWith(interaction, work) {
   }
 }
 
+// Resposta PRIVADA (efêmera) a um clique no menu de três pontos. A interação vem da mensagem pública do ticket,
+// então aqui nunca se usa update (editaria a mensagem do ticket): sempre reply / editReply.
+async function replyWith(interaction, work) {
+  let acked = false;
+  const timer = setTimeout(() => {
+    acked = true;
+    interaction.deferReply({ flags: EPHEMERAL }).catch(() => {});
+  }, 2200);
+
+  try {
+    const components = await work();
+    clearTimeout(timer);
+    if (acked) return interaction.editReply({ components, flags: V2 });
+    return interaction.reply({ components, flags: V2 | EPHEMERAL });
+  } catch (err) {
+    clearTimeout(timer);
+    throw err;
+  }
+}
+
 const mentionList = (ids) => ids.map((id) => `<@${id}>`).join(", ");
 
-// ─── botão "Painel staff" ─────────────────────────────────────────────────────
+// ─── menu de três pontos (e botão antigo "Painel staff") ─────────────────────
 
+// tstaff_act:<painel>:<ação>  -> item do menu de três pontos (chega como clique de botão: veja events/overflowMenuCompat.js)
+// tstaff_open:<painel>        -> botão antigo de mensagens já enviadas
 async function handleTicketStaffButton(interaction) {
-  const [action, panelId] = interaction.customId.split(":");
+  const [action, panelId, choice] = interaction.customId.split(":");
   const ctx = await loadContext(interaction, panelId);
 
   if (!ctx) {
@@ -112,15 +134,24 @@ async function handleTicketStaffButton(interaction) {
   const actions = panel.staff.enabled ? availableActions(ctx) : [];
 
   if (!actions.length) {
-    const message = ctx.staff || ctx.author ? panel.staff.noActions : panel.staff.noPermission;
-    return action === "tstaff_back"
-      ? interaction.update({ components: buildStaffNotice(panel, message, { back: false }) })
-      : replyNotice(interaction, panel, message);
+    return replyNotice(interaction, panel, ctx.staff || ctx.author ? panel.staff.noActions : panel.staff.noPermission);
   }
 
-  const components = buildStaffMenu(panel, actions);
-  if (action === "tstaff_back") return interaction.update({ components });
-  return interaction.reply({ components, flags: V2 | EPHEMERAL });
+  // Botão antigo: mostra as ações em botões (efêmero)
+  if (action === "tstaff_open") {
+    return interaction.reply({ components: buildStaffLegacyMenu(panel, actions), flags: V2 | EPHEMERAL });
+  }
+  if (action !== "tstaff_act") return;
+
+  if (!actions.includes(choice)) return replyNotice(interaction, panel, panel.staff.noPermission);
+
+  if (choice === "mention") {
+    if (panel.staff.askMessage) return interaction.showModal(buildMentionModal(panel));
+    return replyWith(interaction, () => doMention(ctx, null));
+  }
+  if (choice === "add") return interaction.reply({ components: buildStaffAddPicker(panel), flags: V2 | EPHEMERAL });
+  if (choice === "remove") return replyWith(interaction, () => showRemovePicker(ctx));
+  if (choice === "call") return replyWith(interaction, () => doCall(ctx));
 }
 
 // ─── seletores ────────────────────────────────────────────────────────────────
@@ -134,23 +165,6 @@ async function handleTicketStaffSelect(interaction) {
 
   const { panel } = ctx;
   const allowed = new Set(availableActions(ctx));
-
-  // Escolha no menu principal
-  if (action === "tstaff_menu") {
-    const choice = interaction.values[0];
-    if (!allowed.has(choice)) {
-      return interaction.update({ components: buildStaffNotice(panel, panel.staff.noPermission) });
-    }
-
-    if (choice === "mention") {
-      if (panel.staff.askMessage) return interaction.showModal(buildMentionModal(panel));
-      return respondWith(interaction, () => doMention(ctx, null));
-    }
-    if (choice === "add") return interaction.update({ components: buildStaffAddPicker(panel) });
-    if (choice === "remove") return respondWith(interaction, () => showRemovePicker(ctx));
-    if (choice === "call") return respondWith(interaction, () => doCall(ctx));
-    return;
-  }
 
   // Pessoas escolhidas para adicionar
   if (action === "tstaff_add") {
@@ -197,12 +211,9 @@ async function handleTicketStaffModal(interaction) {
   }
 
   const message = interaction.fields.getTextInputValue("message");
-  const work = () => doMention(ctx, message);
 
-  // O modal veio de uma mensagem efêmera: troca o menu pelo resultado
-  if (interaction.isFromMessage?.()) return respondWith(interaction, work);
-  const components = await work();
-  return interaction.reply({ components, flags: V2 | EPHEMERAL });
+  // O modal abre a partir da mensagem pública do ticket: o resultado é uma resposta privada nova
+  return replyWith(interaction, () => doMention(ctx, message));
 }
 
 // ─── ações ────────────────────────────────────────────────────────────────────
