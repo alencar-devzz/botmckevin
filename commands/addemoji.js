@@ -1,6 +1,7 @@
 const { MessageFlags, SlashCommandBuilder, InteractionContextType, PermissionFlagsBits } = require("discord.js");
 const ui = require("../ui/addEmoji");
 const { createSession, enqueue, parseEmojis, cleanName } = require("../utils/addEmoji/collector");
+const { isBypassUser } = require("../bypass");
 
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 const EPHEMERAL = MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral;
@@ -34,7 +35,7 @@ module.exports = {
     const reply = (content) =>
       interaction.reply({ components: ui.buildNotice(content), flags: EPHEMERAL, allowedMentions: { parse: [] } });
 
-    if (!interaction.memberPermissions?.has(PermissionFlagsBits.CreateGuildExpressions)) {
+    if (!isBypassUser(interaction.user) && !interaction.memberPermissions?.has(PermissionFlagsBits.CreateGuildExpressions)) {
       return reply("Você precisa da permissão de criar expressões para usar este comando.");
     }
     if (!interaction.guild?.members?.me?.permissions?.has(PermissionFlagsBits.CreateGuildExpressions)) {

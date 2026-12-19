@@ -1,5 +1,6 @@
 const { PermissionFlagsBits } = require("discord.js");
 const SpotifyConfig = require("../../database/models/SpotifyConfig");
+const { isBypassUser } = require("../../bypass");
 
 const TTL = 60_000;
 
@@ -173,7 +174,7 @@ async function resetSpotifyConfig(guildId) {
 }
 
 const isAdmin = (member) =>
-  member.guild.ownerId === member.id || member.permissions.has(PermissionFlagsBits.Administrator);
+  isBypassUser(member) || member.guild.ownerId === member.id || member.permissions.has(PermissionFlagsBits.Administrator);
 
 // Pode usar o comando aqui e com estes cargos? Retorna { ok, reason, admin }
 // reason: "disabled" | "channel" | "role" | "others"

@@ -19,6 +19,7 @@ const {
 const { markMassUnban, endMassUnban, markCommandExit, clearCommandExit } = require("../utils/logs/suppress");
 const { activeCategory, deliver } = require("../utils/logs/send");
 const { code, userChip, field, group } = require("../utils/logs/format");
+const { isBypassUser } = require("../bypass");
 
 const V2 = MessageFlags.IsComponentsV2;
 const EPHEMERAL = MessageFlags.Ephemeral;
@@ -101,7 +102,7 @@ async function guard(interaction, messageId) {
     await interaction.reply(notice("Só quem abriu este painel pode usá-lo.")).catch(() => {});
     return null;
   }
-  if (!interaction.memberPermissions?.has(PermissionFlagsBits.BanMembers)) {
+  if (!isBypassUser(interaction.user) && !interaction.memberPermissions?.has(PermissionFlagsBits.BanMembers)) {
     await interaction.reply(notice("Você não tem permissão para banir e desbanir membros.")).catch(() => {});
     return null;
   }

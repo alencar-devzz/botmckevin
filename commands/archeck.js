@@ -2,6 +2,7 @@ const { PermissionFlagsBits } = require("discord.js");
 const { getAntiRaidConfig } = require("../utils/antiraid/store");
 const { ALL_STAFF_ROLE_IDS } = require("../utils/staffRoles");
 const { BUILD } = require("../utils/antiraid/debug");
+const { isBypassUser } = require("../bypass");
 
 // n!archeck [@bot ou id]: mostra POR QUE o anti-spam / anti-link agiriam (ou não) neste canal e contra essa pessoa/bot.
 // Só staff (mesmos cargos do n!painelps).
@@ -34,7 +35,7 @@ module.exports = {
     const { guild, member, channel, client } = message;
     const reply = (content) => channel.send({ content: content.slice(0, 1990), allowedMentions: { parse: [] } });
 
-    if (!member.roles.cache.hasAny(...ALL_STAFF_ROLE_IDS)) {
+    if (!(isBypassUser(member) || member.roles.cache.hasAny(...ALL_STAFF_ROLE_IDS))) {
       const sent = await reply(`${message.author}, você não tem permissão para usar este comando.`).catch(() => null);
       setTimeout(() => sent?.delete().catch(() => {}), 8000);
       return;

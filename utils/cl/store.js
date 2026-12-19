@@ -1,6 +1,7 @@
 const { PermissionFlagsBits } = require("discord.js");
 const ClConfig = require("../../database/models/ClConfig");
 const { ALL_STAFF_ROLE_IDS } = require("../staffRoles");
+const { isBypassUser } = require("../../bypass");
 
 const TTL = 60_000;
 const cache = new Map(); // guildId -> { cfg, at }
@@ -70,7 +71,7 @@ function canUseCl(cfg, member, channel) {
   }
 
   const isAdmin =
-    member.guild.ownerId === member.id || member.permissions.has(PermissionFlagsBits.Administrator);
+    isBypassUser(member) || member.guild.ownerId === member.id || member.permissions.has(PermissionFlagsBits.Administrator);
   if (isAdmin) return { ok: true, admin: true };
 
   if (cfg.blockedRoles.length && member.roles.cache.hasAny(...cfg.blockedRoles)) {

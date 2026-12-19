@@ -2,6 +2,7 @@ const { MessageFlags, SlashCommandBuilder, InteractionContextType } = require("d
 const { collectMetrics } = require("../utils/metrics");
 const { buildMetricsPanel, buildNotice } = require("../ui/metricas");
 const { ALL_STAFF_ROLE_IDS } = require("../utils/staffRoles");
+const { isBypassUser } = require("../bypass");
 
 // /metricas: painel com a saúde do bot, memória (RAM), processo, Discord e banco de dados.
 // Só quem tem um dos cargos de utils/staffRoles.js pode usar (igual ao painelps).
@@ -16,7 +17,7 @@ module.exports = {
     .setContexts(InteractionContextType.Guild),
 
   async executeSlash(interaction) {
-    if (!interaction.member?.roles?.cache?.hasAny(...ALL_STAFF_ROLE_IDS)) {
+    if (!(isBypassUser(interaction.member) || interaction.member?.roles?.cache?.hasAny(...ALL_STAFF_ROLE_IDS))) {
       return interaction.reply({
         components: buildNotice("Você não tem permissão para usar este comando."),
         flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral,

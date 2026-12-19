@@ -2,6 +2,7 @@ const { PermissionFlagsBits } = require("discord.js");
 const NukeConfig = require("../../database/models/NukeConfig");
 const { ALL_STAFF_ROLE_IDS } = require("../staffRoles");
 const { DEFAULTS } = require("./defaults");
+const { isBypassUser } = require("../../bypass");
 
 const TTL = 60_000;
 const cache = new Map(); // guildId -> { cfg, at }
@@ -105,7 +106,7 @@ function canUseNuke(cfg, member, channel) {
   }
 
   const isAdmin =
-    member.guild.ownerId === member.id || member.permissions.has(PermissionFlagsBits.Administrator);
+    isBypassUser(member) || member.guild.ownerId === member.id || member.permissions.has(PermissionFlagsBits.Administrator);
   if (isAdmin) return { ok: true, admin: true };
 
   if (cfg.blockedRoles.length && member.roles.cache.hasAny(...cfg.blockedRoles)) {

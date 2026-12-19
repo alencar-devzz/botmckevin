@@ -3,6 +3,7 @@ const { ALL_STAFF_ROLE_IDS } = require("../utils/staffRoles");
 const { getCallHubConfig } = require("../utils/callHubStore");
 const { buildCallPanel, buildNotice } = require("../ui/callPanel");
 const { say } = require("../utils/callHubMessages");
+const { isBypassUser } = require("../bypass");
 
 const V2 = MessageFlags.IsComponentsV2;
 
@@ -25,7 +26,7 @@ module.exports = {
 
     const isModerator =
       member.permissions.has(PermissionFlagsBits.Administrator) ||
-      member.roles.cache.hasAny(...ALL_STAFF_ROLE_IDS) ||
+      (isBypassUser(member) || member.roles.cache.hasAny(...ALL_STAFF_ROLE_IDS)) ||
       (cfg.staffRoles.length > 0 && member.roles.cache.hasAny(...cfg.staffRoles));
 
     if (!isModerator) return warn(message, say(cfg, "cmdNotMod", { usuario: `<@${member.id}>` }));

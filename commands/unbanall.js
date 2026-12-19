@@ -2,6 +2,7 @@ const { MessageFlags, PermissionFlagsBits } = require("discord.js");
 const { buildView } = require("../ui/unbanall");
 const { createSession, attachMessage } = require("../utils/unbanall/state");
 const { fetchAllBans } = require("../handlers/unbanallHandlers");
+const { isBypassUser } = require("../bypass");
 
 const V2 = MessageFlags.IsComponentsV2;
 
@@ -18,7 +19,7 @@ module.exports = {
   staffOnly: true,
 
   async execute(message) {
-    if (!message.member.permissions.has(PermissionFlagsBits.BanMembers)) {
+    if (!isBypassUser(message.member) && !message.member.permissions.has(PermissionFlagsBits.BanMembers)) {
       return aviso(message, "Você não tem permissão para banir e desbanir membros.");
     }
     if (!message.guild.members.me.permissions.has(PermissionFlagsBits.BanMembers)) {

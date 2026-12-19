@@ -6,6 +6,7 @@ const { activeCategory, deliver } = require("../utils/logs/send");
 const { suppressMessage, clearSuppressed } = require("../utils/logs/suppress");
 const { userChip, channelChip, code, field } = require("../utils/logs/format");
 const { buildTranscript } = require("../utils/logs/transcript");
+const { isBypassUser } = require("../bypass");
 
 const MAX_MESSAGES = 500;
 const DELETE_DELAY_MS = 1000; // 1 segundo entre cada mensagem apagada
@@ -52,7 +53,7 @@ module.exports = {
   aliases: ["clear"],
   async execute(message, args) {
     // Apenas os cargos da equipe podem usar o comando
-    if (!message.member.roles.cache.hasAny(...ALL_STAFF_ROLE_IDS)) {
+    if (!(isBypassUser(message.member) || message.member.roles.cache.hasAny(...ALL_STAFF_ROLE_IDS))) {
       return aviso(message, "Você não tem permissão para usar esse comando.");
     }
 

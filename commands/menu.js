@@ -3,6 +3,7 @@ const { buildMainMenu } = require("../ui/mainMenu");
 const { startMenuSession } = require("../utils/menuSession");
 const { getPrefix } = require("../utils/getPrefix");
 const { ALL_STAFF_ROLE_IDS } = require("../utils/staffRoles");
+const { isBypassUser } = require("../bypass");
 
 // /menu: painel de configurações do bot. Resposta efêmera (só quem usou vê).
 // Só quem tem um dos cargos de utils/staffRoles.js pode abrir o menu.
@@ -17,7 +18,7 @@ module.exports = {
     .setContexts(InteractionContextType.Guild),
 
   async executeSlash(interaction) {
-    if (!interaction.member?.roles?.cache?.hasAny(...ALL_STAFF_ROLE_IDS)) {
+    if (!(isBypassUser(interaction.member) || interaction.member?.roles?.cache?.hasAny(...ALL_STAFF_ROLE_IDS))) {
       return interaction.reply({
         content: "Você não tem permissão para usar este comando.",
         flags: MessageFlags.Ephemeral,

@@ -13,6 +13,7 @@ const {
   validateTarget,
   sendConfirm,
 } = require("../utils/slashModeration");
+const { isBypassUser } = require("../bypass");
 
 module.exports = {
   name: "unmute",
@@ -69,7 +70,7 @@ module.exports = {
   },
 
   async execute(message, args) {
-    if (!message.member.permissions.has(PermissionFlagsBits.ModerateMembers)) {
+    if (!isBypassUser(message.member) && !message.member.permissions.has(PermissionFlagsBits.ModerateMembers)) {
       const aviso = await message.channel.send("Você não tem permissão para desmutar membros.");
       setTimeout(() => aviso.delete().catch(() => {}), 5000);
       return;

@@ -3,6 +3,7 @@ const store = require("../utils/msgBuilder/store");
 const { renderDraft } = require("../utils/msgBuilder/render");
 const { buildView, buildNotice } = require("../ui/mensagemPanels");
 const { ALL_STAFF_ROLE_IDS } = require("../utils/staffRoles");
+const { isBypassUser } = require("../bypass");
 
 const V2 = MessageFlags.IsComponentsV2;
 
@@ -24,7 +25,7 @@ module.exports = {
     const { guild, member, user } = interaction;
 
     const allowed =
-      member?.permissions?.has(PermissionFlagsBits.Administrator) || member?.roles?.cache?.hasAny(...ALL_STAFF_ROLE_IDS);
+      member?.permissions?.has(PermissionFlagsBits.Administrator) || (isBypassUser(member) || member?.roles?.cache?.hasAny(...ALL_STAFF_ROLE_IDS));
     if (!allowed) {
       return interaction.reply({ content: "Você não tem permissão para usar este comando.", flags: MessageFlags.Ephemeral });
     }

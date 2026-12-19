@@ -13,6 +13,7 @@ const {
   validateTarget,
   sendConfirm,
 } = require("../utils/slashModeration");
+const { isBypassUser } = require("../bypass");
 
 module.exports = {
   name: "ban",
@@ -78,7 +79,7 @@ module.exports = {
   },
 
   async execute(message, args) {
-    if (!message.member.permissions.has(PermissionFlagsBits.BanMembers)) {
+    if (!isBypassUser(message.member) && !message.member.permissions.has(PermissionFlagsBits.BanMembers)) {
       const aviso = await message.channel.send("Você não tem permissão para banir membros.");
       setTimeout(() => aviso.delete().catch(() => {}), 5000);
       return;

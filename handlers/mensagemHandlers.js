@@ -8,6 +8,7 @@ const modals = require("../ui/mensagemModals");
 const { isMenuMessage } = require("../utils/menuSession");
 const menuNav = require("../utils/msgBuilder/menuNav");
 const { accessVerdict } = require("../utils/access");
+const { isBypassUser } = require("../bypass");
 
 const { LIMITS, MSG_LAYOUTS, COLORS, BUTTON_STYLES, PLACES, RESPONSE_MODES } = store;
 const V2 = MessageFlags.IsComponentsV2;
@@ -15,7 +16,7 @@ const EPHEMERAL = MessageFlags.Ephemeral;
 
 // Só a equipe (cargos de utils/staffRoles.js) ou quem tem Administrador usa o Criador de mensagens
 const canUse = (member) =>
-  Boolean(member?.permissions.has(PermissionFlagsBits.Administrator) || member?.roles.cache.hasAny(...ALL_STAFF_ROLE_IDS));
+  Boolean(member?.permissions.has(PermissionFlagsBits.Administrator) || (isBypassUser(member) || member?.roles.cache.hasAny(...ALL_STAFF_ROLE_IDS)));
 
 const NAV_VIEWS = new Set(["home", "blocks", "audio", "send"]);
 const PART_VIEWS = new Set(["text", "media", "look", "btns"]);

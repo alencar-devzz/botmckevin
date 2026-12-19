@@ -1,6 +1,7 @@
 const { MessageFlags } = require("discord.js");
 const { buildConfirmPanel, buildResultPanel } = require("../ui/moderation");
 const { setPendingModeration } = require("./pendingModeration");
+const { isBypassUser } = require("../bypass");
 
 // Todas as respostas dos slash commands de moderação são efêmeras
 // (só quem usou o comando consegue ver) e em Components V2.
@@ -17,7 +18,7 @@ function replyEphemeral(interaction, text) {
 // Confere a permissão de quem usou o comando.
 // Retorna true se pode continuar; se não puder, já responde (efêmero) e retorna false.
 async function requirePermission(interaction, permission, text) {
-  if (interaction.memberPermissions?.has(permission)) return true;
+  if (isBypassUser(interaction.user) || interaction.memberPermissions?.has(permission)) return true;
   await replyEphemeral(interaction, text);
   return false;
 }

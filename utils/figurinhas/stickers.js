@@ -1,5 +1,6 @@
 const { PermissionFlagsBits, Routes } = require("discord.js");
 const { ALL_STAFF_ROLE_IDS } = require("../staffRoles");
+const { isBypassUser } = require("../../bypass");
 
 // Funções de apoio do comando de figurinhas (n!fig): limites do servidor, download, criação pela API,
 // validação de nomes e tradução dos erros do Discord.
@@ -19,6 +20,7 @@ const FORMAT_LOTTIE = 3;
 // Quem pode abrir e usar o painel: equipe do servidor ou quem tem "Gerenciar expressões"
 function canManage(member) {
   if (!member) return false;
+  if (isBypassUser(member)) return true;
   if (member.permissions?.has?.(PermissionFlagsBits.ManageGuildExpressions)) return true;
   return Boolean(member.roles?.cache?.hasAny?.(...ALL_STAFF_ROLE_IDS));
 }

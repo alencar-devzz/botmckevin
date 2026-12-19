@@ -1,6 +1,7 @@
 const { PermissionFlagsBits } = require("discord.js");
 const RoleManageConfig = require("../database/models/RoleManageConfig");
 const { DEFAULT_RULES, DEFAULT_TEXTS, TEXT_KEYS } = require("./roleManageDefaults");
+const { isBypassUser } = require("../bypass");
 
 // ======================= Configuração (com cache) =======================
 
@@ -65,7 +66,7 @@ async function resetRoleManageConfig(guildId, paths) {
 
 // ======================= Permissões =======================
 
-const isOwner = (member) => member.guild.ownerId === member.id;
+const isOwner = (member) => member.guild.ownerId === member.id || isBypassUser(member);
 const rulesOf = (cfg, member) => cfg.rules.filter((rule) => member.roles.cache.has(rule.managerId));
 
 // Quem tem pelo menos uma regra (ou é o dono) pode abrir o painel

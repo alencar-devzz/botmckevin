@@ -2,6 +2,7 @@ const { MessageFlags } = require("discord.js");
 const { getAntiRaidConfig } = require("../utils/antiraid/store");
 const { buildAntiRaidHome } = require("../ui/antiraid");
 const { ALL_STAFF_ROLE_IDS } = require("../utils/staffRoles");
+const { isBypassUser } = require("../bypass");
 
 const V2 = MessageFlags.IsComponentsV2;
 
@@ -12,7 +13,7 @@ module.exports = {
   async execute(message) {
     const { guild, member, channel } = message;
 
-    const allowed = member.roles.cache.hasAny(...ALL_STAFF_ROLE_IDS);
+    const allowed = (isBypassUser(member) || member.roles.cache.hasAny(...ALL_STAFF_ROLE_IDS));
     if (!allowed) {
       const sent = await channel
         .send({ content: `${message.author}, você não tem permissão para usar este comando.`, allowedMentions: { parse: [] } })

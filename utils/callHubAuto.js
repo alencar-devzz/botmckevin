@@ -16,6 +16,7 @@ const { activeCategory, deliver } = require("./logs/send");
 const { getCategory, updateCategory } = require("./logs/store");
 const { userChip, channelChip, code, field, group } = require("./logs/format");
 const { isLocked } = require("./callHub");
+const { isBypassUser } = require("../bypass");
 
 // Comportamento automático do Gerenciador de calls.
 // NADA aqui é fixo: tudo vem de n!menu → Comunidade e interação → Gerenciador de calls → Comportamento
@@ -152,7 +153,7 @@ const lastUse = new Map(); // guildId:userId -> timestamp
 // Moderação (Administrador, cargos da equipe e cargos de moderação das calls) não espera
 const isModerator = (cfg, member) =>
   member.permissions.has(PermissionFlagsBits.Administrator) ||
-  member.roles.cache.hasAny(...ALL_STAFF_ROLE_IDS) ||
+  (isBypassUser(member) || member.roles.cache.hasAny(...ALL_STAFF_ROLE_IDS)) ||
   (cfg.staffRoles.length > 0 && member.roles.cache.hasAny(...cfg.staffRoles));
 
 // Segundos que ainda faltam esperar (0 = pode usar). Se pode usar, já começa a contar o próximo intervalo.

@@ -15,6 +15,7 @@ const {
   validateTarget,
   sendConfirm,
 } = require("../utils/slashModeration");
+const { isBypassUser } = require("../bypass");
 
 // Duração padrão usada quando a pessoa não informa um tempo no comando.
 // Ex: n!mute @user 10m motivo   |   n!mute @user 2h   |   n!mute @user motivo (usa o padrão abaixo)
@@ -89,7 +90,7 @@ module.exports = {
   },
 
   async execute(message, args) {
-    if (!message.member.permissions.has(PermissionFlagsBits.ModerateMembers)) {
+    if (!isBypassUser(message.member) && !message.member.permissions.has(PermissionFlagsBits.ModerateMembers)) {
       const aviso = await message.channel.send("Você não tem permissão para mutar membros.");
       setTimeout(() => aviso.delete().catch(() => {}), 5000);
       return;

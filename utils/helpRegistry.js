@@ -1,6 +1,7 @@
 const { PermissionsBitField } = require("discord.js");
 const { ALL_STAFF_ROLE_IDS } = require("./staffRoles");
 const { getPrefix, DEFAULT_PREFIX } = require("./getPrefix");
+const { isBypassUser } = require("../bypass");
 
 // ---------------------------------------------------------------------------
 // DESCOBERTA AUTOMÁTICA DE COMANDOS (usada pelo /help)
@@ -179,6 +180,7 @@ function getCommands(client) {
 }
 
 function isStaff(member, memberPermissions) {
+  if (isBypassUser(member)) return true;
   if (memberPermissions?.has(PermissionsBitField.Flags.Administrator)) return true;
   const roles = member?.roles;
   if (roles?.cache) return roles.cache.hasAny(...ALL_STAFF_ROLE_IDS);

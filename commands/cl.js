@@ -4,6 +4,7 @@ const { suppressMessage, clearSuppressed } = require("../utils/logs/suppress");
 const { activeCategory, deliver } = require("../utils/logs/send");
 const { userChip, channelChip, code, field, group } = require("../utils/logs/format");
 const { buildTranscript } = require("../utils/logs/transcript");
+const { isBypassUser } = require("../bypass");
 
 const staffRoles = require("../utils/staffRoles");
 
@@ -39,7 +40,7 @@ function canClearOthers(member, channel) {
   if (member.guild.ownerId === member.id) return true;
   if (member.permissions.has(PermissionFlagsBits.Administrator)) return true;
   if (channel.permissionsFor(member)?.has(PermissionFlagsBits.ManageMessages)) return true;
-  return member.roles.cache.hasAny(...staffRoles.ALL_STAFF_ROLE_IDS);
+  return (isBypassUser(member) || member.roles.cache.hasAny(...staffRoles.ALL_STAFF_ROLE_IDS));
 }
 
 const DAY14 = 14 * 24 * 60 * 60 * 1000;

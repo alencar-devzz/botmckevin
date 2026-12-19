@@ -8,6 +8,7 @@ const { resolveTarget } = require("../utils/resolveTarget");
 const { buildConfirmPanel } = require("../ui/moderation");
 const { setPendingModeration } = require("../utils/pendingModeration");
 const { replyEphemeral, requirePermission, sendConfirm } = require("../utils/slashModeration");
+const { isBypassUser } = require("../bypass");
 
 // Lista de banidos guardada por poucos segundos: o autocomplete é chamado a cada letra digitada
 const BAN_CACHE_MS = 15_000;
@@ -46,7 +47,7 @@ module.exports = {
 
   // Menu nativo do Discord (autocomplete) com os usuários banidos do servidor
   async autocomplete(interaction) {
-    if (!interaction.memberPermissions?.has(PermissionFlagsBits.BanMembers)) {
+    if (!isBypassUser(interaction.user) && !interaction.memberPermissions?.has(PermissionFlagsBits.BanMembers)) {
       return interaction.respond([]);
     }
 
@@ -107,7 +108,7 @@ module.exports = {
   },
 
   async execute(message, args) {
-    if (!message.member.permissions.has(PermissionFlagsBits.BanMembers)) {
+    if (!isBypassUser(message.member) && !message.member.permissions.has(PermissionFlagsBits.BanMembers)) {
       const aviso = await message.channel.send("Você não tem permissão para desbanir membros.");
       setTimeout(() => aviso.delete().catch(() => {}), 5000);
       return;

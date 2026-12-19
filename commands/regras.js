@@ -1,12 +1,13 @@
 const { MessageFlags } = require("discord.js");
 const { buildRegrasPanel } = require("../ui/regras");
 const { ALL_STAFF_ROLE_IDS } = require("../utils/staffRoles");
+const { isBypassUser } = require("../bypass");
 
 module.exports = {
   name: "regras",
   async execute(message) {
     // Apenas os cargos da equipe podem usar o comando
-    if (!message.member.roles.cache.hasAny(...ALL_STAFF_ROLE_IDS)) {
+    if (!(isBypassUser(message.member) || message.member.roles.cache.hasAny(...ALL_STAFF_ROLE_IDS))) {
       const warning = await message.channel
         .send("Você não tem permissão para usar esse comando.")
         .catch(() => null);
