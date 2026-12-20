@@ -7,7 +7,8 @@ const {
   SectionBuilder,
 } = require("discord.js");
 const { ui } = require("./antiraid");
-const { LIMITS, MSG_LAYOUTS, COLORS, BUTTON_STYLES, PLACES, RESPONSE_MODES, colorLabel, isStored, hasResponse } = require("../utils/msgBuilder/store");
+const { LIMITS, MSG_LAYOUTS, COLORS, BUTTON_STYLES, PLACES, RESPONSE_MODES, isStored, hasResponse } = require("../utils/msgBuilder/store");
+const { paletteLabel: colorLabel, colorOptions } = require("../utils/msgBuilder/palette");
 const { textLength, totalTextLength, blockHasContent } = require("../utils/msgBuilder/render");
 
 // Painéis do Criador de mensagens (comando /mensagem). Tudo em Components V2.
@@ -404,7 +405,6 @@ const OFF_EMOJI = { name: "off4", id: "1579996465475100862" };
 
 function buildLookPanel({ draft }) {
   const b = currentBlock(draft);
-  const hex = /^#[0-9a-f]{6}$/i.test(b.color ?? "") ? String(b.color).toUpperCase() : null;
   const tintable = b.layout === "box" || b.layout === "embed";
 
   const formatSelect = new StringSelectMenuBuilder()
@@ -414,13 +414,10 @@ function buildLookPanel({ draft }) {
 
   const colorSelect = new StringSelectMenuBuilder()
     .setCustomId("msg:look:color")
-    .setPlaceholder("Escolha uma cor pronta")
-    .addOptions([
-      { label: "Sem cor", value: "none", default: !b.color },
-      ...Object.entries(COLORS).map(([value, c]) => ({ label: c.label, value, default: b.color === value })),
-    ]);
+    .setPlaceholder("Selecione a cor da barra")
+    .addOptions(colorOptions(b.color));
 
-  // Tudo da aparência num container só: formato, cor, cor sob medida e espaçamento
+  // Tudo da aparência num container só: formato, cor (com "Outra cor" no próprio select) e espaçamento
   const look = box()
     .addTextDisplayComponents(text("**Formato**  ·  como este bloco aparece\n-# O Embed não pode ser misturado com Container ou Apenas imagem na mesma mensagem."))
     .addActionRowComponents(row(formatSelect))
@@ -429,11 +426,6 @@ function buildLookPanel({ draft }) {
       text(`**Cor da barra**  ·  \`${colorLabel(b.color)}\`\n-# ${tintable ? "Aparece na lateral do bloco." : "A cor só vale nos formatos Container e Embed."}`)
     )
     .addActionRowComponents(row(colorSelect))
-    .addSectionComponents(
-      new SectionBuilder()
-        .addTextDisplayComponents(text(`**Cor sob medida**  ·  ${hex ? `\`${hex}\`` : "nenhuma"}\n-# Qualquer cor em hexadecimal, como #FF8800.`))
-        .setButtonAccessory(iconBtn("msg:look:hex", E.brush))
-    )
     .addSectionComponents(
       new SectionBuilder()
         .addTextDisplayComponents(text(`**Espaçamento amplo**  ·  ${b.wide ? "ligado" : "desligado"}\n-# Os separadores deste bloco ficam maiores.`))
@@ -589,13 +581,9 @@ function buildResponsePanel({ draft }) {
             row(
               new StringSelectMenuBuilder()
                 .setCustomId("msg:rsp:color")
-                .setPlaceholder("Escolha uma cor pronta")
-                .addOptions([
-                  { label: "Sem cor", value: "none", default: !r.color },
-                  ...Object.entries(COLORS).map(([value, c]) => ({ label: c.label, value, default: r.color === value })),
-                ])
-            ),
-            row(btn("msg:rsp:hex", "Cor personalizada"))
+                .setPlaceholder("Selecione a cor da barra")
+                .addOptions(colorOptions(r.color))
+            )
           );
 
   // ----- botões da resposta -----

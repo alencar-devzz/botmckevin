@@ -1,6 +1,7 @@
 const { TextInputStyle } = require("discord.js");
 const { textLabel, selectLabel, uploadLabel, modal } = require("./modalHelpers");
 const { LIMITS, BUTTON_STYLES, PLACES, parseHex } = require("../utils/msgBuilder/store");
+const { colorInt } = require("../utils/msgBuilder/palette");
 
 // Modais do Criador de mensagens. IDs: "msg:modal:<ação>"
 
@@ -45,6 +46,24 @@ function buildImageModal(kind) {
       placeholder: "https://exemplo.com/imagem.png",
     })
   );
+}
+
+// "Outra cor": modal com o seletor de cor do Discord (Color Picker). Ainda não tem builder no discord.js, então vai em JSON.
+// id: "hex" (cor do bloco) ou "rhex" (cor da resposta de um botão). O valor volta em fields (campo "cor").
+function buildColorModal(current, id = "hex") {
+  const def = colorInt(current);
+  return {
+    custom_id: `msg:modal:${id}`,
+    title: "Outra cor",
+    components: [
+      {
+        type: 18, // Label
+        label: "Cor da barra",
+        description: "Escolha qualquer cor na paleta.",
+        component: { type: 28, custom_id: "cor", required: true, ...(def === null ? {} : { default: def }) },
+      },
+    ],
+  };
 }
 
 // id: "hex" (cor do bloco) ou "rhex" (cor da resposta de um botão)
@@ -199,6 +218,7 @@ module.exports = {
   buildTextModal,
   buildImageModal,
   buildHexModal,
+  buildColorModal,
   buildButtonModal,
   buildAudioModal,
   buildResponseTextModal,

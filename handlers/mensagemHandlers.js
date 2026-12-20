@@ -5,6 +5,7 @@ const { renderDraft, textLength, totalTextLength, parseEmoji } = require("../uti
 const respond = require("../utils/msgBuilder/response");
 const { buildView, buildNotice, buildMessageHome, VIEWS, NEEDS_REPORT } = require("../ui/mensagemPanels");
 const modals = require("../ui/mensagemModals");
+const palette = require("../utils/msgBuilder/palette");
 const { isMenuMessage } = require("../utils/menuSession");
 const menuNav = require("../utils/msgBuilder/menuNav");
 const { accessVerdict } = require("../utils/access");
@@ -312,7 +313,7 @@ async function handleMessageButton(interaction) {
   }
 
   // ----- aparência -----
-  if (customId === "msg:look:hex") return interaction.showModal(modals.buildHexModal(block.color));
+  if (customId === "msg:look:hex") return openColorModal(interaction, block.color);
   if (customId === "msg:look:wide") {
     block.wide = !block.wide;
     return show(interaction, await persist(interaction, draft), "look");
@@ -372,7 +373,7 @@ async function handleMessageButton(interaction) {
           return show(interaction, await persist(interaction, draft), "resp");
         }
         case "hex":
-          return interaction.showModal(modals.buildHexModal(resp.color, "rhex"));
+          return openColorModal(interaction, resp.color, "rhex");
         default:
           return;
       }
@@ -411,6 +412,28 @@ async function handleMessageButton(interaction) {
   }
 }
 
+// "Outra cor": abre o seletor de cor do Discord. Se o Discord recusar o componente (ainda é preview),
+// cai no campo de texto com o HEX para a pessoa nunca ficar sem opção.
+async function openColorModal(interaction, current, id = "hex") {
+  try {
+    return await interaction.showModal(modals.buildColorModal(current, id));
+  } catch (err) {
+    console.warn("[MENSAGEM] Seletor de cor indisponível, usando o campo HEX:", err?.message ?? err);
+    return interaction.showModal(modals.buildHexModal(current, id));
+  }
+}
+
+// Lê a cor enviada no modal: do seletor (campo "cor") ou, no modal de texto antigo, do campo "hex"
+function readColor(interaction) {
+  const picked = interaction.fields.fields?.get("cor")?.value;
+  if (picked !== undefined && picked !== null) return palette.intToHex(Number(picked));
+  try {
+    return store.parseHex(interaction.fields.getTextInputValue("hex").trim());
+  } catch {
+    return null;
+  }
+}
+
 // ======================= Selects =======================
 
 async function handleMessageSelect(interaction) {
@@ -441,7 +464,9 @@ async function handleMessageSelect(interaction) {
       return show(interaction, await persist(interaction, draft), "look");
 
     case "msg:look:color":
-      if (values[0] === "none") block.color = null;
+      if (values[0] === palette.CUSTOM) return openColorModal(interaction, block.color);
+      if (values[0] === palette.NONE) block.color = null;
+      else if (palette.paletteHex(values[0])) block.color = palette.paletteHex(values[0]);
       else if (values[0] in COLORS) block.color = values[0];
       else return;
       return show(interaction, await persist(interaction, draft), "look");
@@ -456,7 +481,9 @@ async function handleMessageSelect(interaction) {
     case "msg:rsp:color": {
       const target = block.buttons[draft.btnCursor];
       if (!target || target.url) return;
-      if (values[0] === "none") target.response.color = null;
+      if (values[0] === palette.CUSTOM) return openColorModal(interaction, target.response.color, "rhex");
+      if (values[0] === palette.NONE) target.response.color = null;
+      else if (palette.paletteHex(values[0])) target.response.color = palette.paletteHex(values[0]);
       else if (values[0] in COLORS) target.response.color = values[0];
       else return;
       return show(interaction, await persist(interaction, draft), "resp");
@@ -515,8 +542,8 @@ async function handleMessageModal(interaction) {
   }
 
   if (key === "hex") {
-    const hex = store.parseHex(field("hex"));
-    if (!hex) return notice(interaction, "Cor inválida. Use o formato #RRGGBB ou #RGB.");
+    const hex = readColor(interaction);
+    if (!hex) return notice(interaction, "Cor inválida. Escolha uma cor no seletor (ou use o formato #RRGGBB).");
     block.color = hex;
     return show(interaction, await persist(interaction, draft), "look");
   }
@@ -574,8 +601,8 @@ async function handleMessageModal(interaction) {
     }
 
     if (key === "rhex") {
-      const hex = store.parseHex(field("hex"));
-      if (!hex) return notice(interaction, "Cor inválida. Use o formato #RRGGBB ou #RGB.");
+      const hex = readColor(interaction);
+      if (!hex) return notice(interaction, "Cor inválida. Escolha uma cor no seletor (ou use o formato #RRGGBB).");
       resp.color = hex;
       return show(interaction, await persist(interaction, draft), "resp");
     }
