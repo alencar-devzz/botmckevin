@@ -28,18 +28,34 @@ function buildSistemasPanel() {
     )
     .addSeparatorComponents(new SeparatorBuilder());
 
-  for (const option of SISTEMAS) {
-    container.addSectionComponents(
-      new SectionBuilder()
-        .addTextDisplayComponents(text(`**${option.label}**\n-# ${option.description}`))
-        .setButtonAccessory(
-          new ButtonBuilder()
-            .setCustomId(`cat:sistemas:open:${option.value}`)
-            .setEmoji(EMOJI.open)
-            .setStyle(ButtonStyle.Secondary)
-        )
-    );
-  }
+  // Todas as categorias dentro de um menu expansível (Collapsible, tipo 24). O discord.js 14 ainda não tem builder
+  // para ele: o JSON entra no fim do container (mesmo método de ui/ticket.js). Abrir e fechar é feito só no cliente.
+  // Docs: https://docs.discord.com/developers/components/reference#collapsible
+  const sections = SISTEMAS.map((option) =>
+    new SectionBuilder()
+      .addTextDisplayComponents(text(`**${option.label}**\n-# ${option.description}`))
+      .setButtonAccessory(
+        new ButtonBuilder()
+          .setCustomId(`cat:sistemas:open:${option.value}`)
+          .setEmoji(EMOJI.open)
+          .setStyle(ButtonStyle.Secondary)
+      )
+      .toJSON()
+  );
+  const items = [
+    {
+      label: "Categorias",
+      description: SISTEMAS.map((o) => o.label).join(", ").slice(0, 100),
+      expanded: false,
+      components: sections,
+    },
+  ];
+  const toJSON = container.toJSON.bind(container);
+  container.toJSON = (...args) => {
+    const json = toJSON(...args);
+    json.components = [...(json.components ?? []), { type: 24, items }];
+    return json;
+  };
 
   const nav = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId("back_main").setEmoji(EMOJI.home).setStyle(ButtonStyle.Secondary)
