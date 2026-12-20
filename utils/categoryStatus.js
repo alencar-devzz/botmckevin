@@ -14,8 +14,10 @@ const TagPanelConfig = require("../database/models/TagPanelConfig");
 const CallPresenceConfig = require("../database/models/CallPresenceConfig");
 const CallState = require("../database/models/CallState");
 const Sorteio = require("../database/models/Sorteio");
+const AntiRaidConfig = require("../database/models/AntiRaidConfig");
 const { getAntiRaidConfig } = require("./antiraid/store");
 const { MODULES } = require("./antiraid/defaults");
+const { onWrite } = require("../database/writeWatch");
 
 // ---------------------------------------------------------------------------
 // ESTADO (ligado/desligado) DE CADA SISTEMA DO /menu
@@ -79,13 +81,86 @@ const CHECKS = {
   },
 };
 
-// -> { <value>: true | false } dos sistemas da categoria (group = "geral" | "comunidade" | ...)
-async function getSystemStates(guildId, group) {
+// ---------------------------------------------------------------------------
+// CACHE DOS ESTADOS
+// Cada clique que redesenha uma categoria (abrir, página anterior/próxima, Voltar) chamava até 6 consultas ao
+// MongoDB só para pintar os emojis on/off. Agora o resultado fica na memória:
+//   · qualquer gravação num dos models abaixo (liga/desliga feito pelo bot) descarta na hora o servidor
+//     (database/writeWatch.js), então o emoji nunca fica velho depois de uma mudança;
+//   · o cache só vence por segurança (TTL): vencido, devolve o que tem e atualiza em segundo plano;
+//   · várias leituras ao mesmo tempo viram uma só.
+// ---------------------------------------------------------------------------
+const TTL = 30_000;
+const MAX_ENTRIES = 1000;
+const WATCHED = new Set(
+  [GuildConfig, LogConfig, InviteConfig, PostConfig, CallHubConfig, ClConfig, SpotifyConfig, AusentesConfig, RoleManageConfig, NukeConfig, BumpConfig, BioPanelConfig, TagPanelConfig, CallPresenceConfig, CallState, Sorteio, AntiRaidConfig].map(
+    (Model) => Model.modelName
+  )
+);
+
+const cache = new Map(); // `${guildId}:${group}` -> { states, at }
+const inflight = new Map(); // `${guildId}:${group}` -> Promise
+const versions = new Map(); // guildId -> número (sobe a cada gravação)
+let epoch = 0;
+
+onWrite((modelName, guildId) => {
+  if (!WATCHED.has(modelName)) return;
+  if (!guildId) {
+    cache.clear();
+    epoch += 1;
+    return;
+  }
+  versions.set(guildId, (versions.get(guildId) ?? 0) + 1);
+  for (const group of Object.keys(CHECKS)) cache.delete(`${guildId}:${group}`);
+});
+
+async function compute(guildId, group) {
   const checks = CHECKS[group];
-  if (!guildId || !checks) return {};
   const keys = Object.keys(checks);
   const results = await Promise.all(keys.map((key) => checks[key](guildId).catch(() => false)));
   return Object.fromEntries(keys.map((key, i) => [key, Boolean(results[i])]));
 }
 
-module.exports = { getSystemStates };
+function load(guildId, group) {
+  const id = `${guildId}:${group}`;
+  let promise = inflight.get(id);
+  if (promise) return promise;
+
+  // Gravação durante a consulta: o resultado pode ser velho e não entra no cache
+  const version = versions.get(guildId) ?? 0;
+  const era = epoch;
+
+  promise = compute(guildId, group)
+    .then((states) => {
+      if (epoch === era && (versions.get(guildId) ?? 0) === version) {
+        cache.delete(id);
+        cache.set(id, { states, at: Date.now() });
+        while (cache.size > MAX_ENTRIES) cache.delete(cache.keys().next().value);
+      }
+      return states;
+    })
+    .finally(() => inflight.delete(id));
+  inflight.set(id, promise);
+  return promise;
+}
+
+// -> { <value>: true | false } dos sistemas da categoria (group = "geral" | "comunidade" | ...)
+async function getSystemStates(guildId, group) {
+  if (!guildId || !CHECKS[group]) return {};
+  const hit = cache.get(`${guildId}:${group}`);
+  if (hit) {
+    if (Date.now() - hit.at >= TTL) load(guildId, group).catch(() => {});
+    return { ...hit.states };
+  }
+  return { ...(await load(guildId, group)) };
+}
+
+// Aquece todas as categorias do servidor sem esperar (chamado quando o /menu abre)
+function warmSystemStates(guildId) {
+  if (!guildId) return;
+  for (const group of Object.keys(CHECKS)) {
+    if (!cache.has(`${guildId}:${group}`)) load(guildId, group).catch(() => {});
+  }
+}
+
+module.exports = { getSystemStates, warmSystemStates };

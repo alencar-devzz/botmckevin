@@ -7,7 +7,39 @@ const {
   defaultOptions,
 } = require("./ticketSettings");
 
+const { onWrite } = require("../database/writeWatch");
+const { cloneLean } = require("../database/leanCache");
+
 const migrations = new Map(); // guildId -> Promise (evita migrar duas vezes ao mesmo tempo)
+
+// ---------------------------------------------------------------------------
+// CACHE DOS PAINÉIS DE TICKET
+// listPanels/getPanel rodam em quase todo clique da configuração de tickets (/menu > Moderação > Tickets).
+// Ficam na memória e qualquer gravação no TicketPanel/TicketConfig (database/writeWatch.js) descarta o servidor
+// na hora, então a tela nunca mostra um painel velho. O TTL é só uma segurança extra.
+// ---------------------------------------------------------------------------
+const TTL = 60_000;
+const MAX_GUILDS = 300;
+const listCache = new Map(); // guildId -> { docs, at }
+const docCache = new Map(); // id do painel -> { doc, at }
+let writes = 0; // sobe a cada gravação: uma consulta que estava no ar durante uma gravação não entra no cache
+
+onWrite((modelName, guildId) => {
+  if (modelName !== TicketPanel.modelName && modelName !== TicketConfig.modelName) return;
+  writes += 1;
+  if (!guildId) {
+    listCache.clear();
+    docCache.clear();
+    return;
+  }
+  listCache.delete(guildId);
+  // O painel só pode ser achado pelo id: descarta os painéis em cache que são deste servidor
+  for (const [id, entry] of docCache) if (entry.doc.guildId === guildId) docCache.delete(id);
+});
+
+const fresh = (entry) => entry && Date.now() - entry.at < TTL;
+// Cada leitura recebe a sua cópia (ObjectId continua o mesmo objeto): mexer no resultado nunca suja o cache
+const copy = cloneLean;
 
 // Converte a configuração antiga (uma só por servidor) no primeiro painel
 async function migrateLegacy(guildId) {
@@ -49,14 +81,33 @@ function ensureMigrated(guildId) {
 }
 
 async function listPanels(guildId) {
+  const hit = listCache.get(guildId);
+  if (fresh(hit)) return hit.docs.map((doc) => resolvePanel(copy(doc)));
+
   await ensureMigrated(guildId);
+  const stamp = writes;
   const docs = await TicketPanel.find({ guildId }).sort({ createdAt: 1 }).lean();
+  if (writes === stamp) {
+    listCache.delete(guildId);
+    listCache.set(guildId, { docs: copy(docs), at: Date.now() });
+    while (listCache.size > MAX_GUILDS) listCache.delete(listCache.keys().next().value);
+  }
   return docs.map(resolvePanel);
 }
 
 async function getPanel(id) {
   if (!mongoose.isValidObjectId(id)) return null;
+  const key = String(id);
+  const hit = docCache.get(key);
+  if (fresh(hit)) return resolvePanel(copy(hit.doc));
+
+  const stamp = writes;
   const doc = await TicketPanel.findById(id).lean();
+  if (doc && writes === stamp) {
+    docCache.delete(key);
+    docCache.set(key, { doc: copy(doc), at: Date.now() });
+    while (docCache.size > MAX_GUILDS * 5) docCache.delete(docCache.keys().next().value);
+  }
   return doc ? resolvePanel(doc) : null;
 }
 

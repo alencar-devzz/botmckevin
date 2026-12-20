@@ -1,4 +1,5 @@
 const TagPanelConfig = require("../../database/models/TagPanelConfig");
+const { getLean } = require("../../database/leanCache");
 const crypto = require("crypto");
 
 const nanoid = () => crypto.randomBytes(4).toString("hex"); // 8 chars hex
@@ -6,7 +7,7 @@ const nanoid = () => crypto.randomBytes(4).toString("hex"); // 8 chars hex
 // ---------- liga/desliga geral ----------
 
 async function isEnabled(guildId) {
-  const doc = await TagPanelConfig.findOne({ guildId }).select("enabled").lean();
+  const doc = await getLean(TagPanelConfig, guildId);
   return doc?.enabled !== false;
 }
 
@@ -23,12 +24,12 @@ async function getDoc(guildId) {
 }
 
 async function getPanels(guildId) {
-  const doc = await TagPanelConfig.findOne({ guildId }).lean();
+  const doc = await getLean(TagPanelConfig, guildId);
   return doc?.panels ?? [];
 }
 
 async function getPanel(guildId, panelId) {
-  const doc = await TagPanelConfig.findOne({ guildId }).lean();
+  const doc = await getLean(TagPanelConfig, guildId);
   return doc?.panels?.find((p) => p.panelId === panelId) ?? null;
 }
 

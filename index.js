@@ -1,4 +1,6 @@
 require("dotenv").config();
+// Precisa vir ANTES de qualquer model ser carregado: avisa os caches (botões e menus rápidos) quando algo é gravado no banco
+require("./database/writeWatch").install();
 const fs = require("node:fs");
 const path = require("node:path");
 const { Client, GatewayIntentBits, Partials, Collection } = require("discord.js");
@@ -80,6 +82,7 @@ async function shutdown(signal) {
   try {
     await stopKeepAliveServer();
     await client.destroy();
+    await require("./utils/msgBuilder/store").flushDrafts(); // rascunhos do criador de mensagens ainda na fila
     await mongoose.disconnect();
   } catch (err) {
     console.error("[SHUTDOWN] Erro ao desligar:", err?.message ?? err);

@@ -64,13 +64,42 @@ function toConfig(doc) {
   return { systems };
 }
 
+// Uma consulta por servidor ao mesmo tempo
+const inflight = new Map(); // guildId -> Promise
+const versions = new Map(); // guildId -> sobe a cada updateAccess (uma consulta antiga não pode sobrescrever o dado novo)
+
+function load(guildId) {
+  let promise = inflight.get(guildId);
+  if (!promise) {
+    const version = versions.get(guildId) ?? 0;
+    promise = AccessConfig.findOne({ guildId })
+      .lean()
+      .then((doc) => {
+        const cfg = toConfig(doc);
+        if ((versions.get(guildId) ?? 0) === version) cache.set(guildId, { cfg, at: Date.now() });
+        return cfg;
+      })
+      .finally(() => inflight.delete(guildId));
+    inflight.set(guildId, promise);
+  }
+  return promise;
+}
+
+// Cache vencido: devolve o que já tem NA HORA e atualiza em segundo plano (a checagem de acesso roda em
+// TODO clique de engrenagem; só a primeira leitura de cada servidor espera o banco).
+// As mudanças feitas pelo próprio bot (updateAccess) entram no cache imediatamente.
 async function getAccess(guildId) {
   const hit = cache.get(guildId);
-  if (hit && Date.now() - hit.at < TTL) return hit.cfg;
-  const doc = await AccessConfig.findOne({ guildId }).lean();
-  const cfg = toConfig(doc);
-  cache.set(guildId, { cfg, at: Date.now() });
-  return cfg;
+  if (hit) {
+    if (Date.now() - hit.at >= TTL) load(guildId).catch(() => {});
+    return hit.cfg;
+  }
+  return load(guildId);
+}
+
+// Aquece o cache sem esperar (ex.: ao abrir o /menu)
+function warmAccess(guildId) {
+  if (guildId && !cache.has(guildId)) load(guildId).catch(() => {});
 }
 
 // As quatro listas de UM sistema
@@ -90,6 +119,7 @@ async function updateAccess(guildId, key, patch) {
     { upsert: true, new: true, setDefaultsOnInsert: true }
   ).lean();
   const cfg = toConfig(doc);
+  versions.set(guildId, (versions.get(guildId) ?? 0) + 1);
   cache.set(guildId, { cfg, at: Date.now() });
   return cfg;
 }
@@ -153,6 +183,7 @@ async function gateSystem(interaction, key) {
 
 module.exports = {
   getAccess,
+  warmAccess,
   getRules,
   updateAccess,
   accessVerdict,

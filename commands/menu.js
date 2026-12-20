@@ -4,6 +4,8 @@ const { startMenuSession } = require("../utils/menuSession");
 const { getPrefix } = require("../utils/getPrefix");
 const { ALL_STAFF_ROLE_IDS } = require("../utils/staffRoles");
 const { isBypassUser } = require("../bypass");
+const { warmSystemStates } = require("../utils/categoryStatus");
+const { warmAccess } = require("../utils/access");
 
 // /menu: painel de configurações do bot. Resposta efêmera (só quem usou vê).
 // Só quem tem um dos cargos de utils/staffRoles.js pode abrir o menu.
@@ -27,6 +29,10 @@ module.exports = {
 
     // Confirma logo (o banco pode demorar) e envia o painel em seguida
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
+    // Aquece os caches enquanto o painel abre: os primeiros cliques (categorias, engrenagens) já saem da memória
+    warmSystemStates(interaction.guildId);
+    warmAccess(interaction.guildId);
 
     const prefix = await getPrefix(interaction.guild.id);
     const sent = await interaction.editReply({

@@ -154,23 +154,80 @@ function normalize(doc) {
   };
 }
 
+// ---------------------------------------------------------------------------
+// RASCUNHO EM MEMÓRIA
+// O editor lia o rascunho no banco e gravava de volta A CADA clique, e a tela só atualizava depois das duas
+// idas ao MongoDB. Agora:
+//   · leitura: vem da memória (só a primeira de cada pessoa vai ao banco);
+//   · gravação: a memória muda na hora e o MongoDB recebe em segundo plano, numa fila em ordem por pessoa
+//     (a tela não espera o banco). Se a gravação falhar, o erro vai para o log e o rascunho é relido do banco;
+//   · ao desligar o bot, flushDrafts() espera a fila esvaziar (index.js).
+// ---------------------------------------------------------------------------
+const DRAFT_TTL = 30 * 60 * 1000;
+const MAX_DRAFTS = 500;
+const draftCache = new Map(); // `${guildId}:${userId}` -> { draft, at }
+const draftQueue = new Map(); // `${guildId}:${userId}` -> Promise da última gravação pendente
+
+const draftKey = (guildId, userId) => `${guildId}:${userId}`;
+
+function rememberDraft(key, draft) {
+  draftCache.delete(key);
+  draftCache.set(key, { draft: structuredClone(draft), at: Date.now() });
+  while (draftCache.size > MAX_DRAFTS) draftCache.delete(draftCache.keys().next().value);
+}
+
+// Põe a tarefa no fim da fila da pessoa (uma gravação só começa depois da anterior terminar)
+function enqueueDraft(key, job) {
+  const previous = draftQueue.get(key) ?? Promise.resolve();
+  const tracked = previous.catch(() => {}).then(job);
+  const tail = tracked.finally(() => {
+    if (draftQueue.get(key) === tail) draftQueue.delete(key);
+  });
+  draftQueue.set(key, tail);
+  return tracked;
+}
+
 async function getDraft(guildId, userId) {
+  const key = draftKey(guildId, userId);
+  const hit = draftCache.get(key);
+  if (hit && Date.now() - hit.at < DRAFT_TTL) return structuredClone(hit.draft);
+
+  // Gravação pendente desta pessoa: espera terminar para não ler um rascunho mais velho que o da memória
+  await draftQueue.get(key)?.catch(() => {});
   const doc = await MessageDraft.findOne({ guildId, userId }).lean();
-  return normalize(doc);
+  const draft = normalize(doc);
+  rememberDraft(key, draft);
+  return draft;
 }
 
 async function saveDraft(guildId, userId, draft) {
+  const key = draftKey(guildId, userId);
   const clean = normalize(draft);
-  await MessageDraft.findOneAndUpdate(
-    { guildId, userId },
-    { $set: clean },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
-  );
+  rememberDraft(key, clean);
+
+  enqueueDraft(key, () =>
+    MessageDraft.findOneAndUpdate(
+      { guildId, userId },
+      { $set: clean },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    ).lean()
+  ).catch((err) => {
+    console.error("[MSG] Não consegui salvar o rascunho (vai ser relido do banco):", err?.message ?? err);
+    draftCache.delete(key);
+  });
+
   return clean;
 }
 
 async function deleteDraft(guildId, userId) {
-  await MessageDraft.deleteOne({ guildId, userId });
+  const key = draftKey(guildId, userId);
+  draftCache.delete(key);
+  await enqueueDraft(key, () => MessageDraft.deleteOne({ guildId, userId }));
+}
+
+// Espera as gravações pendentes (desligamento do bot)
+async function flushDrafts() {
+  await Promise.allSettled([...draftQueue.values()]);
 }
 
 // ---------- arquivos guardados ----------
@@ -326,6 +383,7 @@ module.exports = {
   getDraft,
   saveDraft,
   deleteDraft,
+  flushDrafts,
   isStored,
   storedId,
   saveImage,

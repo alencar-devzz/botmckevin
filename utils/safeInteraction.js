@@ -19,6 +19,7 @@ const AUTO_DEFER_MS = Number(process.env.BOTAO_CONFIRMA_MS ?? 2000);
 // se a lista abaixo estiver desatualizada e o botão não abre modal, ele é salvo pela confirmação.
 const MODAL_AUTO_DEFER_MS = Number(process.env.BOTAO_CONFIRMA_MODAL_MS ?? 2600);
 const EPHEMERAL = MessageFlags.Ephemeral;
+const TESTE_ATRASO = Number(process.env.TESTE_ATRASO_BOTOES) || 0; // lida uma vez, não a cada clique
 
 // Botões que abrem modal: o Discord só aceita o modal como primeira resposta, então eles NÃO podem ser
 // confirmados cedo (deferUpdate/deferReply impediriam o modal). Eles esperam MODAL_AUTO_DEFER_MS em vez de
@@ -187,15 +188,17 @@ function instrument(interaction, deferMs = AUTO_DEFER_MS) {
 }
 
 // Executa o handler de um botão com confirmação automática e aviso de erro.
-async function runProtected(interaction, handler, { deferMs } = {}) {
+// bubble: true = depois de limpar o timer, repassa o erro para quem chamou (usado pelos selects, que já tinham
+// o aviso próprio do events/interactionCreate.js)
+async function runProtected(interaction, handler, { deferMs, bubble = false } = {}) {
   const stop = instrument(interaction, deferMs);
   try {
     // Só para testar: defina TESTE_ATRASO_BOTOES=5000 (ms) nas variáveis de ambiente e todo botão protegido
     // passa a demorar esse tempo antes de responder. Remova a variável depois do teste.
-    const atraso = Number(process.env.TESTE_ATRASO_BOTOES) || 0;
-    if (atraso > 0) await new Promise((resolve) => setTimeout(resolve, atraso));
+    if (TESTE_ATRASO > 0) await new Promise((resolve) => setTimeout(resolve, TESTE_ATRASO));
     return await handler(interaction);
   } catch (err) {
+    if (bubble) throw err;
     console.error(`[BOTAO] Erro em ${interaction.customId}:`, err);
     const content =
       err?.code === "MODAL_TOO_LATE"

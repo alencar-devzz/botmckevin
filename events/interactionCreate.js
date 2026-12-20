@@ -67,7 +67,7 @@ module.exports = {
       // Se a página anterior foi aberta por um select, o handler de select é quem reabre.
       if (interaction.isMessageComponent() || interaction.isModalSubmit()) {
         const replay = prepareNav(interaction);
-        if (replay?.kind === "select") return await runProtected(interaction, handleSelect);
+        if (replay?.kind === "select") return await runProtected(interaction, handleSelect, { deferMs: MODAL_AUTO_DEFER_MS });
       }
 
       // TODOS os botões passam pela confirmação automática (deferUpdate) e avisam se algo falhar.
@@ -85,7 +85,11 @@ module.exports = {
         interaction.isRoleSelectMenu() ||
         interaction.isUserSelectMenu() // select de pessoas do painel groles
       ) {
-        return await handleSelect(interaction);
+        // Mesma proteção dos botões: se o select demorar além do prazo do Discord, ele é confirmado sozinho (ganha
+        // 15 min) em vez de mostrar "Esta interação falhou". Quem responde rápido não é afetado. Selects podem abrir
+        // modal, então usam a folga maior. Erros continuam indo para o aviso padrão abaixo (bubble).
+        if (process.env.BOTAO_PROTECAO === "off") return await handleSelect(interaction);
+        return await runProtected(interaction, handleSelect, { deferMs: MODAL_AUTO_DEFER_MS, bubble: true });
       }
 
       if (interaction.isModalSubmit()) {

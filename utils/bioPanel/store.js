@@ -1,4 +1,5 @@
 const BioPanelConfig = require("../../database/models/BioPanelConfig");
+const { getLean } = require("../../database/leanCache");
 const { encrypt, decrypt } = require("./crypto");
 const crypto = require("crypto");
 
@@ -7,7 +8,7 @@ const nanoid = () => crypto.randomBytes(4).toString("hex"); // 8 chars hex
 // ---------- token ----------
 
 async function getToken(guildId) {
-  const doc = await BioPanelConfig.findOne({ guildId }).lean();
+  const doc = await getLean(BioPanelConfig, guildId);
   if (!doc?.tokenEnc) return null;
   const plain = decrypt(doc.tokenEnc);
   return plain; // null se inválida
@@ -34,7 +35,7 @@ async function invalidateToken(guildId) {
 // ---------- liga/desliga geral ----------
 
 async function isEnabled(guildId) {
-  const doc = await BioPanelConfig.findOne({ guildId }).select("enabled").lean();
+  const doc = await getLean(BioPanelConfig, guildId);
   return doc?.enabled !== false;
 }
 
@@ -46,7 +47,7 @@ async function setEnabled(guildId, enabled) {
 
 // Devolve { url, code, at } ou null quando nenhum convite foi gerado
 async function getAutoInvite(guildId) {
-  const doc = await BioPanelConfig.findOne({ guildId }).select("autoInviteUrl autoInviteCode autoInviteAt").lean();
+  const doc = await getLean(BioPanelConfig, guildId);
   if (!doc?.autoInviteUrl || !doc?.autoInviteCode) return null;
   return { url: doc.autoInviteUrl, code: doc.autoInviteCode, at: doc.autoInviteAt ?? null };
 }
@@ -76,12 +77,12 @@ async function getDoc(guildId) {
 }
 
 async function getPanels(guildId) {
-  const doc = await BioPanelConfig.findOne({ guildId }).lean();
+  const doc = await getLean(BioPanelConfig, guildId);
   return doc?.panels ?? [];
 }
 
 async function getPanel(guildId, panelId) {
-  const doc = await BioPanelConfig.findOne({ guildId }).lean();
+  const doc = await getLean(BioPanelConfig, guildId);
   return doc?.panels?.find((p) => p.panelId === panelId) ?? null;
 }
 
