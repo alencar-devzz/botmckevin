@@ -67,272 +67,188 @@ function itemWithThumb(lines, url) {
     .setThumbnailAccessory(new ThumbnailBuilder().setURL(url || DEFAULT_AVATAR));
 }
 
-function tabHeader(title, tabName) {
-  return new ContainerBuilder().addTextDisplayComponents(
-    text(`## ${title}`),
-    text(`-# Você está na aba de configurações de **${tabName}** do bot.`)
-  );
-}
-
-// ---------- Painel principal da aparência ----------
-
-function buildAparenciaPanel({ prefix, name, statusText, avatarURL, hasAvatar, hasBanner }) {
-  // Topo: título, resumo e foto atual do bot
-  const header = new ContainerBuilder()
-    .addTextDisplayComponents(
-      text("## Aparência do bot"),
-      text("-# Personalize a identidade do bot: avatar, banner, prefixo, nome e status.")
-    )
-    .addSeparatorComponents(sep())
-    .addSectionComponents(
-      itemWithThumb(
-        [
-          "**Visão geral**",
-          `**Nome:** \`${short(name)}\` · **Prefixo:** \`${short(prefix)}\`\n**Status:** \`${short(statusText)}\``,
-          `**Avatar:** \`${yesNo(hasAvatar)}\` · **Banner:** \`${yesNo(hasBanner)}\``,
-        ],
-        avatarURL
-      )
-    );
-
-  const avatar = new ContainerBuilder().addSectionComponents(
-    item(
-      [
-        "### Avatar e Banner",
-        `-# Foto de perfil e capa do bot · Avatar: \`${yesNo(hasAvatar)}\` · Banner: \`${yesNo(hasBanner)}\``,
-      ],
-      "apar_open:avatar"
-    )
-  );
-
-  const prefixo = new ContainerBuilder().addSectionComponents(
-    item(
-      ["### Prefixo", `-# Símbolo antes dos comandos de texto · Atual: \`${short(prefix)}\``],
-      "apar_open:prefixo"
-    )
-  );
-
-  const nome = new ContainerBuilder().addSectionComponents(
-    item(["### Nome", `-# Nome de exibição do bot · Atual: \`${short(name)}\``], "apar_open:nome")
-  );
-
-  const status = new ContainerBuilder().addSectionComponents(
-    item(
-      ["### Status", `-# Atividade exibida abaixo do nome · Atual: \`${short(statusText)}\``],
-      "apar_open:status"
-    )
-  );
-
-  // Fora do container: Home (menu principal, com o botão Funções) e ⬅️ (aba de categorias)
-  const nav = new ActionRowBuilder().addComponents(
-    iconButton("back_main", EMOJI.home),
-    iconButton("back_sistemas", EMOJI.categories)
-  );
-
-  return [header, avatar, prefixo, nome, status, nav];
-}
-
-// ---------- Avatar e Banner ----------
-
-function buildAvatarBannerPanel({ hasAvatar, hasBanner, avatarURL, bannerURL }) {
-  const overview = new ContainerBuilder().addTextDisplayComponents(
-    text(`**Situação atual:** Avatar \`${yesNo(hasAvatar)}\` · Banner \`${yesNo(hasBanner)}\``),
-    text("-# png, jpg, gif ou webp (arquivo ou link). O Discord limita trocas frequentes.")
-  );
-
-  const avatar = new ContainerBuilder()
-    .addSectionComponents(
-      itemWithThumb(
-        [
-          "### Avatar",
-          "-# Foto de perfil do bot, exibida nas mensagens e na lista de membros.",
-          `-# Estado: \`${yesNo(hasAvatar)}\``,
-        ],
-        avatarURL
-      )
-    )
-    .addActionRowComponents(
-      new ActionRowBuilder().addComponents(
-        iconButton("apar_avatar_set", EMOJI.gallery, { disabled: hasAvatar }),
-        iconButton("apar_avatar_del", EMOJI.trash, { style: ButtonStyle.Danger, disabled: !hasAvatar })
-      )
-    );
-
-  const banner = new ContainerBuilder()
-    .addTextDisplayComponents(
-      text("### Banner"),
-      text("-# Capa exibida no topo do perfil do bot."),
-      text(`-# Estado: \`${yesNo(hasBanner)}\``)
-    );
-  if (hasBanner && bannerURL) {
-    banner.addMediaGalleryComponents(
-      new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(bannerURL))
-    );
-  }
-  banner.addActionRowComponents(
-    new ActionRowBuilder().addComponents(
-      iconButton("apar_banner_set", EMOJI.gallery, { disabled: hasBanner }),
-      iconButton("apar_banner_del", EMOJI.trash, { style: ButtonStyle.Danger, disabled: !hasBanner })
-    )
-  );
-  addBackButton(banner, "apar_back");
-
-  return [tabHeader("Avatar e Banner", "Avatar e Banner"), overview, avatar, banner];
-}
-
-// ---------- Prefixo ----------
-
-function buildPrefixoPanel({ prefix }) {
-  const p = short(prefix, 5);
-
-  const container = new ContainerBuilder()
-    .addSectionComponents(
-      item(
-        [
-          "### Prefixo",
-          "-# Símbolo que vem antes dos comandos de texto do bot.",
-          `**Atual:** \`${p}\``,
-        ],
-        "apar_prefixo_set"
-      )
-    )
-    .addSeparatorComponents(sep())
-    .addTextDisplayComponents(
-      text("**Exemplos de uso**"),
-      text(`-# \`${p}menu\` · \`${p}limpar\` · \`${p}regras\``),
-      text("-# Até 5 caracteres, sem espaços. A mudança vale para este servidor.")
-    );
-  addBackButton(container, "apar_back");
-
-  return [tabHeader("Prefixo", "Prefixo"), container];
-}
-
-// ---------- Nome ----------
-
-function buildNomePanel({ name, avatarURL }) {
-  const container = new ContainerBuilder();
-  container.addSectionComponents(
-    item(
-      [
-        "### Nome",
-        "-# Nome de exibição do bot no servidor.",
-        `**Atual:** \`${short(name, 32)}\``,
-      ],
-      "apar_nome_set"
-    )
-  );
-  container
-    .addSeparatorComponents(sep())
-    .addTextDisplayComponents(
-      text("**Antes de alterar**"),
-      text("-# Use entre 2 e 32 caracteres. O Discord limita trocas de nome com frequência.")
-    );
-  addBackButton(container, "apar_back");
-
-  return [tabHeader("Nome", "Nome"), container];
-}
-
-// ---------- Status ----------
+// ---------- Painel único da aparência ----------
 //
-// Um módulo (container) para cada tipo de status. Só UM fica ativo por vez:
-//   - nenhum ativo  -> todos com "Ativar" liberado e "Desativar" travado;
-//   - um ativo      -> ele fica com "Desativar" liberado + botões de edição + presença,
-//                      e TODOS os outros ficam com os dois botões travados.
-// As configurações (texto, link, linha extra) são editadas aqui mesmo, sem modal:
-// o botão pede para enviar o valor no chat (veja handlers/aparenciaHandlers.js).
+// Uma embed só (um container) com o resumo no topo e, embaixo, um menu expansível (Collapsible, tipo 24) com
+// todos os sistemas: Avatar e Banner, Prefixo, Nome e Status. Nada abre outra página: cada ação atualiza este mesmo
+// painel e `open` mantém aberto o item que acabou de ser usado.
+// O discord.js 14 ainda não tem builder para o Collapsible: o JSON entra no fim do container (mesmo método de ui/ticket.js).
+// Docs: https://docs.discord.com/developers/components/reference#collapsible
 //
-// Limite do Discord: 40 componentes por mensagem. Pior caso (Transmitindo ativo):
-//   título 2 + 5 módulos travados x 5 + módulo ativo 10 + Voltar 3 = 40 (39 depois que o /menu move o Voltar).
-// Módulo novo ou botão novo estoura o limite: confira com o teste antes de mexer.
+// Limite do Discord: 40 componentes por mensagem (o Collapsible e o conteúdo dos itens contam). Pior caso (Status ativo
+// com 3 campos): ~32. Confira a contagem antes de acrescentar botões.
 
-const ON_EMOJI = "<:on4:1579996428456034514>";
-const OFF_EMOJI = "<:off4:1579996465475100862>";
+const COLLAPSIBLE_TYPE = 24;
 
-function buildStatusModule({ kind, cfg, active, waiting }) {
-  const info = ACTIVITY_TYPES[kind];
-  const isActive = active === kind;
-
-  const lines = [`### ${isActive ? ON_EMOJI : OFF_EMOJI} ${info.label}`, `-# ${info.hint}`];
-
-  if (isActive) {
-    const fields = statusFields(kind);
-    lines.push(fields.map((f) => `**${f.label}:** \`${short(cfg[CFG_KEY[f.field]])}\``).join(" · "));
-
-    const missing = missingFields(cfg);
-    if (missing.length) {
-      lines.push(`-# Defina o(s) campo(s) pendente(s) para o status aparecer: **${missing.join(", ")}**.`);
-    }
-
-    const waitingField = fields.find((f) => f.field === waiting);
-    if (waitingField) {
-      lines.push(
-        `-# Envie no chat ${waitingField.ask} (até ${STATUS_TEXT_MAX} caracteres). Você tem 60s · digite \`cancelar\` para sair.`
-      );
-    }
-  }
-
-  const container = new ContainerBuilder().addTextDisplayComponents(text(lines.join("\n")));
-
-  // Ativar/Desativar ficam à esquerda; os de edição vêm logo depois (só no módulo ativo)
-  const buttons = [
-    button(`apar_st_on:${kind}`, "Ativar", { style: ButtonStyle.Success, disabled: Boolean(active) }),
-    button(`apar_st_off:${kind}`, "Desativar", { style: ButtonStyle.Danger, disabled: !isActive }),
-  ];
-  if (isActive) {
-    for (const f of statusFields(kind)) {
-      buttons.push(
-        button(`apar_st_edit:${f.field}`, f.label, {
-          style: waiting === f.field ? ButtonStyle.Primary : ButtonStyle.Secondary,
-        })
-      );
-    }
-  }
-  container.addActionRowComponents(new ActionRowBuilder().addComponents(...buttons));
-
-  if (isActive) {
-    const presenceSelect = new StringSelectMenuBuilder()
-      .setCustomId("apar_status_presenca")
-      .setPlaceholder("Presença do bot")
-      .addOptions(
-        Object.entries(PRESENCE_STATUS).map(([value, p]) => ({
-          label: p.label,
-          description: p.description,
-          value,
-          default: value === (cfg.presenceStatus || "online"),
-        }))
-      );
-    container.addActionRowComponents(new ActionRowBuilder().addComponents(presenceSelect));
-  }
-
+function withCollapsible(container, items) {
+  const toJSON = container.toJSON.bind(container);
+  container.toJSON = (...args) => {
+    const json = toJSON(...args);
+    json.components = [...(json.components ?? []), { type: COLLAPSIBLE_TYPE, items }];
+    return json;
+  };
   return container;
 }
 
-// cfg = config salvo do bot · statusText = o que o bot mostra agora · waiting = campo esperando texto no chat
-function buildStatusPanel({ cfg, statusText, waiting = null }) {
-  const active = activeKind(cfg);
+const collapsibleItem = (label, description, components, expanded) => ({
+  label: label.slice(0, 100),
+  description: String(description).replaceAll("`", "").slice(0, 100),
+  expanded: Boolean(expanded),
+  components: components.map((c) => c.toJSON()),
+});
 
-  const header = new ContainerBuilder().addTextDisplayComponents(
-    text(
-      [
-        "## Status",
-        "-# Você está na aba de configurações de **Status** do bot. Só um status fica ativo por vez.",
-        `**Atual:** \`${short(statusText)}\``,
-      ].join("\n")
+const row = (...components) => new ActionRowBuilder().addComponents(...components);
+
+function avatarItem({ hasAvatar, hasBanner }, open) {
+  return collapsibleItem(
+    "Avatar e Banner",
+    `Avatar: ${yesNo(hasAvatar)} · Banner: ${yesNo(hasBanner)}`,
+    [
+      text(`**Foto de perfil e capa do bot**\n-# png, jpg, gif ou webp (arquivo ou link). O Discord limita trocas frequentes.`),
+      row(
+        button("apar_avatar_set", "Definir avatar", { disabled: hasAvatar }),
+        button("apar_avatar_del", "Remover avatar", { style: ButtonStyle.Danger, disabled: !hasAvatar }),
+        button("apar_banner_set", "Definir banner", { disabled: hasBanner }),
+        button("apar_banner_del", "Remover banner", { style: ButtonStyle.Danger, disabled: !hasBanner })
+      ),
+    ],
+    open === "avatar"
+  );
+}
+
+function prefixoItem({ prefix }, open) {
+  const p = short(prefix, 5);
+  return collapsibleItem(
+    "Prefixo",
+    `Atual: ${p}`,
+    [
+      item(
+        [
+          "**Prefixo dos comandos de texto**",
+          `-# Atual: \`${p}\` · exemplos: \`${p}menu\` · \`${p}limpar\` · \`${p}regras\``,
+          "-# Até 5 caracteres, sem espaços. Vale para este servidor.",
+        ],
+        "apar_prefixo_set"
+      ),
+    ],
+    open === "prefixo"
+  );
+}
+
+function nomeItem({ name }, open) {
+  return collapsibleItem(
+    "Nome",
+    `Atual: ${short(name, 32)}`,
+    [
+      item(
+        [
+          "**Nome de exibição do bot**",
+          `-# Atual: \`${short(name, 32)}\` · de 2 a 32 caracteres. O Discord limita trocas de nome com frequência.`,
+        ],
+        "apar_nome_set"
+      ),
+    ],
+    open === "nome"
+  );
+}
+
+// Status: um seletor escolhe o tipo (ou desativa); só um fica ativo por vez. Os campos são editados no próprio painel,
+// sem modal: o botão pede para enviar o valor no chat (veja handlers/aparenciaHandlers.js).
+function statusItem({ cfg, statusText, waiting }, open) {
+  const active = activeKind(cfg);
+  const lines = ["**Atividade exibida abaixo do nome**", `-# Só um status fica ativo por vez. Atual: \`${short(statusText)}\``];
+
+  const components = [];
+  if (active) {
+    const fields = statusFields(active);
+    lines.push(`-# ${ACTIVITY_TYPES[active].hint}`);
+    lines.push(fields.map((f) => `**${f.label}:** \`${short(cfg[CFG_KEY[f.field]])}\``).join(" · "));
+    const missing = missingFields(cfg);
+    if (missing.length) lines.push(`-# Defina o(s) campo(s) pendente(s) para o status aparecer: **${missing.join(", ")}**.`);
+    const waitingField = fields.find((f) => f.field === waiting);
+    if (waitingField) {
+      lines.push(`-# Envie no chat ${waitingField.ask} (até ${STATUS_TEXT_MAX} caracteres). Você tem 60s · digite \`cancelar\` para sair.`);
+    }
+  }
+  components.push(text(lines.join("\n")));
+
+  components.push(
+    row(
+      new StringSelectMenuBuilder()
+        .setCustomId("apar_status_tipo")
+        .setPlaceholder("Tipo de status")
+        .addOptions([
+          { label: "Sem status", description: "Desativa o status do bot", value: "none", default: !active },
+          ...Object.entries(ACTIVITY_TYPES).map(([value, info]) => ({
+            label: info.label,
+            description: info.hint.slice(0, 100),
+            value,
+            default: value === active,
+          })),
+        ])
     )
   );
 
-  const modules = Object.keys(ACTIVITY_TYPES).map((kind) => buildStatusModule({ kind, cfg, active, waiting }));
+  if (active) {
+    components.push(
+      row(
+        ...statusFields(active).map((f) =>
+          button(`apar_st_edit:${f.field}`, f.label, { style: waiting === f.field ? ButtonStyle.Primary : ButtonStyle.Secondary })
+        )
+      )
+    );
+    components.push(
+      row(
+        new StringSelectMenuBuilder()
+          .setCustomId("apar_status_presenca")
+          .setPlaceholder("Presença do bot")
+          .addOptions(
+            Object.entries(PRESENCE_STATUS).map(([value, pr]) => ({
+              label: pr.label,
+              description: pr.description,
+              value,
+              default: value === (cfg.presenceStatus || "online"),
+            }))
+          )
+      )
+    );
+  }
 
-  // Container só com o Voltar (sem separador, para economizar componentes); o /menu o move para fora
-  const back = new ContainerBuilder().addActionRowComponents(buildBackButton("apar_back"));
-
-  return [header, ...modules, back];
+  return collapsibleItem("Status", `${active ? ACTIVITY_TYPES[active].label : "Sem status"} · ${short(statusText, 50)}`, components, open === "status");
 }
 
-module.exports = {
-  buildAparenciaPanel,
-  buildAvatarBannerPanel,
-  buildPrefixoPanel,
-  buildNomePanel,
-  buildStatusPanel,
-};
+// state: { prefix, name, statusText, avatarURL, hasAvatar, hasBanner, cfg }
+// opts:  { open: "avatar" | "prefixo" | "nome" | "status", waiting: campo esperando texto no chat }
+function buildAparenciaPanel(state, { open = null, waiting = null } = {}) {
+  const { prefix, name, statusText, avatarURL, hasAvatar, hasBanner } = state;
+  const ctx = { ...state, waiting };
+
+  const panel = new ContainerBuilder()
+    .addTextDisplayComponents(
+      text("## Aparência do bot"),
+      text("-# Personalize a identidade do bot: avatar, banner, prefixo, nome e status. Abra um item abaixo para editar.")
+    )
+    .addSeparatorComponents(sep())
+    .addSectionComponents(
+      itemWithThumb(
+        [
+          [
+            "**Visão geral**",
+            `**Nome:** \`${short(name)}\` · **Prefixo:** \`${short(prefix)}\``,
+            `**Status:** \`${short(statusText)}\``,
+            `**Avatar:** \`${yesNo(hasAvatar)}\` · **Banner:** \`${yesNo(hasBanner)}\``,
+          ].join("\n"),
+        ],
+        avatarURL
+      )
+    );
+
+  withCollapsible(panel, [avatarItem(ctx, open), prefixoItem(ctx, open), nomeItem(ctx, open), statusItem(ctx, open)]);
+
+  // Fora do container: Home (menu principal, com o botão Funções) e ⬅️ (aba de categorias)
+  const nav = new ActionRowBuilder().addComponents(iconButton("back_main", EMOJI.home), iconButton("back_sistemas", EMOJI.categories));
+
+  return [panel, nav];
+}
+
+module.exports = { buildAparenciaPanel };

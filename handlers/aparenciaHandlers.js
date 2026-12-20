@@ -17,13 +17,7 @@ const {
   applyPresence,
   describePresence,
 } = require("../utils/botPresence");
-const {
-  buildAparenciaPanel,
-  buildAvatarBannerPanel,
-  buildPrefixoPanel,
-  buildNomePanel,
-  buildStatusPanel,
-} = require("../ui/aparencia");
+const { buildAparenciaPanel } = require("../ui/aparencia");
 const {
   buildImageModal,
   buildPrefixoModal,
@@ -70,10 +64,10 @@ async function summaryState(interaction) {
   };
 }
 
-// Tela do Status (sempre lida do banco na hora). waiting = campo esperando texto no chat.
-async function statusView(client, { waiting = null } = {}) {
+// Painel único (tudo lido na hora). open = item do menu expansível que fica aberto; waiting = campo esperando texto no chat.
+async function mainView(interaction, { open = null, waiting = null } = {}) {
   const cfg = await getBotConfig();
-  return buildStatusPanel({ cfg, statusText: describePresence(client), waiting });
+  return buildAparenciaPanel({ ...(await summaryState(interaction)), cfg }, { open, waiting });
 }
 
 // ---------- Status: texto digitado no chat (sem modal) ----------
@@ -98,7 +92,7 @@ async function captureStatusText(interaction, kind, fieldInfo) {
   const channel = interaction.channel ?? (await client.channels.fetch(interaction.channelId).catch(() => null));
   if (!channel?.createMessageCollector) {
     await warn(interaction, "Não consegui ler suas mensagens neste canal. Abra o menu em um canal de texto do servidor.");
-    return interaction.editReply({ components: await statusView(client) }).catch(() => {});
+    return interaction.editReply({ components: await mainView(interaction, { open: "status" }) }).catch(() => {});
   }
 
   const collector = channel.createMessageCollector({
@@ -108,7 +102,7 @@ async function captureStatusText(interaction, kind, fieldInfo) {
   });
   pendingInput.set(user.id, collector);
 
-  const restore = async () => interaction.editReply({ components: await statusView(client) }).catch(() => {});
+  const restore = async () => interaction.editReply({ components: await mainView(interaction, { open: "status" }) }).catch(() => {});
 
   collector.on("collect", async (message) => {
     if (pendingInput.get(user.id) === collector) pendingInput.delete(user.id);
@@ -150,7 +144,7 @@ async function captureStatusText(interaction, kind, fieldInfo) {
 // Chamado pelo menu principal (select "Aparência e prefixo")
 async function openAparencia(interaction) {
   if (!(await guard(interaction))) return;
-  const components = buildAparenciaPanel(await summaryState(interaction));
+  const components = await mainView(interaction);
   // Já estamos numa mensagem efêmera (voltou do menu principal e escolheu de novo): edita no lugar
   // em vez de abrir outra mensagem.
   if (interaction.message?.flags?.has(MessageFlags.Ephemeral)) {
@@ -167,25 +161,10 @@ async function handleAparenciaButton(interaction) {
   const { client } = interaction;
 
   switch (action) {
+    // Painéis antigos ainda abertos: voltam para o painel único
     case "apar_back":
-      return interaction.update({ components: buildAparenciaPanel(await summaryState(interaction)) });
-
-    case "apar_open": {
-      if (arg === "avatar") {
-        return interaction.update({ components: buildAvatarBannerPanel(await imageState(client)) });
-      }
-      if (arg === "prefixo") {
-        const prefix = await getPrefix(interaction.guild.id);
-        return interaction.update({ components: buildPrefixoPanel({ prefix }) });
-      }
-      if (arg === "nome") {
-        return interaction.update({ components: buildNomePanel({ name: client.user.username }) });
-      }
-      if (arg === "status") {
-        return interaction.update({ components: await statusView(client) });
-      }
-      return;
-    }
+    case "apar_open":
+      return interaction.update({ components: await mainView(interaction) });
 
     // ----- avatar / banner -----
     case "apar_avatar_set":
@@ -205,7 +184,7 @@ async function handleAparenciaButton(interaction) {
         console.error(`[APARENCIA] Erro ao remover ${kind}:`, err);
         await warn(interaction, `Não consegui remover o ${kind} agora. Tente novamente em instantes.`);
       }
-      return interaction.editReply({ components: buildAvatarBannerPanel(await imageState(client)) });
+      return interaction.editReply({ components: await mainView(interaction, { open: "avatar" }) });
     }
 
     // ----- prefixo / nome -----
@@ -232,7 +211,7 @@ async function handleAparenciaButton(interaction) {
         });
         await applyPresence(client, next);
       }
-      return interaction.update({ components: await statusView(client) });
+      return interaction.update({ components: await mainView(interaction, { open: "status" }) });
     }
 
     case "apar_st_off": {
@@ -250,7 +229,7 @@ async function handleAparenciaButton(interaction) {
         });
         await applyPresence(client, next);
       }
-      return interaction.update({ components: await statusView(client) });
+      return interaction.update({ components: await mainView(interaction, { open: "status" }) });
     }
 
     case "apar_st_edit": {
@@ -258,9 +237,9 @@ async function handleAparenciaButton(interaction) {
       const cfg = await getBotConfig();
       const kind = activeKind(cfg);
       const fieldInfo = kind ? statusFields(kind).find((f) => f.field === arg) : null;
-      if (!fieldInfo) return interaction.update({ components: await statusView(client) });
+      if (!fieldInfo) return interaction.update({ components: await mainView(interaction, { open: "status" }) });
 
-      await interaction.update({ components: await statusView(client, { waiting: arg }) });
+      await interaction.update({ components: await mainView(interaction, { open: "status", waiting: arg }) });
       return captureStatusText(interaction, kind, fieldInfo);
     }
 
@@ -274,13 +253,35 @@ async function handleAparenciaButton(interaction) {
 async function handleAparenciaSelect(interaction) {
   if (!(await guard(interaction))) return;
 
+  // Seletor de tipo: ativa o escolhido (desativando o anterior, e guardando o que estava preenchido) ou desativa tudo
+  if (interaction.customId === "apar_status_tipo") {
+    const value = interaction.values[0];
+    if (value !== "none" && !ACTIVITY_TYPES[value]) return;
+    cancelPendingInput(interaction.user.id);
+    const cfg = await getBotConfig();
+    const current = activeKind(cfg);
+    if (value !== (current ?? "none")) {
+      const modules = current ? { [`presenceModules.${current}`]: moduleValues(cfg) } : {};
+      const saved = value === "none" ? {} : (cfg.presenceModules ?? {})[value] ?? {};
+      const next = await saveBotConfig({
+        ...modules,
+        presenceActivity: value,
+        presenceName: saved.name ?? null,
+        presenceState: saved.state ?? null,
+        presenceUrl: saved.url ?? null,
+      });
+      await applyPresence(interaction.client, next);
+    }
+    return interaction.update({ components: await mainView(interaction, { open: "status" }) });
+  }
+
   if (interaction.customId === "apar_status_presenca") {
     const value = interaction.values[0];
     if (!PRESENCE_STATUS[value]) return;
     cancelPendingInput(interaction.user.id);
     const cfg = await saveBotConfig({ presenceStatus: value });
     await applyPresence(interaction.client, cfg);
-    return interaction.update({ components: await statusView(interaction.client) });
+    return interaction.update({ components: await mainView(interaction, { open: "status" }) });
   }
 }
 
@@ -321,7 +322,7 @@ async function handleImageModal(interaction, kind) {
     );
   }
 
-  return interaction.editReply({ components: buildAvatarBannerPanel(await imageState(client)) });
+  return interaction.editReply({ components: await mainView(interaction, { open: "avatar" }) });
 }
 
 async function handleAparenciaModal(interaction) {
@@ -347,7 +348,7 @@ async function handleAparenciaModal(interaction) {
       const config = await getGuildConfig(interaction.guild.id);
       config.prefix = prefix;
       await config.save();
-      return interaction.update({ components: buildPrefixoPanel({ prefix }) });
+      return interaction.update({ components: await mainView(interaction, { open: "prefixo" }) });
     }
 
     case "apar_modal_nome": {
@@ -369,7 +370,7 @@ async function handleAparenciaModal(interaction) {
           "Não foi possível alterar o nome agora (o Discord limita trocas de nome com frequência)."
         );
       }
-      return interaction.editReply({ components: buildNomePanel({ name: client.user.username }) });
+      return interaction.editReply({ components: await mainView(interaction, { open: "nome" }) });
     }
 
     default:
