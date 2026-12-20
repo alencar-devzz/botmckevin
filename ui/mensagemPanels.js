@@ -71,17 +71,27 @@ function withCollapsible(container, items) {
 const optionRow = (title, sub, button) =>
   new SectionBuilder().addTextDisplayComponents(text(`**${title}**\n-# ${sub}`)).setButtonAccessory(button);
 
-// "Editar mensagem" (colar ID ou link de uma mensagem já enviada) e "Continuar rascunho"
+// Um único menu expansível "Continuar". Ao abrir: "Editar mensagem" (Escolher, que troca a tela pela dos botões
+// Colar ID / Colar link) e "Continuar o rascunho" (abre o editor).
+const pencilBtn = (id, label) => btn(id, label).setEmoji(E.pencil3);
+
 function buildStartMenu() {
   return [
-    collapsibleItem("Editar mensagem", "Muda uma que já está no canal", [
-      optionRow("Colar ID", "O ID de uma mensagem que eu já enviei", btn("msg:edit:id", "Colar ID")),
-      optionRow("Colar link", "O link da mensagem enviada", btn("msg:edit:link", "Colar link")),
-    ]),
-    collapsibleItem("Continuar rascunho", "Container · continua de onde parou", [
-      optionRow("Continuar rascunho", "Abre o editor do que você já estava montando", btn("msg:draft:continue", "Continuar", ButtonStyle.Primary)),
+    collapsibleItem("Continuar", "Rascunho ou mensagem enviada", [
+      optionRow("Editar mensagem", "Muda uma que já está no canal", pencilBtn("msg:go:editpick", "Escolher")),
+      optionRow("Continuar o rascunho", "Container · continua de onde parou", btn("msg:draft:continue", "Continuar").setEmoji(RIGHT_EMOJI)),
     ]),
   ];
+}
+
+// Tela que substitui o painel ao clicar em "Escolher": Colar ID e Colar link, botões à direita
+function buildEditPick() {
+  const pick = box()
+    .addTextDisplayComponents(text("## Editar mensagem\n-# Escolha como encontrar a mensagem que eu já enviei."))
+    .addSeparatorComponents(divider())
+    .addSectionComponents(optionRow("Colar ID", "O ID de uma mensagem já enviada", btn("msg:edit:id", "Colar ID")))
+    .addSectionComponents(optionRow("Colar link", "O link de uma mensagem já enviada", btn("msg:edit:link", "Colar link")));
+  return [pick, row(btn("msg:go:home", "Voltar"))];
 }
 
 const editLine = (guild, draft) =>
@@ -766,6 +776,7 @@ const VIEWS = {
   audio: buildAudioPanel,
   send: buildSendPanel,
   reset: buildResetConfirm,
+  editpick: buildEditPick,
 };
 
 // Visões que precisam do relatório de renderização (limites e problemas)
