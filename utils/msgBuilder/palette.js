@@ -29,6 +29,9 @@ const PALETTE = [
   { key: "preto", label: "Preto", hex: "#010101" },
 ];
 
+// Emoji "palette" do próprio bot (o mesmo do atalho Aparência do /mensagem)
+const PALETTE_EMOJI = { name: "palette", id: "1579377343821254716" };
+
 const NONE = "none";
 const CUSTOM = "custom"; // "Outra cor": abre o seletor de cor do Discord
 const PREFIX = "p_"; // valor das opções da paleta (evita choque com as chaves antigas de COLORS)
@@ -79,7 +82,7 @@ function colorOptions(color) {
   return [
     withEmoji(NONE, { label: "Sem cor", description: "Sem barra de cor", value: NONE, default: !color }),
     ...PALETTE.map((c) => withEmoji(c.key, { label: c.label, description: c.hex, value: PREFIX + c.key, default: picked?.key === c.key })),
-    { label: "Outra cor", description: "Escolha qualquer cor na paleta", value: CUSTOM, emoji: { name: "🎨" }, default: isCustom },
+    { label: "Outra cor", description: "Escolha qualquer cor na paleta", value: CUSTOM, emoji: PALETTE_EMOJI, default: isCustom },
   ];
 }
 
