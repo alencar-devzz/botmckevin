@@ -171,10 +171,7 @@ function buildOverview({ guild, draft, report }) {
       { label: "Publicar", description: "Escolher o canal e publicar", value: "send" },
     ]);
 
-  const head = withCollapsible(
-    header("Criador de mensagens", { intro: "Escolha uma área para editar o seu rascunho.", rows: [row(nav)] }),
-    buildStartMenu()
-  );
+  const head = header("Criador de mensagens", { intro: "Escolha uma área para editar o seu rascunho.", rows: [row(nav)] });
 
   const rascunho = box().addTextDisplayComponents(
     text(
@@ -196,7 +193,7 @@ function buildOverview({ guild, draft, report }) {
   // Botão só com o emoji (pincel), ao lado direito do texto
   const editBlocks = new ButtonBuilder()
     .setCustomId("msg:go:blocks")
-    .setEmoji({ id: "1576685999700967456", name: "brush" })
+    .setEmoji({ id: "1581545257869377596", name: "pencil3" })
     .setStyle(ButtonStyle.Secondary);
 
   const montagem = box()
@@ -208,9 +205,11 @@ function buildOverview({ guild, draft, report }) {
     .addSectionComponents(
       new SectionBuilder()
         .addTextDisplayComponents(text("**Áudio**\n-# arquivo de áudio ou vídeo enviado junto com a mensagem"))
-        .setButtonAccessory(iconBtn("msg:go:audio", RIGHT_EMOJI))
-    )
-    .addActionRowComponents(row(btn("msg:prev", "Ver prévia")));
+        .setButtonAccessory(btn("msg:go:audio", "Audio"))
+    );
+
+  // Menu expansível no fim do último container
+  withCollapsible(montagem, buildStartMenu());
 
   return [head, rascunho, montagem, row(btn("msg:close", "Fechar"))];
 }
