@@ -161,54 +161,35 @@ function buildOverview({ guild, draft, report }) {
   const filled = draft.blocks.filter(blockHasContent).length;
   const channel = draft.channelId && guild.channels.cache.has(draft.channelId) ? `<#${draft.channelId}>` : "`não escolhido`";
 
+  // Mesmo estilo do painel de referência (sem as imagens): um container com barra azul na lateral; título, caminho
+  // e marcadores com ícone (cada um num texto próprio); embaixo o menu expansível, sem separador antes.
   const layoutName = MSG_LAYOUTS[draft.blocks[0]?.layout]?.label ?? "Container";
-  const summary = [
-    "## Criador de mensagens",
-    "-# Menu › **Criador de mensagens**",
-    `- Rascunho · **${layoutName}** com ${draft.blocks.length} ${draft.blocks.length === 1 ? "bloco" : "blocos"}`,
+  const EM = (e) => `<:${e.name}:${e.id}>`;
+  const bullets = [
+    `- ${EM(E.pencil3)} Rascunho · **${layoutName}** com ${draft.blocks.length} ${draft.blocks.length === 1 ? "bloco" : "blocos"}`,
     draft.editTarget
-      ? `  - Editando uma [mensagem enviada](https://discord.com/channels/${guild.id}/${draft.editTarget.channelId}/${draft.editTarget.messageId})`
-      : `  - Canal de envio: ${channel}`,
+      ? `  - ${EM(E.more)} Editando uma [mensagem enviada](https://discord.com/channels/${guild.id}/${draft.editTarget.channelId}/${draft.editTarget.messageId})`
+      : `  - ${EM(E.more)} Canal de envio: ${channel}`,
   ].join("\n");
 
-  // Estilo do painel de referência: título, caminho e resumo no topo; embaixo, o menu expansível (Collapsible)
-  const head = box().addTextDisplayComponents(text(summary)).addSeparatorComponents(divider());
-
-  const rascunho = box().addTextDisplayComponents(
-    text(
-      [
-        "### Rascunho",
-        `**Blocos**  \`${draft.blocks.length} de ${LIMITS.blocks}\`  (${filled} com conteúdo)`,
-        `**Texto**  \`${num(totalTextLength(draft.blocks))} de ${num(LIMITS.textTotal)}\` caracteres`,
-        `**Imagens**  \`${images}\`  ·  **Botões**  \`${buttons}\``,
-        `**Áudio**  ${draft.audio.source ? `\`${clip(draft.audio.name ?? "arquivo", 60)}\`` : "`nenhum`"}`,
-        `**Canal de envio**  ${channel}`,
-        ...editLine(guild, draft),
-        `**Situação**  ${report.ready ? "`Pronto para enviar`" : "`Incompleto`"}`,
-        ...report.problems.map((p) => `-# ${p}`),
-        ...report.warnings.map((w) => `-# ${w}`),
-      ].join("\n")
-    )
-  );
+  const head = box()
+    .addTextDisplayComponents(text("## Criador de mensagens"), text("-# Menu › **Criador de mensagens**"), text(bullets));
 
   // Botões só com o emoji de lápis, sem texto, ao lado direito de cada linha
   const pencil = (id) => new ButtonBuilder().setCustomId(id).setEmoji(E.pencil3).setStyle(ButtonStyle.Secondary);
 
+  // Um único botão, só com o lápis, que abre o editor (Áudio e Publicar ficam dentro do editor)
   const montar = collapsibleItem(
-    "Montar",
-    "Conteúdo, áudio ou publicação",
-    [
-      optionRow("Conteúdo visual", "texto, mídia e aparência de cada bloco", pencil("msg:go:blocks")),
-      optionRow("Áudio", "arquivo de áudio ou vídeo enviado junto com a mensagem", pencil("msg:go:audio")),
-      optionRow("Publicar", "escolher o canal e publicar (ou salvar a edição)", pencil("msg:go:send")),
-    ],
+    "Criar",
+    "Texto, mídia, aparência e botões",
+    [optionRow("Editar mensagem", "Monte os blocos da sua mensagem", pencil("msg:go:blocks"))],
     true
   );
 
-  // Um único Collapsible no fim do container principal: "Montar" já aberto e "Continuar" fechado
+  // Um único Collapsible no fim do container principal: "Criar" já aberto e "Continuar" fechado
   withCollapsible(head, [montar, ...buildStartMenu()]);
 
-  return [head, rascunho, row(btn("msg:close", "Fechar"))];
+  return [head, row(btn("msg:close", "Fechar"))];
 }
 
 // ---------- conteúdo visual (tela para onde o editor volta) ----------
@@ -369,7 +350,12 @@ function buildBlocks({ draft }) {
         .setButtonAccessory(iconBtn(`msg:go:${part.view}`, part.emoji))
     );
   }
-  hub.addSeparatorComponents(divider());
+  hub.addActionRowComponents(
+    row(
+      btn("msg:go:audio", draft.audio.source ? "Áudio (anexado)" : "Áudio"),
+      btn("msg:go:send", draft.editTarget ? "Salvar edição" : "Publicar", ButtonStyle.Success)
+    )
+  );
   hub.addSectionComponents(
     new SectionBuilder()
       .addTextDisplayComponents(text("**Prévia completa**\n-# Confira todos os blocos, imagens e botões antes de publicar."))
@@ -781,7 +767,9 @@ const NEEDS_REPORT = new Set(["home", "send"]);
 function buildView(view, ctx) {
   const components = (VIEWS[view] ?? VIEWS.home)(ctx);
   // Aviso curto logo abaixo do cabeçalho
-  if (ctx.note) components.splice(1, 0, box().addTextDisplayComponents(text(ctx.note)));
+  // No editor (que já usa quase todos os 40 componentes) o aviso entra no cabeçalho, sem container extra
+  if (ctx.note && view === "blocks") components[0].addTextDisplayComponents(text(ctx.note));
+  else if (ctx.note) components.splice(1, 0, box().addTextDisplayComponents(text(ctx.note)));
   return components;
 }
 
