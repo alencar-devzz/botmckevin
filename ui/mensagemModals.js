@@ -126,6 +126,37 @@ function buildButtonModal(index, data) {
   );
 }
 
+// Editar uma mensagem já enviada: colar o ID ou o link dela
+function buildEditIdModal() {
+  return modal(
+    "msg:modal:editid",
+    "Editar mensagem",
+    textLabel({
+      id: "ref",
+      label: "ID da mensagem",
+      description: "Botão direito na mensagem > Copiar ID da mensagem.",
+      max: 25,
+      required: true,
+      placeholder: "123456789012345678",
+    })
+  );
+}
+
+function buildEditLinkModal() {
+  return modal(
+    "msg:modal:editlink",
+    "Editar mensagem",
+    textLabel({
+      id: "ref",
+      label: "Link da mensagem",
+      description: "Botão direito na mensagem > Copiar link da mensagem.",
+      max: 200,
+      required: true,
+      placeholder: "https://discord.com/channels/...",
+    })
+  );
+}
+
 function buildAudioModal() {
   return modal(
     "msg:modal:audio",
@@ -221,6 +252,8 @@ module.exports = {
   buildColorModal,
   buildButtonModal,
   buildAudioModal,
+  buildEditIdModal,
+  buildEditLinkModal,
   buildResponseTextModal,
   buildResponseButtonModal,
 };

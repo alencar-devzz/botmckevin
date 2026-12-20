@@ -44,6 +44,51 @@ function header(title, { intro, rows = [] } = {}) {
 
 const notice = (content) => [box().addTextDisplayComponents(text(content))];
 
+// ---------- menu expansível (Collapsible, tipo 24) ----------
+// O discord.js 14 ainda não tem builder para ele, então o JSON é montado na mão e entra no fim do container
+// (mesmo método do Overflow Menu em ui/ticket.js). Abrir e fechar acontece só no cliente, sem interação.
+// Docs: https://docs.discord.com/developers/components/reference#collapsible
+const COLLAPSIBLE_TYPE = 24;
+
+const collapsibleItem = (label, description, sections, expanded = false) => ({
+  label: label.slice(0, 100),
+  description: description.slice(0, 100),
+  expanded,
+  components: sections.map((s) => s.toJSON()),
+});
+
+function withCollapsible(container, items) {
+  const toJSON = container.toJSON.bind(container);
+  container.toJSON = (...args) => {
+    const json = toJSON(...args);
+    json.components = [...(json.components ?? []), { type: COLLAPSIBLE_TYPE, items }];
+    return json;
+  };
+  return container;
+}
+
+// Seção com texto à esquerda e botão à direita
+const optionRow = (title, sub, button) =>
+  new SectionBuilder().addTextDisplayComponents(text(`**${title}**\n-# ${sub}`)).setButtonAccessory(button);
+
+// "Editar mensagem" (colar ID ou link de uma mensagem já enviada) e "Continuar rascunho"
+function buildStartMenu() {
+  return [
+    collapsibleItem("Editar mensagem", "Muda uma que já está no canal", [
+      optionRow("Colar ID", "O ID de uma mensagem que eu já enviei", btn("msg:edit:id", "Colar ID")),
+      optionRow("Colar link", "O link da mensagem enviada", btn("msg:edit:link", "Colar link")),
+    ]),
+    collapsibleItem("Continuar rascunho", "Container · continua de onde parou", [
+      optionRow("Continuar rascunho", "Abre o editor do que você já estava montando", btn("msg:draft:continue", "Continuar", ButtonStyle.Primary)),
+    ]),
+  ];
+}
+
+const editLine = (guild, draft) =>
+  draft.editTarget
+    ? [`**Editando**  [mensagem enviada](https://discord.com/channels/${guild.id}/${draft.editTarget.channelId}/${draft.editTarget.messageId})  ·  publicar salva nela`]
+    : [];
+
 // ---------- resumos ----------
 
 const currentBlock = (draft) => draft.blocks[draft.cursor];
@@ -116,7 +161,10 @@ function buildOverview({ guild, draft, report }) {
       { label: "Publicar", description: "Escolher o canal e publicar", value: "send" },
     ]);
 
-  const head = header("Criador de mensagens", { intro: "Escolha uma área para editar o seu rascunho.", rows: [row(nav)] });
+  const head = withCollapsible(
+    header("Criador de mensagens", { intro: "Escolha uma área para editar o seu rascunho.", rows: [row(nav)] }),
+    buildStartMenu()
+  );
 
   const rascunho = box().addTextDisplayComponents(
     text(
@@ -127,6 +175,7 @@ function buildOverview({ guild, draft, report }) {
         `**Imagens**  \`${images}\`  ·  **Botões**  \`${buttons}\``,
         `**Áudio**  ${draft.audio.source ? `\`${clip(draft.audio.name ?? "arquivo", 60)}\`` : "`nenhum`"}`,
         `**Canal de envio**  ${channel}`,
+        ...editLine(guild, draft),
         `**Situação**  ${report.ready ? "`Pronto para enviar`" : "`Incompleto`"}`,
         ...report.problems.map((p) => `-# ${p}`),
         ...report.warnings.map((w) => `-# ${w}`),
@@ -661,8 +710,15 @@ function buildSendPanel({ guild, draft, report }) {
   if (valid) picker.setDefaultChannels(draft.channelId);
 
   const destino = box()
-    .addTextDisplayComponents(text(`### Destino\n-# Onde a mensagem será publicada.\n**Canal**  ${valid ? `<#${draft.channelId}>` : "`não escolhido`"}`))
-    .addActionRowComponents(row(picker));
+    .addTextDisplayComponents(
+      text(
+        draft.editTarget
+          ? `### Destino\n-# Você está editando uma mensagem já enviada. Salvar troca o conteúdo dela (o áudio não é reenviado).\n**Mensagem**  [abrir](https://discord.com/channels/${guild.id}/${draft.editTarget.channelId}/${draft.editTarget.messageId})  em <#${draft.editTarget.channelId}>`
+          : `### Destino\n-# Onde a mensagem será publicada.\n**Canal**  ${valid ? `<#${draft.channelId}>` : "`não escolhido`"}`
+      )
+    );
+  if (!draft.editTarget) destino.addActionRowComponents(row(picker));
+  else destino.addActionRowComponents(row(btn("msg:edit:stop", "Parar de editar e criar nova")));
 
   const situacao = box()
     .addTextDisplayComponents(
@@ -678,7 +734,7 @@ function buildSendPanel({ guild, draft, report }) {
     )
     .addActionRowComponents(
       row(
-        btn("msg:send:go", "Publicar agora", ButtonStyle.Success).setDisabled(!report.ready || !valid),
+        btn("msg:send:go", draft.editTarget ? "Salvar edição" : "Publicar agora", ButtonStyle.Success).setDisabled(!report.ready || (!valid && !draft.editTarget)),
         btn("msg:prev", "Ver prévia"),
         btn("msg:send:reset", "Limpar rascunho", ButtonStyle.Danger)
       )

@@ -66,6 +66,11 @@ const messageDraftSchema = new Schema(
     channelId: { type: String, default: null },
     cursor: { type: Number, default: 0 },
     btnCursor: { type: Number, default: 0 }, // botão em edição na tela de resposta
+    // Mensagem já publicada que está sendo editada (vazio = rascunho novo). Publicar edita essa mensagem.
+    editTarget: {
+      channelId: { type: String, default: null },
+      messageId: { type: String, default: null },
+    },
   },
   { timestamps: true, minimize: false }
 );

@@ -3,6 +3,7 @@ const { ALL_STAFF_ROLE_IDS } = require("../utils/staffRoles");
 const store = require("../utils/msgBuilder/store");
 const { renderDraft, textLength, totalTextLength, parseEmoji } = require("../utils/msgBuilder/render");
 const respond = require("../utils/msgBuilder/response");
+const existing = require("../utils/msgBuilder/existing");
 const { buildView, buildNotice, buildMessageHome, VIEWS, NEEDS_REPORT } = require("../ui/mensagemPanels");
 const modals = require("../ui/mensagemModals");
 const palette = require("../utils/msgBuilder/palette");
@@ -119,7 +120,7 @@ async function preview(interaction, draft) {
 
 async function publish(interaction, draft) {
   const { guild, member, user } = interaction;
-  const channel = draft.channelId ? guild.channels.cache.get(draft.channelId) : null;
+  const channel = (draft.editTarget?.channelId ?? draft.channelId) ? guild.channels.cache.get(draft.editTarget?.channelId ?? draft.channelId) : null;
   if (!channel || ![ChannelType.GuildText, ChannelType.GuildAnnouncement].includes(channel.type)) {
     return notice(interaction, "Escolha um canal de texto válido para publicar.");
   }
@@ -152,6 +153,38 @@ async function publish(interaction, draft) {
     return notice(interaction, "Não consegui guardar as respostas dos botões. Tente publicar de novo.");
   }
   const final = responseIds.size ? await renderDraft(draft, { withData: true, responseIds }) : report;
+
+  // Modo edição: troca o conteúdo da mensagem já enviada em vez de criar outra
+  if (draft.editTarget) {
+    try {
+      const target = await channel.messages.fetch(draft.editTarget.messageId);
+      const wasV2 = target.flags.has(V2);
+      if (!final.components.length && !final.embeds.length) {
+        await respond.discardResponses([...responseIds.values()]).catch(() => {});
+        return notice(interaction, "Não há conteúdo para salvar. Adicione texto, imagem ou botão em algum bloco.");
+      }
+      if (wasV2 !== final.v2) {
+        await respond.discardResponses([...responseIds.values()]).catch(() => {});
+        return notice(
+          interaction,
+          `O Discord não deixa trocar entre embed e Componentes V2 numa mensagem já enviada. Use ${wasV2 ? "Container ou Apenas imagem" : "o formato Embed"} em todos os blocos.`
+        );
+      }
+      await target.edit({
+        ...(final.v2 ? { components: final.components, embeds: [], flags: V2 } : { embeds: final.embeds, components: [], content: null }),
+        files: final.files,
+        attachments: [],
+        allowedMentions: { parse },
+      });
+      await respond.purgeMessages([target.id]); // respostas antigas dos botões
+      await respond.attachResponses(responseIds, target.id);
+    } catch (err) {
+      console.error("[MENSAGEM] Erro ao editar:", err);
+      await respond.discardResponses([...responseIds.values()]).catch(() => {});
+      return notice(interaction, `Não consegui editar a mensagem. O Discord recusou a alteração.\n-# ${String(err.message).slice(0, 200)}`);
+    }
+    return show(interaction, draft, "send", `**Mensagem editada** em <#${channel.id}>  ·  [abrir mensagem](https://discord.com/channels/${guild.id}/${channel.id}/${draft.editTarget.messageId})`);
+  }
 
   let first = null;
   try {
@@ -242,6 +275,15 @@ async function handleMessageButton(interaction) {
   }
 
   if (customId === "msg:prev") return preview(interaction, draft);
+
+  // ----- editar mensagem enviada / continuar rascunho -----
+  if (customId === "msg:edit:id") return interaction.showModal(modals.buildEditIdModal());
+  if (customId === "msg:edit:link") return interaction.showModal(modals.buildEditLinkModal());
+  if (customId === "msg:draft:continue") return show(interaction, draft, "blocks");
+  if (customId === "msg:edit:stop") {
+    draft.editTarget = null;
+    return show(interaction, await persist(interaction, draft), "send", "Pronto. Agora o rascunho será publicado como uma mensagem nova.");
+  }
 
   // ----- blocos -----
   if (parts[1] === "blk") {
@@ -506,6 +548,35 @@ async function handleMessageModal(interaction) {
   const field = (id) => interaction.fields.getTextInputValue(id).trim();
 
   await interaction.deferUpdate(); // baixar arquivos pode demorar
+
+  // Editar uma mensagem já enviada: carrega o conteúdo dela no rascunho
+  if (key === "editid" || key === "editlink") {
+    const found = await existing.findMessage({
+      guild,
+      member: interaction.member,
+      ref: field("ref"),
+      preferred: draft.channelId,
+      byLink: key === "editlink",
+    });
+    if (found.error) return notice(interaction, found.error);
+
+    const imported = await existing.messageToBlocks(found.message, { guildId: guild.id, userId: user.id });
+    if (imported.error) return notice(interaction, imported.error);
+
+    // O rascunho atual é substituído pela mensagem escolhida
+    await store.dropSources(store.draftSources(draft));
+    draft.blocks = imported.blocks;
+    draft.audio = { source: null, name: null };
+    draft.cursor = 0;
+    draft.channelId = found.message.channelId;
+    draft.editTarget = { channelId: found.message.channelId, messageId: found.message.id };
+    const notes = [
+      `Editando [a mensagem](${found.message.url}) em <#${found.message.channelId}>. O rascunho anterior foi substituído.`,
+      ...(imported.skippedButtons ? ["-# Os botões dela não são importados: recrie-os em Botões se quiser mantê-los."] : []),
+      ...(imported.truncated ? [`-# Só os ${LIMITS.blocks} primeiros blocos foram importados.`] : []),
+    ];
+    return show(interaction, await persist(interaction, draft), "blocks", notes.join("\n"));
+  }
 
   if (key === "text") {
     const value = field("text");

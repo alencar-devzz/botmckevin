@@ -149,6 +149,7 @@ function normalize(doc) {
     blocks,
     audio: { source: doc?.audio?.source ?? null, name: doc?.audio?.name ?? null },
     channelId: doc?.channelId ?? null,
+    editTarget: doc?.editTarget?.messageId && doc?.editTarget?.channelId ? { channelId: String(doc.editTarget.channelId), messageId: String(doc.editTarget.messageId) } : null,
     cursor,
     btnCursor: Math.min(Math.max(Number(doc?.btnCursor) || 0, 0), Math.max(LIMITS.buttons - 1, 0)),
   };
