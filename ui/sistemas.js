@@ -46,7 +46,7 @@ function buildSistemasPanel() {
     {
       label: "Categorias",
       description: SISTEMAS.map((o) => o.label).join(", ").slice(0, 100),
-      expanded: false,
+      expanded: true,
       components: sections,
     },
   ];
