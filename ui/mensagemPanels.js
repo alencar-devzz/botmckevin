@@ -161,17 +161,18 @@ function buildOverview({ guild, draft, report }) {
   const filled = draft.blocks.filter(blockHasContent).length;
   const channel = draft.channelId && guild.channels.cache.has(draft.channelId) ? `<#${draft.channelId}>` : "`não escolhido`";
 
-  const nav = new StringSelectMenuBuilder()
-    .setCustomId("msg:nav")
-    .setPlaceholder("Escolha o que configurar")
-    .addOptions([
-      { label: "Resumo", description: "Situação do rascunho", value: "home", default: true },
-      { label: "Blocos", description: "Texto, mídia, aparência e botões", value: "blocks" },
-      { label: "Áudio", description: "Arquivo de áudio opcional", value: "audio" },
-      { label: "Publicar", description: "Escolher o canal e publicar", value: "send" },
-    ]);
+  const layoutName = MSG_LAYOUTS[draft.blocks[0]?.layout]?.label ?? "Container";
+  const summary = [
+    "## Criador de mensagens",
+    "-# Menu › **Criador de mensagens**",
+    `- Rascunho · **${layoutName}** com ${draft.blocks.length} ${draft.blocks.length === 1 ? "bloco" : "blocos"}`,
+    draft.editTarget
+      ? `  - Editando uma [mensagem enviada](https://discord.com/channels/${guild.id}/${draft.editTarget.channelId}/${draft.editTarget.messageId})`
+      : `  - Canal de envio: ${channel}`,
+  ].join("\n");
 
-  const head = header("Criador de mensagens", { intro: "Escolha uma área para editar o seu rascunho.", rows: [row(nav)] });
+  // Estilo do painel de referência: título, caminho e resumo no topo; embaixo, o menu expansível (Collapsible)
+  const head = box().addTextDisplayComponents(text(summary)).addSeparatorComponents(divider());
 
   const rascunho = box().addTextDisplayComponents(
     text(
@@ -190,28 +191,24 @@ function buildOverview({ guild, draft, report }) {
     )
   );
 
-  // Botão só com o emoji (pincel), ao lado direito do texto
-  const editBlocks = new ButtonBuilder()
-    .setCustomId("msg:go:blocks")
-    .setEmoji({ id: "1581545257869377596", name: "pencil3" })
-    .setStyle(ButtonStyle.Secondary);
+  // Botões só com o emoji de lápis, sem texto, ao lado direito de cada linha
+  const pencil = (id) => new ButtonBuilder().setCustomId(id).setEmoji(E.pencil3).setStyle(ButtonStyle.Secondary);
 
-  const montagem = box()
-    .addSectionComponents(
-      new SectionBuilder()
-        .addTextDisplayComponents(text("**Conteúdo visual**\n-# texto, mídia e aparência de cada bloco"))
-        .setButtonAccessory(editBlocks)
-    )
-    .addSectionComponents(
-      new SectionBuilder()
-        .addTextDisplayComponents(text("**Áudio**\n-# arquivo de áudio ou vídeo enviado junto com a mensagem"))
-        .setButtonAccessory(btn("msg:go:audio", "Audio"))
-    );
+  const montar = collapsibleItem(
+    "Montar",
+    "Conteúdo, áudio ou publicação",
+    [
+      optionRow("Conteúdo visual", "texto, mídia e aparência de cada bloco", pencil("msg:go:blocks")),
+      optionRow("Áudio", "arquivo de áudio ou vídeo enviado junto com a mensagem", pencil("msg:go:audio")),
+      optionRow("Publicar", "escolher o canal e publicar (ou salvar a edição)", pencil("msg:go:send")),
+    ],
+    true
+  );
 
-  // Menu expansível no fim do último container
-  withCollapsible(montagem, buildStartMenu());
+  // Um único Collapsible no fim do container principal: "Montar" já aberto e "Continuar" fechado
+  withCollapsible(head, [montar, ...buildStartMenu()]);
 
-  return [head, rascunho, montagem, row(btn("msg:close", "Fechar"))];
+  return [head, rascunho, row(btn("msg:close", "Fechar"))];
 }
 
 // ---------- conteúdo visual (tela para onde o editor volta) ----------
