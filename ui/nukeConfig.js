@@ -19,7 +19,7 @@ const { editorHeader, partSelectMenu, partHead, buildEditorHub, textBox, imageBo
 const { COLORS } = require("../utils/msgBuilder/store");
 const { group, addSetting, addSpreadRows, stateTag, tabsGroup } = require("./quickRows");
 const { addCollapsible } = require("../utils/collapsible");
-const { textLabel, uploadLabel, modal } = require("./modalHelpers");
+const { textLabel, uploadLabel, colorPickerLabel, modal } = require("./modalHelpers");
 const { MODE_LABEL, MODE_SHORT, VARIABLES, TOKENS, DEFAULTS } = require("../utils/nuke/defaults");
 const { parseColor, isUrl } = require("../utils/nuke/render");
 
@@ -340,14 +340,7 @@ function buildColorModal(cfg) {
   return modal(
     "nukecfg_modal:color",
     "Cor da mensagem",
-    textLabel({
-      id: "color",
-      label: "Cor em hexadecimal",
-      description: "Ex.: #5865F2. Vazio = sem cor (no embed, usa o azul padrão).",
-      max: 7,
-      value: cfg.color,
-      placeholder: "#5865F2",
-    })
+    colorPickerLabel({ id: "color", label: "Cor da mensagem", value: cfg.color })
   );
 }
 

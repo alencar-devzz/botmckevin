@@ -17,7 +17,7 @@ const { editorHeader, partSelectMenu, partHead, buildEditorHub, textBox, imageBo
 const { COLORS } = require("../utils/msgBuilder/store");
 const { SectionBuilder } = require("discord.js");
 const { group, addSetting, addSpreadRows, stateTag, tabsGroup } = require("./quickRows");
-const { textLabel, modal } = require("./modalHelpers");
+const { textLabel, colorPickerLabel, modal } = require("./modalHelpers");
 const { formatInterval } = require("../utils/bump/render");
 const { DISBOARD_ID, KIND_LABEL, VARIABLES, DEFAULT_SUCCESS_KEYWORDS } = require("../utils/bump/defaults");
 
@@ -447,14 +447,7 @@ function buildContainerStyleModal(cfg, kind) {
   return modal(
     `bumpcfg_modal:cstyle:${kind}`,
     `Cor e imagens: ${KIND_LABEL[kind]}`,
-    textLabel({
-      id: "color",
-      label: "Cor lateral do container (hex)",
-      description: "Ex.: #5865F2. Vazio = sem cor.",
-      max: 7,
-      value: m.containerColor,
-      placeholder: "#5865F2",
-    }),
+    colorPickerLabel({ id: "color", label: "Cor lateral do container", value: m.containerColor }),
     textLabel({ id: "thumbnail", label: "Imagem de canto (link)", description: "Só vale se \"Imagem de canto\" estiver em Link. " + url, max: 500, value: m.containerThumbnail }),
     textLabel({ id: "image", label: "Imagem grande (embaixo)", description: url, max: 500, value: m.containerImage })
   );
@@ -473,14 +466,7 @@ function buildEmbedModal(cfg, kind) {
       max: 4000,
       value: m.embedDescription,
     }),
-    textLabel({
-      id: "color",
-      label: "Cor (hex)",
-      description: "Ex.: #5865F2. Vazio = padrão.",
-      max: 7,
-      value: m.embedColor,
-      placeholder: "#5865F2",
-    }),
+    colorPickerLabel({ id: "color", label: "Cor da embed", value: m.embedColor }),
     textLabel({ id: "author", label: "Autor (texto no topo)", max: 256, value: m.embedAuthor }),
     textLabel({ id: "footer", label: "Rodapé", max: 2048, value: m.embedFooter })
   );
@@ -507,7 +493,7 @@ function buildHexModal(cfg, kind) {
   return modal(
     `bumpcfg_modal:hex:${kind}`,
     `Cor sob medida: ${KIND_LABEL[kind]}`,
-    textLabel({ id: "color", label: "Cor em hexadecimal", description: "Ex.: #FF8800. Vazio = sem cor (no Embed, a cor padrão).", max: 7, value: current, placeholder: "#FF8800" })
+    colorPickerLabel({ id: "color", label: "Cor", value: current })
   );
 }
 

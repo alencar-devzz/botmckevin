@@ -15,7 +15,7 @@ const {
 const { stateBtn } = require("./stateBtn");
 const { addBackButton } = require("./backButton");
 const { group, addSetting, addSpreadRows, stateTag, tabsGroup } = require("./quickRows");
-const { textLabel, selectLabel, modal } = require("./modalHelpers");
+const { textLabel, selectLabel, colorPickerLabel, modal } = require("./modalHelpers");
 const { SECTIONS, DEFAULT_TEXTS, STYLE_LABELS } = require("../utils/callHubDefaults");
 const { GROUPS, MESSAGES, DEFAULT_MESSAGES } = require("../utils/callHubMessages");
 const { partSelectMenu, partHead, buildEditorHub, textBox, thumbBox, addColorPick, addPartNav, addAction, addFormatSelect, backRow: kitBackRow } = require("./msgEditorKit");
@@ -495,7 +495,7 @@ function buildMainModal(cfg) {
       max: 300,
       value: footerNow,
     }),
-    textLabel({ id: "color", label: "Cor do painel", description: "Ex.: #5865F2. Vazio = sem cor.", max: 7, value: colorNow }),
+    colorPickerLabel({ id: "color", label: "Cor do painel", value: colorNow }),
     textLabel({
       id: "thumbnail",
       label: "Miniatura",
@@ -559,7 +559,7 @@ function buildColorModal(cfg) {
   return modal(
     "chcfg_modal:color",
     "Cor sob medida",
-    textLabel({ id: "color", label: "Cor da barra", description: "Ex.: #5865F2. Vazio = sem cor.", max: 7, value: colorHex(cfg) ?? undefined })
+    colorPickerLabel({ id: "color", label: "Cor da barra", value: colorHex(cfg) })
   );
 }
 

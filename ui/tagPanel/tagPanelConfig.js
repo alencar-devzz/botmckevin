@@ -15,7 +15,7 @@ const { ui } = require("../antiraid");
 const { addEditorFooter, backRow, buildEditorOverview, withAutoIcon } = require("../msgEditorKit");
 const { LAYOUTS, COLORS, BUTTON_STYLES, PLACES, colorLabel, parseHex, isStored } = require("../../utils/msgBuilder/store");
 const { textLength } = require("../../utils/msgBuilder/render");
-const { textLabel, selectLabel, uploadLabel, modal } = require("../modalHelpers");
+const { textLabel, selectLabel, uploadLabel, colorPickerLabel, modal } = require("../modalHelpers");
 const { LIMITS, DEFAULT_MESSAGE, stripEmoji, normalizePanel, panelName } = require("../../utils/tagPanel/message");
 const { LIMITS: MSG_LIMITS } = require("../../utils/msgBuilder/store");
 const { KINDS, MODES, VAR_HELP, getResponse, isCustom } = require("../../utils/tagPanel/responses");
@@ -533,15 +533,7 @@ function buildHexModal(panelId, current) {
   return modal(
     `tp_modal:hex:${panelId}`,
     "Cor personalizada",
-    textLabel({
-      id: "hex",
-      label: "Cor em HEX",
-      description: "Use #RRGGBB ou a forma curta #RGB.",
-      max: 7,
-      required: true,
-      value: parseHex(current) ?? "",
-      placeholder: "#5865F2",
-    })
+    colorPickerLabel({ id: "hex", label: "Cor", required: true, value: parseHex(current) })
   );
 }
 
@@ -608,15 +600,7 @@ function buildRespHexModal(panelId, kind, current) {
   return modal(
     `tp_modal:rp_hex:${panelId}:${kind}`,
     "Cor personalizada",
-    textLabel({
-      id: "hex",
-      label: "Cor em HEX",
-      description: "Use #RRGGBB ou a forma curta #RGB.",
-      max: 7,
-      required: true,
-      value: parseHex(current) ?? "",
-      placeholder: "#5865F2",
-    })
+    colorPickerLabel({ id: "hex", label: "Cor", required: true, value: parseHex(current) })
   );
 }
 

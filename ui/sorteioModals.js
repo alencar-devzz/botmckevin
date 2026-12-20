@@ -1,5 +1,5 @@
 const { TextInputStyle } = require("discord.js");
-const { textLabel, selectLabel, uploadLabel, modal } = require("./modalHelpers");
+const { textLabel, selectLabel, uploadLabel, colorPickerLabel, modal } = require("./modalHelpers");
 const D = require("../utils/sorteio/defaults");
 
 // Modais do /sorteio. IDs: "sr:m:<tipo>:<sorteio>[:<bloco>[:<qual>]]"
@@ -126,7 +126,7 @@ function hexModal(doc, b) {
   return modal(
     `sr:m:hx:${doc._id}:${b}`,
     "Cor da barra",
-    textLabel({ id: "hex", label: "Código da cor", description: "#RRGGBB ou #RGB.", max: 7, required: true, placeholder: "#7C5CFF" })
+    colorPickerLabel({ id: "hex", label: "Cor da barra", required: true })
   );
 }
 
@@ -209,7 +209,7 @@ function winHexModal(doc) {
   return modal(
     `sr:m:wh:${doc._id}`,
     "Cor da barra",
-    textLabel({ id: "hex", label: "Código da cor", description: "#RRGGBB ou #RGB.", max: 7, required: true, placeholder: "#57F287" })
+    colorPickerLabel({ id: "hex", label: "Cor da barra", required: true })
   );
 }
 

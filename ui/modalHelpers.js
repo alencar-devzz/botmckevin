@@ -117,8 +117,36 @@ function uploadLabel({ id, label, description, min = 0, max = 1, required = fals
   return wrapper;
 }
 
+// ---------- Color Picker (seletor de cor do Discord) ----------
+// Substitui o campo de texto de cor em hexadecimal. É um componente novo (tipo 28, em preview) que o discord.js ainda não
+// tem builder; por isso o Label sai como JSON, mas continua sendo um LabelBuilder e entra em modal(...) como qualquer outro.
+// No submit, interaction.fields.getTextInputValue(id) devolve "#RRGGBB" (ou "" se nada foi escolhido) — veja utils/colorPickerCompat.js.
+function colorToInt(value) {
+  if (value === null || value === undefined || value === "") return null;
+  if (typeof value === "number") return Number.isInteger(value) && value >= 0 && value <= 0xffffff ? value : null;
+  let hex = String(value).trim().replace(/^#/, "");
+  if (/^[0-9a-f]{3}$/i.test(hex)) hex = hex.split("").map((c) => c + c).join("");
+  return /^[0-9a-f]{6}$/i.test(hex) ? parseInt(hex, 16) : null;
+}
+
+// value: cor atual ("#RRGGBB", "#RGB" ou número) que já vem marcada no seletor; sem value, começa sem cor escolhida
+function colorPickerLabel({ id, label = "Cor", description = "Escolha qualquer cor na paleta.", value, required = false }) {
+  const def = colorToInt(value);
+  const json = {
+    type: 18, // Label
+    label: clip(label, 45),
+    ...(description ? { description: clip(description, 100) } : {}),
+    component: { type: 28, custom_id: id, required: Boolean(required), ...(def === null ? {} : { default: def }) },
+  };
+  const wrapper = new LabelBuilder()
+    .setLabel(json.label)
+    .setTextInputComponent(new TextInputBuilder().setCustomId(id).setStyle(TextInputStyle.Short).setMaxLength(7));
+  wrapper.toJSON = () => json;
+  return wrapper;
+}
+
 function modal(customId, title, ...labels) {
   return new ModalBuilder().setCustomId(customId).setTitle(title).addLabelComponents(...labels);
 }
 
-module.exports = { clip, textLabel, selectLabel, userSelectLabel, roleSelectLabel, uploadLabel, modal };
+module.exports = { clip, colorToInt, colorPickerLabel, textLabel, selectLabel, userSelectLabel, roleSelectLabel, uploadLabel, modal };

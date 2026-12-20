@@ -15,7 +15,7 @@ const {
 const { stateBtn } = require("./stateBtn");
 const { addBackButton } = require("./backButton");
 const { group, addSetting, addSpreadRows, stateTag, tabsGroup } = require("./quickRows");
-const { textLabel, modal } = require("./modalHelpers");
+const { textLabel, colorPickerLabel, modal } = require("./modalHelpers");
 const { vagalumeAvailable } = require("../utils/spotify/lyrics");
 const { DEFAULT_LABELS, DEFAULT_INFO_LABELS, INFO_OFFSET_STEP, INFO_OFFSET_MAX, PILL_OFFSET_STEP } = require("../utils/spotify/store");
 const { pillMaxOffset } = require("../utils/spotify/card");
@@ -586,9 +586,9 @@ const MODALS = {
     title: "Barra e bolinha",
     page: "colors",
     fields: [
-      { id: "barHex", type: "hex", label: "Cor da barra de progresso", description: "#rrggbb. Preencher ativa a barra personalizada.", placeholder: "#1ed760" },
-      { id: "trackHex", type: "hex", label: "Trilho (parte ainda não tocada)", description: "Vazio = branco translúcido.", placeholder: "#444444" },
-      { id: "knobHex", type: "hex", label: "Bolinha da barra", description: "Vazio = branca.", placeholder: "#ffffff" },
+      { id: "barHex", type: "hex", label: "Cor da barra de progresso", description: "Escolher uma cor ativa a barra personalizada.", placeholder: "#1ed760" },
+      { id: "trackHex", type: "hex", label: "Trilho (parte ainda não tocada)", description: "Sem escolher = branco translúcido.", placeholder: "#444444" },
+      { id: "knobHex", type: "hex", label: "Bolinha da barra", description: "Sem escolher = branca.", placeholder: "#ffffff" },
     ],
   },
   colors_text: {
@@ -606,11 +606,11 @@ const MODALS = {
     title: "Fundo, vidro e mensagem",
     page: "colors",
     fields: [
-      { id: "bgHex", type: "hex", label: "Fundo no lugar da capa", description: "Vazio = usa a capa da música.", placeholder: "#161616" },
-      { id: "bgHex2", type: "hex", label: "Segunda cor do degradê", description: "Só vale com o fundo acima. Vazio = fundo liso.", placeholder: "#262626" },
-      { id: "shadeHex", type: "hex", label: "Cor do escurecimento", description: "Vazio = preto.", placeholder: "#000000" },
-      { id: "glassHex", type: "hex", label: "Cor do vidro das faixas", description: "Vazio = preto.", placeholder: "#000000" },
-      { id: "containerHex", type: "hex", label: "Cor lateral da mensagem", description: "Faixa colorida do container. Vazio = sem cor.", placeholder: "#1ed760" },
+      { id: "bgHex", type: "hex", label: "Fundo no lugar da capa", description: "Sem escolher = usa a capa da música.", placeholder: "#161616" },
+      { id: "bgHex2", type: "hex", label: "Segunda cor do degradê", description: "Só vale com o fundo acima. Sem escolher = fundo liso.", placeholder: "#262626" },
+      { id: "shadeHex", type: "hex", label: "Cor do escurecimento", description: "Sem escolher = preto.", placeholder: "#000000" },
+      { id: "glassHex", type: "hex", label: "Cor do vidro das faixas", description: "Sem escolher = preto.", placeholder: "#000000" },
+      { id: "containerHex", type: "hex", label: "Cor lateral da mensagem", description: "Faixa colorida do container. Sem escolher = sem cor.", placeholder: "#1ed760" },
     ],
   },
   shape: {
@@ -671,7 +671,9 @@ function buildFieldsModal(kind, cfg) {
     `sptcfg_modal:${kind}`,
     spec.title,
     ...spec.fields.map((f) =>
-      textLabel({
+      f.type === "hex"
+        ? colorPickerLabel({ id: f.id, label: f.label, description: f.description, value: fieldValue(f, cfg) })
+        : textLabel({
         id: f.id,
         label: f.label,
         description: f.description,

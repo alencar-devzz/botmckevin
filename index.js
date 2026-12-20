@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { Client, GatewayIntentBits, Partials, Collection } = require("discord.js");
 require("./utils/componentStyle");
+require("./utils/colorPickerCompat").install(); // Color Picker nos modais de cor
 const mongoose = require("mongoose");
 const { connectDatabase } = require("./database/connect");
 const { startKeepAliveServer, stopKeepAliveServer } = require("./keepAlive");

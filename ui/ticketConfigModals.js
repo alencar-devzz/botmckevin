@@ -7,7 +7,7 @@ const {
   ARCHIVE_OPTIONS,
   colorToHex,
 } = require("../utils/ticketSettings");
-const { clip, textLabel, selectLabel, modal } = require("./modalHelpers");
+const { clip, textLabel, selectLabel, colorPickerLabel, modal } = require("./modalHelpers");
 const { FIELDS: STAFF_FIELDS, GROUPS: STAFF_GROUPS, COLOR_TITLES: STAFF_COLOR_TITLES } = require("../utils/ticketStaff");
 
 // Select "sem texto padrão": marcados = o campo, se ficar vazio, não usa o padrão e fica sem texto.
@@ -120,13 +120,11 @@ function buildColorModal(panel) {
         default: value === (current ?? (panel.color == null ? "none" : null)),
       })),
     }),
-    textLabel({
+    colorPickerLabel({
       id: "hex",
       label: "Cor personalizada (opcional)",
-      description: "Se preencher, vale no lugar da predefinida.",
-      max: 7,
+      description: "Se escolher, vale no lugar da predefinida.",
       value: current ? null : colorToHex(panel.color),
-      placeholder: "#00c853",
     })
   );
 }
@@ -389,13 +387,11 @@ function buildFieldColorModal(panel, fieldKey) {
         default: value === (current ?? (color == null ? "none" : null)),
       })),
     }),
-    textLabel({
+    colorPickerLabel({
       id: "hex",
       label: "Cor personalizada (opcional)",
-      description: "Se preencher, vale no lugar da predefinida.",
-      max: 7,
+      description: "Se escolher, vale no lugar da predefinida.",
       value: current ? null : colorToHex(color),
-      placeholder: "#00c853",
     })
   );
 }

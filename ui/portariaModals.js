@@ -1,5 +1,5 @@
 const { TextInputStyle } = require("discord.js");
-const { textLabel, selectLabel, modal } = require("./modalHelpers");
+const { textLabel, selectLabel, colorPickerLabel, modal } = require("./modalHelpers");
 const { buildImagesModal } = require("./ticketConfigModals");
 const { COLOR_PRESETS, colorToHex, MAX_IMAGES } = require("../utils/ticketSettings");
 const { FIELDS, DEFAULTS, THUMB_LABELS, isUrl } = require("../utils/portariaSettings");
@@ -81,13 +81,11 @@ function buildColorModal(kind, config) {
         default: value === (current ?? (color == null ? "none" : null)),
       })),
     }),
-    textLabel({
+    colorPickerLabel({
       id: "hex",
       label: "Cor personalizada (opcional)",
-      description: "Se preencher, vale no lugar da predefinida. Formato #RRGGBB.",
-      max: 7,
+      description: "Se escolher, vale no lugar da predefinida.",
       value: current || color == null ? null : colorToHex(color),
-      placeholder: "#ff00aa",
     })
   );
 }

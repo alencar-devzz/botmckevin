@@ -11,7 +11,7 @@ const {
   TextInputStyle,
 } = require("discord.js");
 const { addBackButton } = require("./backButton");
-const { textLabel, modal } = require("./modalHelpers");
+const { textLabel, colorPickerLabel, modal } = require("./modalHelpers");
 const { editorHeader, addEditorFooter, buildEditorHub, backRow, iconBtn, addColorPick } = require("./msgEditorKit");
 const { COLORS } = require("../utils/msgBuilder/store");
 const { DEFAULT_TEXTS } = require("../utils/roleManageDefaults");
@@ -411,14 +411,7 @@ function buildColorModal(cfg, part) {
   return modal(
     withPart("rmcfg_modal:color", part),
     "Cor do painel",
-    textLabel({
-      id: "color",
-      label: "Cor do painel",
-      description: "Ex.: #5865F2. Vazio = sem cor.",
-      max: 7,
-      required: false,
-      value: colorNowOf(cfg),
-    })
+    colorPickerLabel({ id: "color", label: "Cor do painel", value: colorNowOf(cfg) })
   );
 }
 
@@ -443,14 +436,7 @@ function buildOtherModal(cfg) {
   return modal(
     "rmcfg_modal:other",
     "Cor, miniatura e rodapé",
-    textLabel({
-      id: "color",
-      label: "Cor do painel",
-      description: "Ex.: #5865F2. Vazio = sem cor.",
-      max: 7,
-      required: false,
-      value: colorNow,
-    }),
+    colorPickerLabel({ id: "color", label: "Cor do painel", value: colorNow }),
     textLabel({
       id: "thumbnail",
       label: "Miniatura",
