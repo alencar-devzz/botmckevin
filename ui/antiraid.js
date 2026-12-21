@@ -94,7 +94,7 @@ function buildAntiRaidHome(guild, cfg) {
     )
   );
 
-  return [head, nucleo, modulos, row(btn("ar:open", "Abrir configurações", ButtonStyle.Primary), new ButtonBuilder().setCustomId("ar:home:refresh").setStyle(ButtonStyle.Secondary).setEmoji({ name: "update", id: "1584420532445519912", animated: true }))];
+  return [head, nucleo, modulos, row(btn("ar:open", "Abrir configurações", ButtonStyle.Primary), new ButtonBuilder().setCustomId("ar:home:refresh").setStyle(ButtonStyle.Secondary).setEmoji({ name: "reload", id: "1584704506061656104" }))];
 }
 
 // ---------- Menu geral (módulos agrupados) ----------

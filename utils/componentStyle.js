@@ -33,7 +33,7 @@ const isConfig = (c) =>
 const RESTORE = /restaur|resetar|reset/i;
 const isRestore = (b) => RESTORE.test(String(b.label ?? "")) || RESTORE.test(String(b.custom_id ?? ""));
 const isReload = (b) =>
-  b?.type === 2 && !b.custom_id?.startsWith("tcfg_s_") && !isRestore(b) && b.style !== 4 && (RELOAD.has(b.emoji?.id) || b.label === "Atualizar");
+  b?.type === 2 && !b.custom_id?.startsWith("tcfg_s_") && !isRestore(b) && !/^(ar:home|met):refresh/.test(b.custom_id ?? "") && b.style !== 4 && (RELOAD.has(b.emoji?.id) || b.label === "Atualizar");
 
 const iconOnly = (b) => {
   if (!b.emoji || !b.label || b.style === 3 || b.style === 4 || b.style === 5) return b;
