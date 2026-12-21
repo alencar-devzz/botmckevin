@@ -81,11 +81,11 @@ const presetKeyOf = (color) => Object.entries(PRESET_HEX).find(([, hex]) => hex 
 
 // ---------- Telas no estilo dos painéis de ticket ----------
 const E = {
-  edit: { name: "pencil", id: "1584411436342575154" },
-  gallery: { name: "image", id: "1584411444118818928" },
-  brush: { name: "pallet", id: "1584411480441364512" },
-  gear: { name: "settings", id: "1584411442172661910" },
-  lupa: { name: "serach", id: "1584411455589974016" },
+  edit: { name: "pencil", id: "1584703251796861101" },
+  gallery: { name: "image", id: "1584702751332630629" },
+  brush: { name: "pallet", id: "1584707401330860152" },
+  gear: { name: "settings", id: "1584707394238156831" },
+  lupa: { name: "search", id: "1584703724503306360" },
 };
 const { crumbLine } = require("./breadcrumb");
 const box = () => new ContainerBuilder();

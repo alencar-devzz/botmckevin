@@ -10,9 +10,9 @@ const {
   StringSelectMenuBuilder,
 } = require("discord.js");
 
-const HAMMER = "<:hammer:1584420538074402868>";
-const MEMBER = "<:member:1584411482194706512>";
-const HASHTAG = "<:hashtag:1584420540318351381>";
+const HAMMER = "<:hammer:1584707389331087522>";
+const MEMBER = "<:member:1584707391277244617>";
+const HASHTAG = "<:hashtag:1584707387447578665>";
 
 const PER_PAGE = 25; // limite de opções de um menu
 const BAR_WIDTH = 20;

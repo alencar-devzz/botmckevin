@@ -9,7 +9,7 @@ const {
 } = require("discord.js");
 
 // Emoji de check (emoji personalizado do servidor)
-const CHECK = "<:check:1584420542448926842>";
+const CHECK = "<:check:1584707398743105660>";
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content || "-").slice(0, 3800));
 const clip = (value, max) => String(value ?? "").slice(0, max);

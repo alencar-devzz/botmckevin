@@ -49,32 +49,32 @@ const {
 // ---------------------------------------------------------------------------
 
 const EMOJI = {
-  edit: { name: "pencil", id: "1584411436342575154" },
-  gallery: { name: "image", id: "1584411444118818928" },
-  pencil3: { name: "pencil", id: "1584411436342575154" },
-  brush: { name: "pallet", id: "1584411480441364512" },
-  up: { name: "up", id: "1584411471641714791" },
-  down: { name: "down", id: "1584411462552780941" },
-  left: { name: "left1", id: "1584426431314927687" },
-  right: { name: "right1", id: "1584426429339279400" },
-  gear: { name: "settings", id: "1584411442172661910" },
-  send: { name: "send", id: "1584411468017963060" },
-  back: { name: "return", id: "1584411460749107322" },
-  reload: { name: "reload", id: "1584411478688272424" },
-  lupa: { name: "serach", id: "1584411455589974016" },
-  trash: { name: "trash", id: "1584411453564125244" },
-  more: { name: "more", id: "1584411440209600592" },
-  touch: { name: "interaction", id: "1584411466277322782" },
-  on: { name: "on", id: "1584411451848925296" },
-  off: { name: "off", id: "1584411438301061221" },
+  edit: { name: "pencil", id: "1584703251796861101" },
+  gallery: { name: "image", id: "1584702751332630629" },
+  pencil3: { name: "pencil", id: "1584703251796861101" },
+  brush: { name: "pallet", id: "1584707401330860152" },
+  up: { name: "up", id: "1584705202215461015" },
+  down: { name: "down", id: "1584705204446568620" },
+  left: { name: "return2", id: "1584709488798076928" },
+  right: { name: "next", id: "1584709494133235943" },
+  gear: { name: "settings", id: "1584707394238156831" },
+  send: { name: "send", id: "1584703531645149194" },
+  back: { name: "return", id: "1584703641829376134" },
+  reload: { name: "reload", id: "1584704506061656104" },
+  lupa: { name: "search", id: "1584703724503306360" },
+  trash: { name: "trash", id: "1584707396855664860" },
+  more: { name: "more", id: "1584706072973938729" },
+  touch: { name: "interaction", id: "1584703034968252578" },
+  on: { name: "on", id: "1584704369755033760" },
+  off: { name: "off", id: "1584704367964192848" },
 };
 
 // Ícones dos marcadores das listas de texto (mesma família dos ícones dos botões)
 const mark = (emoji) => `<:${emoji.name}:${emoji.id}>`;
 const BULLET = {
   open: mark(EMOJI.touch),
-  structure: "<:hashtag:1584420540318351381>",
-  team: "<:member:1584411482194706512>",
+  structure: "<:hashtag:1584707387447578665>",
+  team: "<:member:1584707391277244617>",
   publish: mark(EMOJI.send),
 };
 

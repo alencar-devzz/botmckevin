@@ -15,7 +15,7 @@ const { modal, textLabel } = require("./modalHelpers");
 // /help — estilo "central de ajuda": categorias com seta que expande, tela de detalhe do comando e pesquisa.
 // Sem imagens. A lista é sempre montada a partir do client.commands (utils/helpRegistry.js).
 
-const EMOJI_PREV = { name: "left1", id: "1584426431314927687" };
+const EMOJI_PREV = { name: "return2", id: "1584709488798076928" };
 
 const SELECT_LIMIT = 25; // máximo de opções de um select do Discord
 const MAX_ITEMS = 10; // máximo de itens de um Collapsible

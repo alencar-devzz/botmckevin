@@ -33,14 +33,14 @@ const btn = (customId, label, style) => withAutoIcon(ui.btn(customId, label, sty
 
 // Setas de Anterior e Próxima
 const ARROW = {
-  prev: { name: "left1", id: "1584426431314927687" },
-  next: { name: "right1", id: "1584426429339279400" },
+  prev: { name: "return2", id: "1584709488798076928" },
+  next: { name: "next", id: "1584709494133235943" },
 };
 
 // Ícones do toggle geral (mesmos on4/off4 dos outros sistemas do /menu)
 const TOGGLE_EMOJI = {
-  on: { name: "on", id: "1584411451848925296" },
-  off: { name: "off", id: "1584411438301061221" },
+  on: { name: "on", id: "1584704369755033760" },
+  off: { name: "off", id: "1584704367964192848" },
 };
 
 const num = (n) => Number(n).toLocaleString("pt-BR");

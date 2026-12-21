@@ -6,7 +6,7 @@ const { createHash } = require("crypto");
 const { MessagePayload, MessageFlags } = require("discord.js");
 
 const CONFIG = /^(tcfg_|apar_|port_|autoroles_|pcfg_|chcfg_|clcfg_|sptcfg_|invcfg_|ausentes_|logs_|rmcfg_|bp_panel|bp_token|bp_home|tp_panel|tp_home|nukecfg_|bumpcfg_|pcall_|grl_|cat:|ar:|met:|fig:|emj:|msg:(?!deco:|pv:|r:))/;
-const RELOAD = new Set(["1584411478688272424", "1576686116386381984", "1569724363954065498"]);
+const RELOAD = new Set(["1584704506061656104", "1576686116386381984", "1569724363954065498"]);
 const MAX_CONTAINERS = 4;
 const MAX_COMPONENTS = 40;
 const MAX_TEXT = 3900;
@@ -60,7 +60,7 @@ const tidy = (content, isTitle) => {
   return lines.join("\n");
 };
 // Todo botão de voltar é só texto, sem o emoji
-const RETURN = "1584411460749107322";
+const RETURN = "1584703641829376134";
 const back = (node) => {
   if (node.type === 2 && node.emoji?.id === RETURN) {
     const { emoji, ...button } = node;

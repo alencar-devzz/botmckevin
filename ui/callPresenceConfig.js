@@ -19,8 +19,8 @@ const { PLACEHOLDERS } = require("../utils/callPresence/engine");
 // Dois recursos que funcionam separadamente: o bot conectado na call e a rotação do status do canal.
 
 // Mesmos ícones de ativar/desativar dos outros sistemas do /menu
-const ON_EMOJI = { name: "on", id: "1584411451848925296" };
-const OFF_EMOJI = { name: "off", id: "1584411438301061221" };
+const ON_EMOJI = { name: "on", id: "1584704369755033760" };
+const OFF_EMOJI = { name: "off", id: "1584704367964192848" };
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3000));
 const code = (value) => "`" + String(value ?? "—").replaceAll("`", "'") + "`";

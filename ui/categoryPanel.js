@@ -15,16 +15,16 @@ const {
 const PAGE_SIZE = 6;
 
 const EMOJI = {
-  home: { name: "home", id: "1584411476398182400" },
-  categories: { name: "left1", id: "1584426431314927687" },
-  prev: { name: "left1", id: "1584426431314927687" },
-  next: { name: "right1", id: "1584426429339279400" },
-  open: { name: "settings", id: "1584411442172661910" },
+  home: { name: "home", id: "1584702565201739899" },
+  categories: { name: "return2", id: "1584709488798076928" },
+  prev: { name: "return2", id: "1584709488798076928" },
+  next: { name: "next", id: "1584709494133235943" },
+  open: { name: "settings", id: "1584707394238156831" },
 };
 
 // Emojis de estado ao lado do nome de cada sistema (ON = ligado, OFF = desligado)
-const ON_EMOJI = "<:on:1584411451848925296>";
-const OFF_EMOJI = "<:off:1584411438301061221>";
+const ON_EMOJI = "<:on:1584704369755033760>";
+const OFF_EMOJI = "<:off:1584704367964192848>";
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3500));
 

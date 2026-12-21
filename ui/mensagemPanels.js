@@ -21,16 +21,16 @@ const num = (n) => Number(n).toLocaleString("pt-BR");
 
 // Emojis do próprio bot usados nos atalhos e nos botões de ícone do editor
 const E = {
-  more: { name: "more", id: "1584411440209600592" },
-  pencil3: { name: "pencil", id: "1584411436342575154" },
-  palette: { name: "pallet", id: "1584411480441364512" },
-  gallery: { name: "image", id: "1584411444118818928" },
-  brush: { name: "paint", id: "1584411473965359176" },
-  touch: { name: "interaction", id: "1584411466277322782" },
-  search: { name: "serach", id: "1584411455589974016" },
-  up: { name: "up", id: "1584411471641714791" },
-  down: { name: "down", id: "1584411462552780941" },
-  trash: { name: "trash", id: "1584411453564125244" },
+  more: { name: "more", id: "1584706072973938729" },
+  pencil3: { name: "pencil", id: "1584703251796861101" },
+  palette: { name: "pallet", id: "1584707401330860152" },
+  gallery: { name: "image", id: "1584702751332630629" },
+  brush: { name: "paint", id: "1584702838167048272" },
+  touch: { name: "interaction", id: "1584703034968252578" },
+  search: { name: "search", id: "1584703724503306360" },
+  up: { name: "up", id: "1584705202215461015" },
+  down: { name: "down", id: "1584705204446568620" },
+  trash: { name: "trash", id: "1584707396855664860" },
 };
 const iconBtn = (id, emoji, style = ButtonStyle.Secondary) => new ButtonBuilder().setCustomId(id).setEmoji(emoji).setStyle(style);
 
@@ -250,8 +250,8 @@ function blockParts(b) {
 // container da tela, entre separadores: voltar e avançar lado a lado e, logo abaixo, a prévia
 // com um resumo da parte que está aberta.
 const PART_ORDER = ["text", "media", "look", "btns"];
-const LEFT_EMOJI = { name: "left1", id: "1584426431314927687" };
-const RIGHT_EMOJI = { name: "right1", id: "1584426429339279400" };
+const LEFT_EMOJI = { name: "return2", id: "1584709488798076928" };
+const RIGHT_EMOJI = { name: "next", id: "1584709494133235943" };
 
 function addPartFooter(container, draft, current) {
   const at = PART_ORDER.indexOf(current);
@@ -441,8 +441,8 @@ function buildMediaPanel({ draft }) {
 
 // ---------- aparência ----------
 
-const ON_EMOJI = { name: "on", id: "1584411451848925296" };
-const OFF_EMOJI = { name: "off", id: "1584411438301061221" };
+const ON_EMOJI = { name: "on", id: "1584704369755033760" };
+const OFF_EMOJI = { name: "off", id: "1584704367964192848" };
 
 function buildLookPanel({ draft }) {
   const b = currentBlock(draft);

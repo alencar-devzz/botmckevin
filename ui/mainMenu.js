@@ -51,8 +51,8 @@ function withOverflowMenu(container, menu) {
   return container;
 }
 
-const MENU_EMOJI = "<:app:1584411449839722617>";
-const SEARCH_EMOJI = { name: "serach", id: "1584411455589974016" };
+const MENU_EMOJI = "<:app:1584704062517940375>";
+const SEARCH_EMOJI = { name: "search", id: "1584703724503306360" };
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3500));
 const code = (value) => "`" + String(value ?? "—").replaceAll("`", "'") + "`";

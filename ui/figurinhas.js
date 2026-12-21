@@ -26,19 +26,19 @@ const PAGE_SIZE = 8;
 
 // Mesmos emojis de voltar/avançar do /menu (ui/categoryPanel.js)
 const EMOJI = {
-  prev: { name: "left1", id: "1584426431314927687" },
-  next: { name: "right1", id: "1584426429339279400" },
+  prev: { name: "return2", id: "1584709488798076928" },
+  next: { name: "next", id: "1584709494133235943" },
 };
 // Emojis do próprio bot nos botões e nas opções do select
 const ICON = {
-  home: { name: "home", id: "1584411476398182400" },
-  file: { name: "file", id: "1584411448107344004" },
-  more: { name: "more", id: "1584411440209600592" },
-  pencil: { name: "pencil", id: "1584411436342575154" },
-  trash: { name: "trash", id: "1584411453564125244" },
-  import: { name: "send", id: "1584411468017963060" },
+  home: { name: "home", id: "1584702565201739899" },
+  file: { name: "file", id: "1584707061382385674" },
+  more: { name: "more", id: "1584706072973938729" },
+  pencil: { name: "pencil", id: "1584703251796861101" },
+  trash: { name: "trash", id: "1584707396855664860" },
+  import: { name: "send", id: "1584703531645149194" },
 };
-const CHECK = "<:check:1584420542448926842>";
+const CHECK = "<:check:1584707398743105660>";
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content || "-").slice(0, 3500));
 const clip = (value, max) => String(value ?? "").slice(0, max);

@@ -111,7 +111,7 @@ function addFooter(container, ctx) {
 }
 
 function roleEntryText(role) {
-  return [`<@&${role.id}>`, `<:member:1584411482194706512> ${role.members.size} membro(s)`, `<:note:1584411484170092694> **Permissões:** ${formatPermissions(role)}`].join("\n");
+  return [`<@&${role.id}>`, `<:member:1584707391277244617> ${role.members.size} membro(s)`, `<:note:1584411484170092694> **Permissões:** ${formatPermissions(role)}`].join("\n");
 }
 
 // Botão Remover/Adicionar. "enabledByState" = false quando a ação não faz sentido (já tem / não tem o cargo)
@@ -239,7 +239,7 @@ function buildHoldersView(ctx) {
     container.addTextDisplayComponents(text("Esse cargo não existe mais."));
     container.addSeparatorComponents(new SeparatorBuilder());
   } else {
-    container.addTextDisplayComponents(text(`**Cargo:** <@&${role.id}> · <:member:1584411482194706512> ${holders.length} membro(s)`));
+    container.addTextDisplayComponents(text(`**Cargo:** <@&${role.id}> · <:member:1584707391277244617> ${holders.length} membro(s)`));
     container.addSeparatorComponents(new SeparatorBuilder());
     if (!slice.length) {
       container.addTextDisplayComponents(text("Ninguém possui este cargo."));
