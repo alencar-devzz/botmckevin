@@ -26,8 +26,8 @@ const PAGE_SIZE = 8;
 
 // Mesmos emojis de voltar/avançar do /menu (ui/categoryPanel.js)
 const EMOJI = {
-  prev: { name: "left", id: "1584411464297484369" },
-  next: { name: "right", id: "1584411469951402105" },
+  prev: { name: "left1", id: "1584420534102270113" },
+  next: { name: "right1", id: "1584420535855489044" },
 };
 // Emojis do próprio bot nos botões e nas opções do select
 const ICON = {
@@ -38,7 +38,7 @@ const ICON = {
   trash: { name: "trash", id: "1584411453564125244" },
   import: { name: "send", id: "1584411468017963060" },
 };
-const CHECK = "<:check:1576686061860429884>";
+const CHECK = "<:check:1584420542448926842>";
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content || "-").slice(0, 3500));
 const clip = (value, max) => String(value ?? "").slice(0, max);

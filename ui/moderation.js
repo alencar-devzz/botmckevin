@@ -41,7 +41,7 @@ function buildConfirmPanel({
   const display = (content) => new TextDisplayBuilder().setContent(content);
 
   // Título e pergunta
-  container.addTextDisplayComponents(display(`## <:hammer:1576686047008526498> ${title}`), display(`-# ${question}`));
+  container.addTextDisplayComponents(display(`## <:hammer:1584420538074402868> ${title}`), display(`-# ${question}`));
   container.addSeparatorComponents(new SeparatorBuilder());
 
   // Usuário (menção que não pinga, por causa do allowedMentions) + ID, com a foto no canto
@@ -55,7 +55,7 @@ function buildConfirmPanel({
     .split("\n")
     .map((line) => `> ${line}`)
     .join("\n");
-  container.addTextDisplayComponents(display(`<:hashtag:1576686055740932290> **Motivo**\n${quoted}`));
+  container.addTextDisplayComponents(display(`<:hashtag:1584420540318351381> **Motivo**\n${quoted}`));
 
   // Executor + horário atual no formato nativo do Discord
   if (executorId) {
@@ -101,7 +101,7 @@ function buildDonePanel({ action, userId, executorId, reason, avatarUrl = null, 
   const display = (content) => new TextDisplayBuilder().setContent(content);
 
   container.addTextDisplayComponents(
-    display(`## <:hammer:1576686047008526498> ${DONE_TITLES[action] ?? "Ação concluída"}`),
+    display(`## <:hammer:1584420538074402868> ${DONE_TITLES[action] ?? "Ação concluída"}`),
     display(extra ? `Ação realizada com sucesso\n-# ${extra}` : "Ação realizada com sucesso")
   );
   container.addSeparatorComponents(new SeparatorBuilder());
@@ -113,7 +113,7 @@ function buildDonePanel({ action, userId, executorId, reason, avatarUrl = null, 
     .split("\n")
     .map((line) => `> ${line}`)
     .join("\n");
-  container.addTextDisplayComponents(display(`<:hashtag:1576686055740932290> **Motivo**\n${quoted}`));
+  container.addTextDisplayComponents(display(`<:hashtag:1584420540318351381> **Motivo**\n${quoted}`));
 
   const now = Math.floor(Date.now() / 1000);
   container.addTextDisplayComponents(display(`**Executor**\n<@${executorId}> · <t:${now}:f>`));

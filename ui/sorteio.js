@@ -27,12 +27,12 @@ const EMOJI = {
   send: "<:send:1584411468017963060>",
   back: "<:return:1584411460749107322>",
   home: "<:home:1584411476398182400>",
-  hashtag: "<:hashtag:1576686055740932290>",
+  hashtag: "<:hashtag:1584420540318351381>",
   clock: "<:clock:1584411458177859584>",
   settings: "<:settings:1584411442172661910>",
   member: "<:member:1584411482194706512>",
   more: "<:more:1584411440209600592>",
-  reload: "<:reload:1584411478688272424>",
+  reload: "<a:update:1584420532445519912>",
   reload2: "<:reload:1584411478688272424>",
   lupa: "<:serach:1584411455589974016>",
   on: "<:on:1584411451848925296>",
@@ -40,7 +40,7 @@ const EMOJI = {
   interaction: "<:interaction:1584411466277322782>",
   pencil2: "<:pencil:1584411436342575154>",
   trash: "<:trash:1584411453564125244>",
-  right: "<:right:1584411469951402105>",
+  right: "<:right1:1584420535855489044>",
 };
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3800));

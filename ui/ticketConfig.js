@@ -55,8 +55,8 @@ const EMOJI = {
   brush: { name: "pallet", id: "1584411480441364512" },
   up: { name: "up", id: "1584411471641714791" },
   down: { name: "down", id: "1584411462552780941" },
-  left: { name: "left", id: "1584411464297484369" },
-  right: { name: "right", id: "1584411469951402105" },
+  left: { name: "left1", id: "1584420534102270113" },
+  right: { name: "right1", id: "1584420535855489044" },
   gear: { name: "settings", id: "1584411442172661910" },
   send: { name: "send", id: "1584411468017963060" },
   back: { name: "return", id: "1584411460749107322" },
@@ -73,7 +73,7 @@ const EMOJI = {
 const mark = (emoji) => `<:${emoji.name}:${emoji.id}>`;
 const BULLET = {
   open: mark(EMOJI.touch),
-  structure: "<:hashtag:1576686055740932290>",
+  structure: "<:hashtag:1584420540318351381>",
   team: "<:member:1584411482194706512>",
   publish: mark(EMOJI.send),
 };

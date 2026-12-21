@@ -169,6 +169,18 @@ function restyle(components, messageId) {
   return [{ ...header, components: [...header.components, select] }, ...pages[current], ...nav];
 }
 
+// Nenhum botão azul ou vermelho: todos saem cinza. Roda por último para não mexer no layout acima.
+function gray(node) {
+  const c = json(node);
+  if (!c || typeof c !== "object") return c;
+  const out = { ...c };
+  if (out.type === 2 && (out.style === 1 || out.style === 4)) out.style = 2;
+  if (out.components) out.components = out.components.map(gray);
+  if (out.items) out.items = out.items.map(gray);
+  if (out.accessory) out.accessory = gray(out.accessory);
+  return out;
+}
+
 // Troca de página (chamado pelo interactionCreate)
 async function handlePage(interaction) {
   if (!interaction.customId?.startsWith("page:")) return false;
@@ -187,7 +199,7 @@ const original = MessagePayload.prototype.resolveBody;
 MessagePayload.prototype.resolveBody = function (...args) {
   if (!this.body && Array.isArray(this.options?.components)) {
     const messageId = this.target?.message?.id ?? this.target?.id;
-    this.options = { ...this.options, components: restyle(this.options.components, messageId) };
+    this.options = { ...this.options, components: restyle(this.options.components, messageId).map(gray) };
   }
   return original.apply(this, args);
 };

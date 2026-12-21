@@ -304,8 +304,8 @@ function buildSpotifyShape(cfg) {
 // Emojis dos botões de posição (cima, baixo, direita e esquerda)
 const UP_EMOJI = { id: "1584411471641714791", name: "up" };
 const DOWN_EMOJI = { id: "1584411462552780941", name: "down" };
-const RIGHT_EMOJI = { id: "1584411469951402105", name: "right" };
-const LEFT_EMOJI = { id: "1584411464297484369", name: "left" };
+const RIGHT_EMOJI = { id: "1584420535855489044", name: "right1" };
+const LEFT_EMOJI = { id: "1584420534102270113", name: "left1" };
 
 function buildSpotifyPosition(cfg) {
   const offset = cfg.infoOffset ?? 0;

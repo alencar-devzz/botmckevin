@@ -29,7 +29,7 @@ const EMOJI = {
   trash: { name: "trash", id: "1584411453564125244" },
   back: { name: "return", id: "1584411460749107322" },
   home: { name: "home", id: "1584411476398182400" },
-  categories: { name: "left", id: "1584411464297484369" },
+  categories: { name: "left1", id: "1584420534102270113" },
 };
 
 const DEFAULT_AVATAR = "https://cdn.discordapp.com/embed/avatars/0.png";
