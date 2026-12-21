@@ -198,7 +198,7 @@ function extractBack(containers) {
 // O Discord só aceita 40 componentes por mensagem (contando tudo que está dentro). Cada opção em lista
 // custa 3 (seção + texto + botão) contra 1 do botão solto, então a conversão vai de cima para baixo e
 // para quando o limite chegaria. Telas muito cheias ficam com as últimas linhas como botões normais.
-const ARROW_EMOJI = { name: "right1", id: "1584420535855489044" };
+const ARROW_EMOJI = { name: "right1", id: "1584426429339279400" };
 const ON_EMOJI = { name: "on", id: "1584411451848925296" };
 const OFF_EMOJI = { name: "off", id: "1584411438301061221" };
 const MAX_COMPONENTS = 40;
@@ -301,8 +301,8 @@ const ICON = {
   up: { name: "up", id: "1584411471641714791" },
   down: { name: "down", id: "1584411462552780941" },
   more: { name: "more", id: "1584411440209600592" },
-  left: { name: "left1", id: "1584420534102270113" },
-  right: { name: "right1", id: "1584420535855489044" },
+  left: { name: "left1", id: "1584426431314927687" },
+  right: { name: "right1", id: "1584426429339279400" },
 };
 
 // Descrição (e ícone) de cada botão de configuração, pelo custom_id. O título vem do próprio rótulo do botão.

@@ -40,7 +40,7 @@ const EMOJI = {
   interaction: "<:interaction:1584411466277322782>",
   pencil2: "<:pencil:1584411436342575154>",
   trash: "<:trash:1584411453564125244>",
-  right: "<:right1:1584420535855489044>",
+  right: "<:right1:1584426429339279400>",
 };
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3800));

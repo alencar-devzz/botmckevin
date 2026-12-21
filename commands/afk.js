@@ -21,13 +21,12 @@ module.exports = {
     await setAfk(message.guild.id, message.author.id, reason);
     const since = Math.floor(Date.now() / 1000); // o Discord atualiza o "há X" sozinho
 
-    const sent = await message.channel.send({
+    await message.channel.send({
       content: [
         `- **Seu AFK foi ativado!** **Motivo** · ${reason ?? "Não informado"}`,
         `  - <:note:1584411484170092694> desde <t:${since}:R>`,
       ].join("\n"),
       allowedMentions: { parse: [] },
     });
-    setTimeout(() => sent.delete().catch(() => {}), 5000);
   },
 };
