@@ -33,13 +33,13 @@ const sep = () => new SeparatorBuilder();
 const inRow = (...components) => new ActionRowBuilder().addComponents(...components);
 
 const EMOJI = {
-  on: { name: "on4", id: "1579996428456034514" },
-  off: { name: "off4", id: "1579996465475100862" },
-  more: { name: "more2", id: "1581544580015329290" },
-  right: { name: "right2", id: "1576686028587012217" },
-  back: { name: "return", id: "1576686097830781123" },
-  search: { name: "lupa", id: "1576686122501808438" },
-  reload: { name: "reload2", id: "1576686116386381984" },
+  on: { name: "on", id: "1584411451848925296" },
+  off: { name: "off", id: "1584411438301061221" },
+  more: { name: "more", id: "1584411440209600592" },
+  right: { name: "right", id: "1584411469951402105" },
+  back: { name: "return", id: "1584411460749107322" },
+  search: { name: "serach", id: "1584411455589974016" },
+  reload: { name: "reload", id: "1584411478688272424" },
 };
 
 const iconButton = (customId, emoji, { style = ButtonStyle.Secondary, disabled = false } = {}) =>

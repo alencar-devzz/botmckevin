@@ -1,7 +1,7 @@
 // Emojis on4 / off4 dos botões de ligar/desligar (os mesmos do toggle dos outros sistemas do /menu).
 // Em vez de escrever "Microfone: Sim" / "Microfone: Não" no rótulo, o botão mostra só o nome e o emoji do estado.
-const ON_EMOJI = { name: "on4", id: "1579996428456034514" };
-const OFF_EMOJI = { name: "off4", id: "1579996465475100862" };
+const ON_EMOJI = { name: "on", id: "1584411451848925296" };
+const OFF_EMOJI = { name: "off", id: "1584411438301061221" };
 
 // button = ButtonBuilder · on = estado atual (true = ligado)
 function stateBtn(button, on) {

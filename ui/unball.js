@@ -11,7 +11,7 @@ const {
 } = require("discord.js");
 
 const HAMMER = "<:hammer:1576686047008526498>";
-const MEMBER = "<:member:1576685957745352939>";
+const MEMBER = "<:member:1584411482194706512>";
 const HASHTAG = "<:hashtag:1576686055740932290>";
 
 const PER_PAGE = 25; // limite de opções de um menu

@@ -26,17 +26,17 @@ const PAGE_SIZE = 8;
 
 // Mesmos emojis de voltar/avançar do /menu (ui/categoryPanel.js)
 const EMOJI = {
-  prev: { name: "left2", id: "1576686022643814480" },
-  next: { name: "right2", id: "1576686028587012217" },
+  prev: { name: "left", id: "1584411464297484369" },
+  next: { name: "right", id: "1584411469951402105" },
 };
 // Emojis do próprio bot nos botões e nas opções do select
 const ICON = {
-  home: { name: "home", id: "1576686016629051475" },
-  file: { name: "file2", id: "1578546341531885568" },
-  more: { name: "more2", id: "1581544580015329290" },
-  pencil: { name: "pencil3", id: "1581545257869377596" },
-  trash: { name: "trash", id: "1576686145683718164" },
-  import: { name: "send", id: "1576686091761885218" },
+  home: { name: "home", id: "1584411476398182400" },
+  file: { name: "file", id: "1584411448107344004" },
+  more: { name: "more", id: "1584411440209600592" },
+  pencil: { name: "pencil", id: "1584411436342575154" },
+  trash: { name: "trash", id: "1584411453564125244" },
+  import: { name: "send", id: "1584411468017963060" },
 };
 const CHECK = "<:check:1576686061860429884>";
 

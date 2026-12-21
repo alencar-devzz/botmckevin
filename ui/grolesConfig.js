@@ -27,11 +27,11 @@ const MAX_RULES = 25;
 
 // Emojis do próprio bot usados nos ícones do editor (mesmos do /mensagem e da Portaria)
 const E = {
-  pencil3: { name: "pencil3", id: "1581545257869377596" },
-  gallery: { name: "galery2", id: "1579704882741514280" },
-  palette: { name: "palette", id: "1579377343821254716" },
-  gear: { name: "settings2", id: "1579714999436185761" },
-  touch: { name: "interaction", id: "1576686140130459881" },
+  pencil3: { name: "pencil", id: "1584411436342575154" },
+  gallery: { name: "image", id: "1584411444118818928" },
+  palette: { name: "pallet", id: "1584411480441364512" },
+  gear: { name: "settings", id: "1584411442172661910" },
+  touch: { name: "interaction", id: "1584411466277322782" },
 };
 const section = (content, accessory) => new SectionBuilder().addTextDisplayComponents(text(content)).setButtonAccessory(accessory);
 

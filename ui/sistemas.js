@@ -14,8 +14,8 @@ const { SISTEMAS } = require("./mainMenu");
 // no mesmo estilo das demais categorias (categoryPanel.js).
 
 const EMOJI = {
-  home: { name: "home", id: "1576686016629051475" },
-  open: { name: "settings2", id: "1579714999436185761" },
+  home: { name: "home", id: "1584411476398182400" },
+  open: { name: "settings", id: "1584411442172661910" },
 };
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3500));

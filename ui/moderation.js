@@ -46,7 +46,7 @@ function buildConfirmPanel({
 
   // Usuário (menção que não pinga, por causa do allowedMentions) + ID, com a foto no canto
   if (userId) {
-    addTexts(container, [`<:member:1576685957745352939> **Usuário**\n<@${userId}>\n-# **ID:** ${userId}`], avatarUrl);
+    addTexts(container, [`<:member:1584411482194706512> **Usuário**\n<@${userId}>\n-# **ID:** ${userId}`], avatarUrl);
   }
 
   // Motivo em citação
@@ -106,7 +106,7 @@ function buildDonePanel({ action, userId, executorId, reason, avatarUrl = null, 
   );
   container.addSeparatorComponents(new SeparatorBuilder());
 
-  addTexts(container, [`<:member:1576685957745352939> **Usuário**\n<@${userId}>\n-# **ID:** ${userId}`], avatarUrl);
+  addTexts(container, [`<:member:1584411482194706512> **Usuário**\n<@${userId}>\n-# **ID:** ${userId}`], avatarUrl);
 
   const motivo = String(reason ?? "").trim() || "Não inserido";
   const quoted = motivo

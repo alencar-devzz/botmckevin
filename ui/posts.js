@@ -61,11 +61,11 @@ const clip = (value, max) => String(value ?? "").slice(0, max);
 
 // ---------- Painel de configuração (Comunidade e interação → Posts e Instagram) ----------
 
-const ON = { name: "on4", id: "1579996428456034514" };
-const OFF = { name: "off4", id: "1579996465475100862" };
-const GEAR = { name: "settings2", id: "1579714999436185761" };
-const RELOAD = { name: "reload2", id: "1576686116386381984" };
-const TRASH = { name: "trash", id: "1576686145683718164" };
+const ON = { name: "on", id: "1584411451848925296" };
+const OFF = { name: "off", id: "1584411438301061221" };
+const GEAR = { name: "settings", id: "1584411442172661910" };
+const RELOAD = { name: "reload", id: "1584411478688272424" };
+const TRASH = { name: "trash", id: "1584411453564125244" };
 const mk = (e) => `<:${e.name}:${e.id}>`;
 const dot = (on) => mk(on ? ON : OFF);
 

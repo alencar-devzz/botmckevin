@@ -19,10 +19,10 @@ const { ACCESS_SYSTEMS, SYSTEMS } = require("../utils/access");
 const PAGE_SIZE = 6;
 
 const EMOJI = {
-  home: { name: "home", id: "1576686016629051475" },
-  prev: { name: "left2", id: "1576686022643814480" },
-  next: { name: "right2", id: "1576686028587012217" },
-  open: { name: "settings2", id: "1579714999436185761" },
+  home: { name: "home", id: "1584411476398182400" },
+  prev: { name: "left", id: "1584411464297484369" },
+  next: { name: "right", id: "1584411469951402105" },
+  open: { name: "settings", id: "1584411442172661910" },
 };
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3000));

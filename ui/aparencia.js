@@ -24,12 +24,12 @@ const {
 
 // Mesmos ícones dos painéis de Tickets
 const EMOJI = {
-  edit: { name: "pencil4", id: "1579704719960580226" },
-  gallery: { name: "galery2", id: "1579704882741514280" },
-  trash: { name: "trash", id: "1576686145683718164" },
-  back: { name: "return", id: "1576686097830781123" },
-  home: { name: "home", id: "1576686016629051475" },
-  categories: { name: "left2", id: "1576686022643814480" },
+  edit: { name: "pencil", id: "1584411436342575154" },
+  gallery: { name: "image", id: "1584411444118818928" },
+  trash: { name: "trash", id: "1584411453564125244" },
+  back: { name: "return", id: "1584411460749107322" },
+  home: { name: "home", id: "1584411476398182400" },
+  categories: { name: "left", id: "1584411464297484369" },
 };
 
 const DEFAULT_AVATAR = "https://cdn.discordapp.com/embed/avatars/0.png";

@@ -30,7 +30,7 @@ const PALETTE = [
 ];
 
 // Emoji "palette" do próprio bot (o mesmo do atalho Aparência do /mensagem)
-const PALETTE_EMOJI = { name: "palette", id: "1579377343821254716" };
+const PALETTE_EMOJI = { name: "pallet", id: "1584411480441364512" };
 
 const NONE = "none";
 const CUSTOM = "custom"; // "Outra cor": abre o seletor de cor do Discord

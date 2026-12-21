@@ -198,9 +198,9 @@ function extractBack(containers) {
 // O Discord só aceita 40 componentes por mensagem (contando tudo que está dentro). Cada opção em lista
 // custa 3 (seção + texto + botão) contra 1 do botão solto, então a conversão vai de cima para baixo e
 // para quando o limite chegaria. Telas muito cheias ficam com as últimas linhas como botões normais.
-const ARROW_EMOJI = { name: "right2", id: "1576686028587012217" };
-const ON_EMOJI = { name: "on4", id: "1579996428456034514" };
-const OFF_EMOJI = { name: "off4", id: "1579996465475100862" };
+const ARROW_EMOJI = { name: "right", id: "1584411469951402105" };
+const ON_EMOJI = { name: "on", id: "1584411451848925296" };
+const OFF_EMOJI = { name: "off", id: "1584411438301061221" };
 const MAX_COMPONENTS = 40;
 
 function countComponents(node) {
@@ -285,24 +285,24 @@ function normalizeStateButtons(nodes) {
 // Ícones que já existem no código (nome + id do emoji personalizado)
 const ICON = {
   arrow: ARROW_EMOJI,
-  gear: { name: "settings2", id: "1579714999436185761" },
-  pencil: { name: "pencil3", id: "1581545257869377596" },
-  brush: { name: "palette", id: "1579377343821254716" },
-  gallery: { name: "galery2", id: "1579704882741514280" },
-  trash: { name: "trash", id: "1576686145683718164" },
-  reload: { name: "reload2", id: "1576686116386381984" },
-  send: { name: "send", id: "1576686091761885218" },
-  search: { name: "lupa", id: "1576686122501808438" },
-  clock: { name: "clock", id: "1576686104747442348" },
-  member: { name: "member", id: "1576685957745352939" },
+  gear: { name: "settings", id: "1584411442172661910" },
+  pencil: { name: "pencil", id: "1584411436342575154" },
+  brush: { name: "pallet", id: "1584411480441364512" },
+  gallery: { name: "image", id: "1584411444118818928" },
+  trash: { name: "trash", id: "1584411453564125244" },
+  reload: { name: "reload", id: "1584411478688272424" },
+  send: { name: "send", id: "1584411468017963060" },
+  search: { name: "serach", id: "1584411455589974016" },
+  clock: { name: "clock", id: "1584411458177859584" },
+  member: { name: "member", id: "1584411482194706512" },
   channel: { name: "hashtag", id: "1576686055740932290" },
-  note: { name: "note", id: "1576685963382489248" },
-  touch: { name: "interaction", id: "1576686140130459881" },
-  up: { name: "up", id: "1576685975084732557" },
-  down: { name: "down", id: "1576685981011148913" },
-  more: { name: "more2", id: "1581544580015329290" },
-  left: { name: "left2", id: "1576686022643814480" },
-  right: { name: "right2", id: "1576686028587012217" },
+  note: { name: "note", id: "1584411484170092694" },
+  touch: { name: "interaction", id: "1584411466277322782" },
+  up: { name: "up", id: "1584411471641714791" },
+  down: { name: "down", id: "1584411462552780941" },
+  more: { name: "more", id: "1584411440209600592" },
+  left: { name: "left", id: "1584411464297484369" },
+  right: { name: "right", id: "1584411469951402105" },
 };
 
 // Descrição (e ícone) de cada botão de configuração, pelo custom_id. O título vem do próprio rótulo do botão.

@@ -29,7 +29,7 @@ const row = (...components) => new ActionRowBuilder().addComponents(...component
 const btn = (id, label, style = ButtonStyle.Secondary, disabled = false) =>
   new ButtonBuilder().setCustomId(id).setLabel(clip(label, 80)).setStyle(style).setDisabled(Boolean(disabled));
 // Botão só com a seta (right2): abre a próxima aba do sistema
-const next = (id) => new ButtonBuilder().setCustomId(id).setEmoji({ name: "right2", id: "1576686028587012217" }).setStyle(ButtonStyle.Secondary);
+const next = (id) => new ButtonBuilder().setCustomId(id).setEmoji({ name: "right", id: "1584411469951402105" }).setStyle(ButtonStyle.Secondary);
 const yesNo = (value) => (value ? "Sim" : "Não");
 const num = (n) => Number(n ?? 0).toLocaleString("pt-BR");
 
