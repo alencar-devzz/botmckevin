@@ -294,6 +294,11 @@ async function handleButton(interaction) {
     return; // "idx" (indicador de página) está sempre desativado
   }
 
+  // Botão "Abrir" nos resultados da pesquisa: menu_open:<grupo>:<sistema>
+  if (customId.startsWith("menu_open:")) {
+    return require("./selectHandlers").openSystem(interaction, customId.slice("menu_open:".length));
+  }
+
   switch (customId) {
     case "menu_search": {
       return openSearchModal(interaction);

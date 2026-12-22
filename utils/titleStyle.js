@@ -27,7 +27,9 @@ function format(content, first) {
   for (; i < rest.length && (rest[i].startsWith("-# ") || !rest[i].trim()); i++) {
     if (!rest[i].trim()) continue;
     const text = plain(rest[i]).slice(3).trim();
-    if (text) out.push(bullets++ ? `    - ${text}` : `- ${LIST} ${text}`);
+    // caminho da tela (Painel › ...) continua pequeno, com -#
+    if (text.includes("›") || text === "**Painel**") out.push(`-# ${text}`);
+    else if (text) out.push(bullets++ ? `    - ${text}` : `- ${LIST} ${text}`);
   }
   return [...out, ...rest.slice(i)].join("\n");
 }

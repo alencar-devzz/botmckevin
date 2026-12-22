@@ -1,15 +1,16 @@
 const {
   ContainerBuilder,
   TextDisplayBuilder,
-  StringSelectMenuBuilder,
-  ActionRowBuilder,
+  SectionBuilder,
+  SeparatorBuilder,
+  ButtonBuilder,
+  ButtonStyle,
 } = require("discord.js");
 const { textLabel, modal } = require("./modalHelpers");
 const { buildBackButton } = require("./backButton");
-const { SEARCH_EMOJI } = require("./mainMenu");
-const { searchCrumbLine } = require("./breadcrumb");
 
-const SEARCH_MARKUP = `<:${SEARCH_EMOJI.name}:${SEARCH_EMOJI.id}>`;
+const TERM_EMOJI = "<:T_:1584809819087573055>";
+const LIST_EMOJI = "<:liste:1584409778321629324>";
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3500));
 const clip = (value, max) => {
@@ -41,44 +42,31 @@ function buildNavRow() {
 }
 
 // Resultado da busca (só aparece quando a busca não leva direto a um sistema):
-// container com as opções encontradas + select para abrir o sistema.
+// título, o que foi pesquisado e cada sistema encontrado com o botão Abrir à direita.
 function buildSearchResults({ query, results }) {
   const shown = clip(safe(query), 60);
-  const container = new ContainerBuilder();
-  const crumb = searchCrumbLine(shown);
+  const total = `**${results.length}** ${results.length === 1 ? "resultado" : "resultados"}`;
+
+  const container = new ContainerBuilder()
+    .addTextDisplayComponents(
+      text("## Pesquisar\n-# Painel › **Pesquisar**"),
+      text(`- ${TERM_EMOJI} **${shown}**\n    - ${LIST_EMOJI} ${total}`)
+    )
+    .addSeparatorComponents(new SeparatorBuilder());
 
   if (!results.length) {
-    container.addTextDisplayComponents(
-      text(`### ${SEARCH_MARKUP} Nenhum sistema encontrado\n${crumb}`),
-      text(`-# Não achei nada parecido com \`${shown}\`. Tente outra palavra ou só o começo do nome.`)
-    );
-    return [container, buildNavRow()];
+    container.addTextDisplayComponents(text("-# Tente outra palavra ou só o começo do nome."));
   }
 
-  const list = results
-    .map((r) => `**${r.label}**\n-# ${r.parent ? `${r.parent} · ` : ""}${r.description}`)
-    .join("\n");
-
-  container.addTextDisplayComponents(
-    text(`### ${SEARCH_MARKUP} Resultados da busca\n${crumb}`),
-    text(`-# Você buscou por \`${shown}\`. Selecione abaixo o sistema que deseja configurar.`),
-    text(list)
-  );
-
-  container.addActionRowComponents(
-    new ActionRowBuilder().addComponents(
-      new StringSelectMenuBuilder()
-        .setCustomId("menu_search_pick")
-        .setPlaceholder("Selecione o sistema")
-        .addOptions(
-          results.map((r) => ({
-            label: clip(r.label, 100),
-            description: clip(r.parent ? `${r.parent} · ${r.description}` : r.description, 100),
-            value: r.key,
-          }))
+  for (const r of results) {
+    container.addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(text(`- **${r.label}**\n    - ${r.parent ? `${r.parent} · ` : ""}${r.description}`))
+        .setButtonAccessory(
+          new ButtonBuilder().setCustomId(`menu_open:${r.key}`).setLabel("Abrir").setStyle(ButtonStyle.Secondary)
         )
-    )
-  );
+    );
+  }
 
   return [container, buildNavRow()];
 }
