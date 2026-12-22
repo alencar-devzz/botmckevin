@@ -52,7 +52,7 @@ function buildCategoryPanel({ group, title, description, options, page = 0, stat
     const mark = state === undefined ? "" : `${state ? ON_EMOJI : OFF_EMOJI} `;
     container.addSectionComponents(
       new SectionBuilder()
-        .addTextDisplayComponents(text(`${mark}**${option.label}**\n-# ${option.description}`))
+        .addTextDisplayComponents(text(`- ${mark}**${option.label}**\n    - ${option.description}`))
         .setButtonAccessory(
           new ButtonBuilder()
             .setCustomId(`cat:${group}:open:${option.value}`)
