@@ -3,7 +3,7 @@ const mongoose = require("mongoose");
 // Segundo banco de dados: usado SOMENTE pelo cache de mensagens do sistema de logs
 // (mensagens editadas/excluídas). Todo o resto do bot continua no banco principal (MONGO_URI).
 // Se MONGO_URI_LOGS não estiver definida, cai para o banco principal e tudo funciona como antes.
-const uri = (process.env.MONGO_URI_LOGS ?? "").trim();
+const uri = (process.env.MONGO_URI_LOGS_NOVO ?? "").trim();
 const isSeparate = Boolean(uri);
 
 const logsConnection = isSeparate ? mongoose.createConnection(uri) : mongoose.connection;
