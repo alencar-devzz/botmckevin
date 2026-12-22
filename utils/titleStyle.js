@@ -2,20 +2,20 @@
 //   ## Título
 //   - primeira linha
 //       - demais linhas
-// Sem emojis no título nem nos tópicos. Só vale para telas dos sistemas: mensagens
+// Sem emojis no título; só o subtítulo leva o emoji de lista. Só vale para telas dos sistemas: mensagens
 // escritas pelo usuário (criador de mensagens, portaria, bump, painéis públicos) não mudam.
 const PANEL = /^(acc_|apar_|ar:|ausentes_|autoroles_|back_|booster_|bp_(?!verify)|bumpcfg_|cat:|chcfg_|clcfg_|dmm:|dup:|emj:|fig:|grl_|help:|invcfg_|logs_|main_|menu_|met:|mod_|msg:(?!deco:|pv:|r:)|nukecfg_|page:|pcall_|pcfg_|port_|regras_|rmcfg_|sptcfg_|sr:|tcfg_|tp_(?!verify)|tstaff_|uba:)/;
 const HEADING = /^#{1,3} /;
 const EMOJI = /<a?:\w+:\d+>|[\p{Extended_Pictographic}\uFE0F]/gu;
 
-// Emojis que podem ficar no título (o de lista, na tela Sistemas)
-const KEEP = /:1584409778321629324>/;
+// Emoji do subtítulo (a primeira linha abaixo de cada título)
+const LIST = "<:liste:1584409778321629324>";
 
 const isPanel = (node) =>
   PANEL.test(node?.custom_id ?? "") || (node?.components ?? []).some(isPanel) || isPanel_(node?.accessory);
 const isPanel_ = (node) => Boolean(node) && isPanel(node);
 
-const plain = (line) => line.replace(EMOJI, (e) => (KEEP.test(e) ? e : "")).replace(/ {2,}/g, " ").replace(/^(#{1,3}|-#) +/, "$1 ").trimEnd();
+const plain = (line) => line.replace(EMOJI, "").replace(/ {2,}/g, " ").replace(/^(#{1,3}|-#) +/, "$1 ").trimEnd();
 
 function format(content, first) {
   const [head, ...rest] = content.split("\n");
@@ -27,7 +27,7 @@ function format(content, first) {
   for (; i < rest.length && (rest[i].startsWith("-# ") || !rest[i].trim()); i++) {
     if (!rest[i].trim()) continue;
     const text = plain(rest[i]).slice(3).trim();
-    if (text) out.push(`${bullets++ ? "    " : ""}- ${text}`);
+    if (text) out.push(bullets++ ? `    - ${text}` : `- ${LIST} ${text}`);
   }
   return [...out, ...rest.slice(i)].join("\n");
 }

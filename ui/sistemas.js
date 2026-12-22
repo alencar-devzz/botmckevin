@@ -23,7 +23,7 @@ const text = (content) => new TextDisplayBuilder().setContent(String(content).sl
 function buildSistemasPanel() {
   const container = new ContainerBuilder()
     .addTextDisplayComponents(
-      text("## <:liste:1584409778321629324> Sistemas"),
+      text("## Sistemas"),
       text("-# Configurações gerais do bot: aparência, geral, comunidade, moderação, self e outros.")
     )
     .addSeparatorComponents(new SeparatorBuilder());
