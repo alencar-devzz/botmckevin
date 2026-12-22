@@ -37,51 +37,100 @@ const isPanel_ = (node) => Boolean(node) && isPanel(node);
 
 const plain = (line) => line.replace(EMOJI, "").replace(/ {2,}/g, " ").replace(/^(#{1,3}|-#) +/, "$1 ").trimEnd();
 
-function format(content, first) {
+// Título de bloco: linha só em negrito (pode ter emoji de estado antes e um valor em crase depois)
+const BOLD = /^(?:(?:<a?:\w+:\d+>|[\p{Extended_Pictographic}\uFE0F]) *)*\*\*[^*\n]+\*\*(?: +`[^`\n]*`| +\([^)\n]*\))?$/u;
+const isTitle = (content) => {
+  const line = content.split("\n")[0];
+  return HEADING.test(line) || BOLD.test(line);
+};
+const MAX_TEXT = 4000;
+
+const isCrumb = (text) => text.includes("›") && /^(\*\*)?[^.:]{1,90}$/.test(text) || text === "**Painel**";
+
+// Vira tópico tudo o que vem abaixo do título (com ou sem "-#")
+function format(content, first, mark) {
   const [head, ...rest] = content.split("\n");
-  let title = plain(head);
-  if (first) title = title.replace(HEADING, "## ");
+  const heading = HEADING.test(head);
+  let title = heading ? plain(head) : `- ${head}`;
+  if (heading && first) title = title.replace(HEADING, "## ");
   const out = [title];
-  let i = 0;
   let bullets = 0;
-  for (; i < rest.length && (rest[i].startsWith("-# ") || !rest[i].trim()); i++) {
-    if (!rest[i].trim()) continue;
-    const text = plain(rest[i]).slice(3).trim();
-    // caminho da tela (Painel › ...) continua pequeno, com -#
-    if (text.includes("›") || text === "**Painel**") out.push(`-# ${text}`);
-    else if (text) out.push(bullets++ ? `    - ${text}` : `- ${LIST} ${text}`);
+  for (let i = 0; i < rest.length; i++) {
+    const line = rest[i];
+    if (!line.trim()) continue;
+    if (line.startsWith("```") || line.startsWith(">")) return [...out, ...rest.slice(i)].join("\n");
+    if (HEADING.test(line) || BOLD.test(line)) return [...out, format(rest.slice(i).join("\n"), false, mark)].join("\n");
+    // linha que já é tópico fica como está (não duplica ao redesenhar)
+    if (/^\s*- /.test(line)) {
+      out.push(line);
+      bullets++;
+      continue;
+    }
+    const small = line.startsWith("-# ");
+    let body = line.replace(/^-# +/, "").replace(/^• +/, "").trim();
+    if (small && isCrumb(body)) out.push(`-# ${body}`);
+    else if (!heading) out.push(`    - ${body}`);
+    else {
+      if (small) body = body.replace(EMOJI, "").replace(/ {2,}/g, " ").trim();
+      if (body) out.push(bullets++ ? `    - ${body}` : `- ${mark}${body}`);
+    }
   }
-  return [...out, ...rest.slice(i)].join("\n");
+  return out.join("\n");
 }
 
-function styleTitles(components) {
-  if (!components.some(isPanel)) return components;
+function apply(components, crumb, mark) {
   const copy = structuredClone(components);
   let first = true;
-  const crumb = CRUMBS.find(([re]) => components.some((c) => has(c, re)));
+
+  // junta no título os textos soltos que vêm logo abaixo dele
+  const absorb = (title, list, from) => {
+    while (list[from]?.type === 10 && !isTitle(list[from].content)) title.content += `\n${list.splice(from, 1)[0].content}`;
+  };
+  const style = (node) => {
+    const heading = HEADING.test(node.content);
+    node.content = format(node.content, first, mark);
+    if (heading && first) {
+      if (crumb) node.content = addCrumb(node.content, crumb[1]);
+      first = false;
+    }
+  };
 
   const walk = (list) => {
     for (let i = 0; i < list.length; i++) {
       const node = list[i];
-      const title = node.type === 9 ? node.components?.[node.components.length - 1] : null;
-      if (title?.type === 10 && HEADING.test(title.content)) {
-        while (list[i + 1]?.type === 10 && list[i + 1].content.startsWith("-# ")) {
-          title.content += `\n${list.splice(i + 1, 1)[0].content}`;
-        }
+      if (node.type === 10 && isTitle(node.content)) {
+        absorb(node, list, i + 1);
+        style(node);
+      } else if (node.type === 9) {
+        const [title] = node.components ?? [];
+        if (title?.type !== 10 || !isTitle(title.content)) continue;
+        absorb(title, node.components, 1);
+        // cabeçalho em seção (botão de ligar no canto): a descrição fora dela também entra
+        if (HEADING.test(title.content)) absorb(title, list, i + 1);
+        style(title);
+      } else {
+        if (node.components) walk(node.components);
+        for (const item of node.items ?? []) walk(item.components ?? []);
       }
-      if (node.type === 10 && HEADING.test(node.content)) {
-        // junta as linhas "-#" que vieram em textos separados, para o recuo funcionar
-        while (list[i + 1]?.type === 10 && list[i + 1].content.startsWith("-# ")) {
-          node.content += `\n${list.splice(i + 1, 1)[0].content}`;
-        }
-        node.content = format(node.content, first);
-        if (first && crumb) node.content = addCrumb(node.content, crumb[1]);
-        first = false;
-      } else if (node.components) walk(node.components);
     }
   };
   walk(copy);
   return copy;
+}
+
+const size = (node) =>
+  (node.content?.length ?? 0) +
+  [...(node.components ?? []), ...(node.items ?? [])].reduce((sum, child) => sum + size(child), 0);
+
+function styleTitles(components) {
+  if (!components.some(isPanel)) return components;
+  const crumb = CRUMBS.find(([re]) => components.some((c) => has(c, re)));
+  // o Discord aceita até 4000 caracteres por mensagem: se passar, sai o emoji e, em último caso, fica como estava
+  for (const mark of [`${LIST} `, ""]) {
+    const result = apply(components, crumb, mark);
+    if (result.reduce((sum, c) => sum + size(c), 0) <= MAX_TEXT) return result;
+  }
+  return components;
 }
 
 module.exports = { styleTitles };
