@@ -4,6 +4,7 @@
 // Mensagens públicas não são alteradas.
 const { createHash } = require("crypto");
 const { MessagePayload, MessageFlags } = require("discord.js");
+const { styleTitles } = require("./titleStyle");
 
 const CONFIG = /^(tcfg_|apar_|port_|autoroles_|pcfg_|chcfg_|clcfg_|sptcfg_|invcfg_|ausentes_|logs_|rmcfg_|bp_panel|bp_token|bp_home|tp_panel|tp_home|nukecfg_|bumpcfg_|pcall_|grl_|cat:|ar:|met:|fig:|emj:|msg:(?!deco:|pv:|r:))/;
 const RELOAD = new Set(["1584704506061656104", "1576686116386381984", "1569724363954065498"]);
@@ -56,7 +57,7 @@ const toSections = (row) => {
 // Título menor, sem dicas extras no cabeçalho e sem a linha "Estado"
 const tidy = (content, isTitle) => {
   let lines = content.replace(/^## /, "### ").split("\n").filter((l) => !l.startsWith("-# Estado ·"));
-  if (isTitle && lines[0].startsWith("### ")) lines = lines.slice(0, 2);
+  if (isTitle && lines[0].startsWith("### ")) lines = lines.slice(0, 3);
   return lines.join("\n");
 };
 // Todo botão de voltar é só texto, sem o emoji
@@ -199,7 +200,7 @@ const original = MessagePayload.prototype.resolveBody;
 MessagePayload.prototype.resolveBody = function (...args) {
   if (!this.body && Array.isArray(this.options?.components)) {
     const messageId = this.target?.message?.id ?? this.target?.id;
-    this.options = { ...this.options, components: restyle(this.options.components, messageId).map(gray) };
+    this.options = { ...this.options, components: styleTitles(restyle(this.options.components, messageId)).map(gray) };
   }
   return original.apply(this, args);
 };
