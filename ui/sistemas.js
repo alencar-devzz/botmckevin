@@ -20,16 +20,6 @@ const EMOJI = {
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3500));
 
-// Emoji ao lado do nome de cada categoria
-const ICONS = {
-  aparencia: "<:edit:1584800124075507762>",
-  geral: "<:info:1584788636761722993>",
-  comunidade: "<:member:1584707391277244617>",
-  moderacao: "<:mod:1584801682238341253>",
-  self: "<:keuboard:1584704504090337290>",
-  outros: "<:others:1584802574240841778>",
-};
-
 function buildSistemasPanel() {
   const container = new ContainerBuilder()
     .addTextDisplayComponents(
@@ -43,7 +33,7 @@ function buildSistemasPanel() {
   // Docs: https://docs.discord.com/developers/components/reference#collapsible
   const sections = SISTEMAS.map((option) =>
     new SectionBuilder()
-      .addTextDisplayComponents(text(`- ${ICONS[option.value] ?? ""} **${option.label}**\n    - ${option.description}`))
+      .addTextDisplayComponents(text(`- **${option.label}**\n    - ${option.description}`))
       .setButtonAccessory(
         new ButtonBuilder()
           .setCustomId(`cat:sistemas:open:${option.value}`)
