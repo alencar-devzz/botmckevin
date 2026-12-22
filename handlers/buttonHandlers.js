@@ -221,14 +221,6 @@ async function handleButton(interaction) {
     if (btn === "outros") {
       return interaction.update({ components: await categoryPanel("outros", interaction.guildId) });
     }
-    // Botão de três pontos: mostra Acesso e Comandos numa mensagem só sua
-    if (btn === "mais") {
-      const { buildMoreOptions } = require("../ui/mainMenu");
-      return interaction.reply({
-        components: buildMoreOptions(),
-        flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2,
-      });
-    }
     // Item do menu de três pontos: quem pode configurar os sistemas do /menu
     if (btn === "acesso") {
       return require("./accessHandlers").openAccessPanel(interaction);

@@ -10,6 +10,47 @@ const {
 } = require("discord.js");
 const { crumbLine } = require("./breadcrumb");
 
+// Menu de três pontos (Overflow Menu, tipo 25): é o botão à direita da terceira seção. O discord.js 14 ainda não tem
+// builder para ele; um botão de reserva entra no lugar e vira o menu na hora de gerar o JSON (como no ui/ticket.js).
+// O item (tipo 26) chega como clique de botão (events/overflowMenuCompat.js) com o custom_id abaixo.
+const OVERFLOW_SLOT = "main_overflow_slot";
+const MAIN_OVERFLOW_MENU = {
+  type: 25,
+  groups: [
+    {
+      components: [
+        {
+          type: 26,
+          custom_id: "main_btn:acesso",
+          label: "Acesso aos sistemas",
+          description: "Quem pode configurar os sistemas do /menu.",
+          style: 1,
+        },
+        {
+          type: 26,
+          custom_id: "main_btn:comandos",
+          label: "Comandos do bot",
+          description: "Abre a central de ajuda com todos os comandos.",
+          style: 1,
+        },
+      ],
+    },
+  ],
+};
+
+// Troca o botão de reserva pelo Overflow Menu depois que o builder já validou o container
+function withOverflowMenu(container, menu) {
+  const toJSON = container.toJSON.bind(container);
+  container.toJSON = (...args) => {
+    const json = toJSON(...args);
+    for (const item of json.components ?? []) {
+      if (item.accessory?.custom_id === OVERFLOW_SLOT) item.accessory = menu;
+    }
+    return json;
+  };
+  return container;
+}
+
 const MENU_EMOJI = "<:app:1584704062517940375>";
 const SETTINGS_EMOJI = { name: "settings", id: "1584707394238156831" };
 const INFO_EMOJI = { name: "info", id: "1584788636761722993" };
@@ -116,10 +157,10 @@ function buildMainMenu({ guild, client, prefix } = {}) {
   container.addSectionComponents(
     option("**Funções**\n-# Todos os sistemas do bot.", "main_btn:sistemas", { emoji: SETTINGS_EMOJI }),
     option("**Outros**\n-# Criador de mensagens e outras ferramentas.", "main_btn:outros", { emoji: INFO_EMOJI }),
-    option("**Mais opções**\n-# Acesso aos sistemas e comandos do bot.", "main_btn:mais", { label: "•••" })
+    option("**Mais opções**\n-# Acesso aos sistemas e comandos do bot.", OVERFLOW_SLOT, { label: "-" })
   );
 
-  return [container, buildSearchButtonRow()];
+  return [withOverflowMenu(container, MAIN_OVERFLOW_MENU), buildSearchButtonRow()];
 }
 
 // Seção com o texto à esquerda e um botão cinza à direita
@@ -130,14 +171,4 @@ function option(content, customId, { emoji, label }) {
   return new SectionBuilder().addTextDisplayComponents(text(content)).setButtonAccessory(button);
 }
 
-// Aberto pelo botão de três pontos (mensagem só para quem clicou)
-function buildMoreOptions() {
-  return [
-    new ContainerBuilder().addSectionComponents(
-      option("**Acesso aos sistemas**\n-# Quem pode configurar os sistemas do /menu.", "main_btn:acesso", { label: "Abrir" }),
-      option("**Comandos do bot**\n-# Abre a central de ajuda com todos os comandos.", "main_btn:comandos", { label: "Abrir" })
-    ),
-  ];
-}
-
-module.exports = { buildMainMenu, buildMoreOptions, buildSearchButton, buildSearchButtonRow, SISTEMAS, OUTROS_SISTEMAS, MENU_EMOJI, SEARCH_EMOJI };
+module.exports = { buildMainMenu, buildSearchButton, buildSearchButtonRow, SISTEMAS, OUTROS_SISTEMAS, MENU_EMOJI, SEARCH_EMOJI };
