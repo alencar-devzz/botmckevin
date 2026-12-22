@@ -79,7 +79,7 @@ const BULLET = {
 };
 
 // Caminho dos tickets: Painel › Funções › Moderação › Tickets › ... (só o último item fica em negrito)
-const BASE_TRAIL = ["Funções", "Moderação", "Tickets"];
+const BASE_TRAIL = ["Moderação", "Tickets"];
 const crumb = (...trail) => crumbLine([...BASE_TRAIL, ...trail.flat()]);
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3500));

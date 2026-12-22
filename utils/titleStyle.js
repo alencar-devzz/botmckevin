@@ -63,6 +63,12 @@ function styleTitles(components) {
   const walk = (list) => {
     for (let i = 0; i < list.length; i++) {
       const node = list[i];
+      const title = node.type === 9 ? node.components?.[node.components.length - 1] : null;
+      if (title?.type === 10 && HEADING.test(title.content)) {
+        while (list[i + 1]?.type === 10 && list[i + 1].content.startsWith("-# ")) {
+          title.content += `\n${list.splice(i + 1, 1)[0].content}`;
+        }
+      }
       if (node.type === 10 && HEADING.test(node.content)) {
         // junta as linhas "-#" que vieram em textos separados, para o recuo funcionar
         while (list[i + 1]?.type === 10 && list[i + 1].content.startsWith("-# ")) {

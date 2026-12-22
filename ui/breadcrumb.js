@@ -14,6 +14,7 @@
 
 const TYPE = { ActionRow: 1, Button: 2, Section: 9, TextDisplay: 10, Separator: 14, Container: 17 };
 
+const GERAL = "Geral";
 const COMUNIDADE = "Comunidade";
 const MODERACAO = "Moderação";
 const SELF = "Self";
@@ -24,20 +25,20 @@ const ROOTS = [
   // noArrows: o Status tem um par Ativar/Desativar por módulo; sem isso o 1º "Ativar" iria parar no título
   { prefix: "apar_", trail: ["Aparência"], home: ["Aparência e prefixo", "Aparência do bot"], noArrows: true },
   // editor da mensagem da Portaria (estilo /mensagem): ícones à direita e setas, não vira lista automática
-  { prefix: "port_ed", trail: [COMUNIDADE, "Portaria"], noArrows: true },
+  { prefix: "port_ed", trail: [GERAL, "Portaria"], noArrows: true },
   // telas da Portaria desenhadas à mão (cabeçalho com seletor, ícones à direita e a linha de voltar/buscar/atualizar)
-  { prefix: "port_", trail: [COMUNIDADE, "Portaria"], noArrows: true },
-  { prefix: "autoroles_", trail: [COMUNIDADE, "Autoroles"] },
+  { prefix: "port_", trail: [GERAL, "Portaria"], noArrows: true },
+  { prefix: "autoroles_", trail: [GERAL, "Autoroles"] },
   { prefix: "pcfg_", trail: [COMUNIDADE, "Posts"], home: ["Posts e Instagram"] },
   { prefix: "chcfg_", trail: [COMUNIDADE, "Calls"], home: ["Gerenciador de calls"] },
   { prefix: "clcfg_", trail: [COMUNIDADE, "cl"], home: ["Comando cl"] },
   { prefix: "sptcfg_", trail: [COMUNIDADE, "Spotify"], home: ["Comando spotify"] },
-  { prefix: "invcfg_", trail: [COMUNIDADE, "Convites"] },
+  { prefix: "invcfg_", trail: [GERAL, "Convites"] },
   // tela inicial: tem os próprios grupos de botões com emoji on4/off4 (o select do canal é o 1º id da tela), não vira lista
   { prefix: "ausentes_channel", trail: [COMUNIDADE, "Ausentes"], home: ["Canal de ausentes"], noList: true },
   { prefix: "ausentes_", trail: [COMUNIDADE, "Ausentes"], home: ["Canal de ausentes"] },
-  { prefix: "tcfg_", trail: ["Funções", MODERACAO, "Tickets"], home: ["Tickets"], noList: true },
-  { prefix: "logs_", trail: [MODERACAO, "Logs"], home: ["Logs e registros"] },
+  { prefix: "tcfg_", trail: [MODERACAO, "Tickets"], home: ["Tickets"], noList: true },
+  { prefix: "logs_", trail: [GERAL, "Logs"], home: ["Logs e registros"] },
   // editor da aparência do painel de cargos (estilo /mensagem): ícones à direita e setas, não vira lista automática
   { prefix: "rmcfg_ed", trail: [MODERACAO, "Cargos"], home: ["Gerenciamento de cargos"], noArrows: true },
   { prefix: "rmcfg_", trail: [MODERACAO, "Cargos"], home: ["Gerenciamento de cargos"] },
