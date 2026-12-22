@@ -3,7 +3,7 @@ const { connectLogsDatabase } = require("./logsConnection");
 
 async function connectDatabase() {
   try {
-    await mongoose.connect(process.env.MONGO_URI);
+    await mongoose.connect(process.env.MONGO_URI_NOVO);
     console.log("[DATABASE] Conectado ao MongoDB com sucesso.");
     await connectLogsDatabase();
   } catch (err) {
