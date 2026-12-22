@@ -11,6 +11,26 @@ const EMOJI = /<a?:\w+:\d+>|[\p{Extended_Pictographic}\uFE0F]/gu;
 // Emoji do subtítulo (a primeira linha abaixo de cada título)
 const LIST = "<:liste:1584409778321629324>";
 
+// Telas do /menu que não vinham com o caminho: entra "-# Painel › ..." abaixo do título
+const CRUMBS = [
+  [/^cat:/, []],
+  [/^ar:/, ["Moderação", "Sistema de proteção"]],
+  [/^sr:(?!leave)/, ["Outros", "Sorteios"]],
+];
+
+const has = (node, re) =>
+  Boolean(node) &&
+  (re.test(node.custom_id ?? "") ||
+    [...(node.components ?? []), ...(node.items ?? []), node.accessory].some((child) => has(child, re)));
+
+function addCrumb(content, trail) {
+  const [title, ...rest] = content.split("\n");
+  if (rest.some((l) => l.startsWith("-# ") && (l.includes("›") || l === "-# **Painel**"))) return content;
+  const name = title.replace(HEADING, "").trim();
+  const path = trail[trail.length - 1] === name ? trail.slice(0, -1) : trail;
+  return [title, `-# Painel › ${[...path, `**${name}**`].join(" › ")}`, ...rest].join("\n");
+}
+
 const isPanel = (node) =>
   PANEL.test(node?.custom_id ?? "") || (node?.components ?? []).some(isPanel) || isPanel_(node?.accessory);
 const isPanel_ = (node) => Boolean(node) && isPanel(node);
@@ -38,6 +58,7 @@ function styleTitles(components) {
   if (!components.some(isPanel)) return components;
   const copy = structuredClone(components);
   let first = true;
+  const crumb = CRUMBS.find(([re]) => components.some((c) => has(c, re)));
 
   const walk = (list) => {
     for (let i = 0; i < list.length; i++) {
@@ -48,6 +69,7 @@ function styleTitles(components) {
           node.content += `\n${list.splice(i + 1, 1)[0].content}`;
         }
         node.content = format(node.content, first);
+        if (first && crumb) node.content = addCrumb(node.content, crumb[1]);
         first = false;
       } else if (node.components) walk(node.components);
     }
