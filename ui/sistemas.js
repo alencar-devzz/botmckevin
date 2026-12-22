@@ -15,15 +15,25 @@ const { SISTEMAS } = require("./mainMenu");
 
 const EMOJI = {
   home: { name: "home", id: "1584702565201739899" },
-  open: { name: "settings", id: "1584707394238156831" },
+  open: { name: "info", id: "1584788636761722993" },
 };
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3500));
 
+// Emoji ao lado do nome de cada categoria
+const ICONS = {
+  aparencia: "<:edit:1584800124075507762>",
+  geral: "<:info:1584788636761722993>",
+  comunidade: "<:member:1584707391277244617>",
+  moderacao: "<:mod:1584801682238341253>",
+  self: "<:keuboard:1584704504090337290>",
+  outros: "<:others:1584802574240841778>",
+};
+
 function buildSistemasPanel() {
   const container = new ContainerBuilder()
     .addTextDisplayComponents(
-      text("## Sistemas"),
+      text("## <:liste:1584409778321629324> Sistemas"),
       text("-# Configurações gerais do bot: aparência, geral, comunidade, moderação, self e outros.")
     )
     .addSeparatorComponents(new SeparatorBuilder());
@@ -33,7 +43,7 @@ function buildSistemasPanel() {
   // Docs: https://docs.discord.com/developers/components/reference#collapsible
   const sections = SISTEMAS.map((option) =>
     new SectionBuilder()
-      .addTextDisplayComponents(text(`- **${option.label}**\n    - ${option.description}`))
+      .addTextDisplayComponents(text(`- ${ICONS[option.value] ?? ""} **${option.label}**\n    - ${option.description}`))
       .setButtonAccessory(
         new ButtonBuilder()
           .setCustomId(`cat:sistemas:open:${option.value}`)

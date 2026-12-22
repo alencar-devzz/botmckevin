@@ -8,11 +8,14 @@ const PANEL = /^(acc_|apar_|ar:|ausentes_|autoroles_|back_|booster_|bp_(?!verify
 const HEADING = /^#{1,3} /;
 const EMOJI = /<a?:\w+:\d+>|[\p{Extended_Pictographic}\uFE0F]/gu;
 
+// Emojis que podem ficar no título (o de lista, na tela Sistemas)
+const KEEP = /:1584409778321629324>/;
+
 const isPanel = (node) =>
   PANEL.test(node?.custom_id ?? "") || (node?.components ?? []).some(isPanel) || isPanel_(node?.accessory);
 const isPanel_ = (node) => Boolean(node) && isPanel(node);
 
-const plain = (line) => line.replace(EMOJI, "").replace(/ {2,}/g, " ").replace(/^(#{1,3}|-#) +/, "$1 ").trimEnd();
+const plain = (line) => line.replace(EMOJI, (e) => (KEEP.test(e) ? e : "")).replace(/ {2,}/g, " ").replace(/^(#{1,3}|-#) +/, "$1 ").trimEnd();
 
 function format(content, first) {
   const [head, ...rest] = content.split("\n");

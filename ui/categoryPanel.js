@@ -19,7 +19,7 @@ const EMOJI = {
   categories: { name: "return2", id: "1584709488798076928" },
   prev: { name: "return2", id: "1584709488798076928" },
   next: { name: "next", id: "1584709494133235943" },
-  open: { name: "settings", id: "1584707394238156831" },
+  open: { name: "info", id: "1584788636761722993" },
 };
 
 // Emojis de estado ao lado do nome de cada sistema (ON = ligado, OFF = desligado)
