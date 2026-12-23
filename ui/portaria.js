@@ -1,3 +1,4 @@
+const { addCollapsible } = require("../utils/collapsible");
 const {
   ContainerBuilder,
   TextDisplayBuilder,
@@ -131,11 +132,14 @@ function buildVariablesPanel(kind, part) {
     text(`-# Use no título, na mensagem e no rodapé de **${KIND_TITLES[kind] ?? "Portaria"}**. São trocadas automaticamente.`)
   );
 
-  const list = new ContainerBuilder().addTextDisplayComponents(
-    text(
-      ["### Variáveis", "-# Dados de quem entrou ou saiu.", ...VARIABLES.map(([key, desc]) => `\`${key}\` · ${desc}`)].join("\n")
-    )
-  );
+  const list = addCollapsible(new ContainerBuilder(), [
+    {
+      label: "Variáveis",
+      description: "Dados de quem entrou ou saiu.",
+      expanded: true,
+      components: [text(VARIABLES.map(([key, desc]) => `\`${key}\` · ${desc}`).join("\n"))],
+    },
+  ]);
   addBackButton(list, part ? `port_vback:${kind}:${part}` : `port_vback:${kind}`);
 
   return [top, list];
@@ -188,9 +192,9 @@ function buildPortariaPanel(guild, config) {
       messageRow("Saída", "saída", Boolean(config.leaveEnabled), leaveIds, leaveOn)
     );
 
-  const how = box().addTextDisplayComponents(
-    text("### Como funciona\n-# Boas-vindas pode enviar a mesma mensagem em até dois canais.")
-  );
+  const how = addCollapsible(box(), [
+    { label: "Como funciona", components: [text("-# Boas-vindas pode enviar a mesma mensagem em até dois canais.")] },
+  ]);
 
   return [head, modules, messages, how, navRow("main")];
 }
@@ -267,16 +271,20 @@ function buildDmPanel(guild, config) {
     testSection("dm", "Envia a DM de teste para você, sem alterar a configuração.", false)
   );
 
-  const notes = box().addTextDisplayComponents(
-    text(
-      [
-        "### Antes de ativar",
-        "-# Membros com a DM fechada para o servidor não recebem a mensagem, e isso não gera erro.",
-        "-# O rodapé padrão informa de qual servidor a DM veio. Se você mudar o rodapé, lembre de manter essa informação.",
-        "-# Bots não recebem DM.",
-      ].join("\n")
-    )
-  );
+  const notes = addCollapsible(box(), [
+    {
+      label: "Antes de ativar",
+      components: [
+        text(
+          [
+            "-# Membros com a DM fechada para o servidor não recebem a mensagem, e isso não gera erro.",
+            "-# O rodapé padrão informa de qual servidor a DM veio. Se você mudar o rodapé, lembre de manter essa informação.",
+            "-# Bots não recebem DM.",
+          ].join("\n")
+        ),
+      ],
+    },
+  ]);
 
   return [head, content, notes, navRow("dm")];
 }

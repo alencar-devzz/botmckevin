@@ -1,3 +1,4 @@
+const { addCollapsible } = require("../utils/collapsible");
 const {
   ContainerBuilder,
   TextDisplayBuilder,
@@ -955,12 +956,9 @@ function buildSecReivindicacao(panel) {
 // ---------- Mensagens do sistema ----------
 
 function buildSecSucesso(panel) {
-  const open = block(
-    null,
-    null,
+  const open = [
     row(
       [
-        "### Ao abrir o ticket",
         "**Textos da confirmação**",
         `-# Título · \`${short(panel.successTitle)}\``,
         `-# Mensagem · \`${short(panel.successMessage, 60)}\``,
@@ -985,14 +983,11 @@ function buildSecSucesso(panel) {
       `tcfg_su_toggle:${panel.id}`,
       panel.successButtonEnabled
     )
-  );
+  ];
 
-  const close = block(
-    null,
-    null,
+  const close = [
     row(
       [
-        "### Ao finalizar o ticket",
         "**Textos e botão da confirmação**",
         `-# Título · \`${short(panel.closeConfirmTitle)}\``,
         `-# Mensagem · \`${short(panel.closeConfirmMessage, 60)}\``,
@@ -1004,14 +999,11 @@ function buildSecSucesso(panel) {
     row(["**Cor da confirmação**", `-# Barra lateral · ${colorName(panel.closeConfirmColor)}`], `tcfg_color:${panel.id}:closeConfirmColor`, {
       emoji: EMOJI.brush,
     })
-  );
+  ];
 
-  const limit = block(
-    null,
-    null,
+  const limit = [
     row(
       [
-        "### Limite de tickets atingido",
         "**Textos do aviso**",
         `-# Título · \`${short(panel.limitTitle)}\``,
         `-# Mensagem · \`${short(panel.limitMessage, 60)}\``,
@@ -1022,13 +1014,15 @@ function buildSecSucesso(panel) {
     row(["**Cor do aviso**", `-# Barra lateral · ${colorName(panel.limitColor)}`], `tcfg_color:${panel.id}:limitColor`, {
       emoji: EMOJI.brush,
     })
-  );
+  ];
 
   return [
     header(panel, "sucesso", ["Mensagens"], "Confirmação ao abrir, ao finalizar e aviso de limite."),
-    open,
-    close,
-    limit,
+    addCollapsible(new ContainerBuilder(), [
+      { label: "Ao abrir o ticket", expanded: true, components: open },
+      { label: "Ao finalizar o ticket", components: close },
+      { label: "Limite de tickets atingido", components: limit },
+    ]),
     navRow(`tcfg_manage:${panel.id}`, `tcfg_go:${panel.id}:sucesso`),
   ];
 }

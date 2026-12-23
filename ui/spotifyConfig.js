@@ -1,3 +1,4 @@
+const { addCollapsible } = require("../utils/collapsible");
 const {
   ContainerBuilder,
   TextDisplayBuilder,
@@ -437,37 +438,42 @@ function buildSpotifyButtons(cfg) {
       { label: "Desligada", description: "Informações sem a letra.", value: "off", default: cfg.lyricsSource === "off" }
     );
 
-  const container = new ContainerBuilder()
-    .addTextDisplayComponents(text("**Botões do card**"), text("-# Clique para ligar ou desligar cada botão."))
-    .addActionRowComponents(
+  const container = addCollapsible(new ContainerBuilder(), [
+    {
+      label: "Botões do card",
+      expanded: true,
+      components: [
+        text("-# Clique para ligar ou desligar cada botão."),
       row(
         stateBtn(btn("sptcfg_infobtn", "Informações e letra"), cfg.showInfoButton),
         stateBtn(btn("sptcfg_refreshbtn", "Atualizar"), cfg.showRefreshButton),
         btn("sptcfg_edit:labels", "Textos dos botões")
-      )
-    )
-    .addActionRowComponents(
+      ),
       row(
         btn("sptcfg_style:info", `Cor do Informações: ${STYLE_LABEL[cfg.infoStyle]}`),
         btn("sptcfg_style:refresh", `Cor do Atualizar: ${STYLE_LABEL[cfg.refreshStyle]}`),
         btn("sptcfg_edit:btn_emoji", "Emojis dos botões")
-      )
-    )
-    .addSeparatorComponents(new SeparatorBuilder())
-    .addTextDisplayComponents(
-      text("**Fonte da letra**"),
-      text(
+      ),
+      ],
+    },
+    {
+      label: "Fonte da letra",
+      components: [
+        text(
         `-# Atual: **${lyricsText(cfg)}**. ${cfg.showInfoButton ? "" : "O botão de informações está desligado, então a letra não aparece no card. "}Se o Vagalume não achar, o LRCLIB é usado.`
-      )
-    )
-    .addActionRowComponents(row(lyrics))
-    .addSeparatorComponents(new SeparatorBuilder())
-    .addTextDisplayComponents(
-      text("**Textos atuais**"),
+        ),
+        row(lyrics),
+      ],
+    },
+    {
+      label: "Textos atuais",
+      components: [
       text(
         `Link: ${[cfg.linkEmoji, inline(cfg.linkLabel, 40)].filter(Boolean).join(" ")} · Informações: ${[cfg.infoEmoji, inline(cfg.infoLabel, 40)].filter(Boolean).join(" ")} · Atualizar: ${[cfg.refreshEmoji, inline(cfg.refreshLabel, 40)].filter(Boolean).join(" ")}`
-      )
-    );
+      ),
+      ],
+    },
+  ]);
   addBackButton(container, "sptcfg_home");
 
   return [header, container];
@@ -481,27 +487,29 @@ function buildSpotifyBehavior(cfg) {
     text("-# O que acontece com o card depois de enviado e quando a pessoa não está ouvindo nada.")
   );
 
-  const container = new ContainerBuilder()
-    .addTextDisplayComponents(
-      text("**Apagar o card sozinho**"),
-      text(`-# Depois de ${minutes(cfg.autoDeleteMinutes)} o card é apagado (0 = nunca). Continua valendo mesmo se o bot reiniciar.`)
-    )
-    .addSeparatorComponents(new SeparatorBuilder())
-    .addTextDisplayComponents(
-      text("**Mensagem de \"não está ouvindo\"**"),
-      text(
-        cfg.notListeningMessage
-          ? `\`\`\`\n${cfg.notListeningMessage.replace(/```/g, "'''")}\n\`\`\``
-          : "-# Usando a mensagem padrão (uma para quem usa o comando e outra para quando marcam alguém)."
-      ),
-      text("-# Variáveis: `{user}` menciona a pessoa e `{name}` mostra o nome dela.")
-    )
-    .addActionRowComponents(
-      row(
-        btn("sptcfg_edit:behavior", "Editar tempo e mensagem"),
-        btn("sptcfg_resetmsg", "Mensagem padrão", ButtonStyle.Secondary)
-      )
-    );
+  const container = addCollapsible(new ContainerBuilder(), [
+    {
+      label: "Apagar o card sozinho",
+      expanded: true,
+      components: [
+        text(`-# Depois de ${minutes(cfg.autoDeleteMinutes)} o card é apagado (0 = nunca). Continua valendo mesmo se o bot reiniciar.`),
+      ],
+    },
+    {
+      label: "Mensagem de \"não está ouvindo\"",
+      components: [
+        text(
+          cfg.notListeningMessage
+            ? `\`\`\`\n${cfg.notListeningMessage.replace(/```/g, "'''")}\n\`\`\``
+            : "-# Usando a mensagem padrão (uma para quem usa o comando e outra para quando marcam alguém)."
+        ),
+        text("-# Variáveis: `{user}` menciona a pessoa e `{name}` mostra o nome dela."),
+      ],
+    },
+  ]);
+  container.addActionRowComponents(
+    row(btn("sptcfg_edit:behavior", "Editar tempo e mensagem"), btn("sptcfg_resetmsg", "Mensagem padrão", ButtonStyle.Secondary))
+  );
   addBackButton(container, "sptcfg_home");
 
   return [header, container];

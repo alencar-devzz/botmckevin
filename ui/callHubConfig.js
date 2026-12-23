@@ -1,3 +1,4 @@
+const { addCollapsible } = require("../utils/collapsible");
 const {
   ContainerBuilder,
   TextDisplayBuilder,
@@ -337,22 +338,28 @@ function buildCallHubBehavior(guild, cfg, log = {}) {
     .setMaxValues(1);
   if (logId) logSelect.setDefaultChannels(logId);
 
-  const controls = new ContainerBuilder()
-    .addTextDisplayComponents(text("**Ajustes**"), text("-# Os botões ligam e desligam; \"Tempos e limites\" abre uma janela com os números."))
-    .addActionRowComponents(
-      row(
-        stateBtn(btn("chcfg_flag:autoPanel", "Painel automático", cfg.autoPanel ? ButtonStyle.Success : ButtonStyle.Secondary), cfg.autoPanel),
-        stateBtn(btn("chcfg_flag:clean", "Apagar painel ao esvaziar", cfg.autoPanelClean ? ButtonStyle.Success : ButtonStyle.Secondary), cfg.autoPanelClean)
-      )
-    )
-    .addActionRowComponents(
-      row(
-        stateBtn(btn("chcfg_flag:resetEmpty", "Restaurar call ao esvaziar", cfg.resetOnEmpty ? ButtonStyle.Success : ButtonStyle.Secondary), cfg.resetOnEmpty),
-        stateBtn(btn("chcfg_flag:protectAdmins", "Proteger administradores", cfg.protectAdmins ? ButtonStyle.Success : ButtonStyle.Secondary), cfg.protectAdmins)
-      )
-    )
-    .addActionRowComponents(row(btn("chcfg_edit:limits", "Tempos e limites", ButtonStyle.Primary)))
-    .addActionRowComponents(row(logSelect));
+  const flag = (id, label, on) => stateBtn(btn(`chcfg_flag:${id}`, label, on ? ButtonStyle.Success : ButtonStyle.Secondary), on);
+  const controls = new ContainerBuilder().addTextDisplayComponents(
+    text("**Ajustes**"),
+    text("-# Toque em um grupo para abrir.")
+  );
+  addCollapsible(controls, [
+    {
+      label: "Painel automático",
+      expanded: true,
+      components: [
+        row(flag("autoPanel", "Painel automático", cfg.autoPanel), flag("clean", "Apagar painel ao esvaziar", cfg.autoPanelClean)),
+      ],
+    },
+    {
+      label: "Call vazia e proteção",
+      components: [
+        row(flag("resetEmpty", "Restaurar call ao esvaziar", cfg.resetOnEmpty), flag("protectAdmins", "Proteger administradores", cfg.protectAdmins)),
+        row(btn("chcfg_edit:limits", "Tempos e limites", ButtonStyle.Primary)),
+      ],
+    },
+    { label: "Registro das ações", components: [row(logSelect)] },
+  ]);
   controls.addSeparatorComponents(new SeparatorBuilder());
   controls.addActionRowComponents(
     row(btn("chcfg_home", "Voltar"), btn("chcfg_reset_behavior", "Restaurar comportamento", ButtonStyle.Danger))

@@ -1,3 +1,4 @@
+const { addCollapsible } = require("../../utils/collapsible");
 const {
   SectionBuilder,
   ButtonBuilder,
@@ -433,34 +434,35 @@ function buildBioPanelEdit(rawPanel, { report = null, note = null } = {}) {
           ].join("\n")
         )
       ),
-      box()
-        .addTextDisplayComponents(
-          text(
-            [
-              "### Quando o perfil estiver privado",
+      addCollapsible(box(), [
+        {
+          label: "Quando o perfil estiver privado",
+          expanded: true,
+          components: [
+            text(
               notify
                 ? "**Avisar com a resposta Perfil privado**\n-# A pessoa vê a mensagem própria para perfil privado, com o que fazer."
-                : "**Tratar como falha**\n-# A pessoa vê a resposta de Falha, com o detalhe de que o perfil está privado.",
-            ].join("\n")
-          )
-        )
-        .addActionRowComponents(
-          row(
-            btn(id("toggle_private_mode"), notify ? "Avisar: Perfil privado" : "Usar a resposta de Falha", notify ? ButtonStyle.Success : ButtonStyle.Secondary),
-            btn(id("go_private"), "Editar resposta", ButtonStyle.Primary)
-          )
-        ),
-      box()
-        .addTextDisplayComponents(
-          text(
-            [
-              "### Outras fontes",
-              `**Liberar por status ou tag:** ${yes(fallback)}`,
-              "-# Com o perfil ilegível, o status e a tag do servidor (se ligados em Verificação) ainda podem liberar o cargo. Desligado, o perfil privado bloqueia a verificação.",
-            ].join("\n")
-          )
-        )
-        .addActionRowComponents(row(btn(id("toggle_private_fallback"), `Liberar por outras fontes: ${yes(fallback)}`, fallback ? ButtonStyle.Success : ButtonStyle.Secondary)))
+                : "**Tratar como falha**\n-# A pessoa vê a resposta de Falha, com o detalhe de que o perfil está privado."
+            ),
+            row(
+              btn(id("toggle_private_mode"), notify ? "Avisar: Perfil privado" : "Usar a resposta de Falha", notify ? ButtonStyle.Success : ButtonStyle.Secondary),
+              btn(id("go_private"), "Editar resposta", ButtonStyle.Primary)
+            ),
+          ],
+        },
+        {
+          label: "Outras fontes",
+          components: [
+            text(
+              [
+                `**Liberar por status ou tag:** ${yes(fallback)}`,
+                "-# Com o perfil ilegível, o status e a tag do servidor (se ligados em Verificação) ainda podem liberar o cargo. Desligado, o perfil privado bloqueia a verificação.",
+              ].join("\n")
+            ),
+            row(btn(id("toggle_private_fallback"), `Liberar por outras fontes: ${yes(fallback)}`, fallback ? ButtonStyle.Success : ButtonStyle.Secondary)),
+          ],
+        },
+      ])
     );
   }
 

@@ -1,3 +1,4 @@
+const { addCollapsible } = require("../utils/collapsible");
 const {
   ContainerBuilder,
   TextDisplayBuilder,
@@ -164,8 +165,7 @@ function buildFeedsPanel(guild, cfg, maxFeeds = 10) {
               description: del.enabled ? "Toque para desativar." : "Toque para ativar.",
               value: "cdel_toggle",
             },
-            { label: "Personalizar menu de comentário", description: "Texto do menu, aviso e emoji.", value: "cdel_edit" },
-            { label: "Restaurar aparência padrão", description: "Botões, posição e menu de comentário.", value: "reset" }
+            { label: "Personalizar menu de comentário", description: "Texto do menu, aviso e emoji.", value: "cdel_edit" }
           )
       )
     );
@@ -331,13 +331,14 @@ function buildPostButtonPanel(cfg, key) {
 
   const body = new ContainerBuilder()
     .addTextDisplayComponents(text("### Prévia da posição"), text(previewOf(cfg)))
-    .addSeparatorComponents(new SeparatorBuilder())
-    .addTextDisplayComponents(
-      text("### Cor"),
-      text("-# Escolha \"Cinza\" para remover a cor do botão.")
-    )
-    .addActionRowComponents(
-      new ActionRowBuilder().addComponents(
+    ;
+  addCollapsible(body, [
+    {
+      label: "Cor",
+      expanded: true,
+      components: [
+        text("-# Escolha \"Cinza\" para remover a cor do botão."),
+        new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder()
           .setCustomId(`pcfg_color:${key}`)
           .setPlaceholder("Cor do botão")
@@ -348,14 +349,14 @@ function buildPostButtonPanel(cfg, key) {
               default: button.style === value,
             }))
           )
-      )
-    )
-    .addTextDisplayComponents(
-      text("### Posição"),
-      text("-# Só um botão cabe no topo: ao escolher topo, o que estava lá volta para o rodapé.")
-    )
-    .addActionRowComponents(
-      new ActionRowBuilder().addComponents(
+      ),
+      ],
+    },
+    {
+      label: "Posição",
+      components: [
+        text("-# Só um botão cabe no topo: ao escolher topo, o que estava lá volta para o rodapé."),
+        new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder()
           .setCustomId(`pcfg_pos:${key}`)
           .setPlaceholder("Posição do botão")
@@ -366,8 +367,11 @@ function buildPostButtonPanel(cfg, key) {
               default: button.position === value,
             }))
           )
-      )
-    )
+      ),
+      ],
+    },
+  ]);
+  body
     .addActionRowComponents(
       new ActionRowBuilder().addComponents(
         new ButtonBuilder()

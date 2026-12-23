@@ -5,6 +5,7 @@
 const { createHash } = require("crypto");
 const { MessagePayload, MessageFlags } = require("discord.js");
 const { styleTitles } = require("./titleStyle");
+const { resetToMenu } = require("./resetMenu");
 
 const CONFIG = /^(tcfg_|apar_|port_|autoroles_|pcfg_|chcfg_|clcfg_|sptcfg_|invcfg_|ausentes_|logs_|rmcfg_|bp_panel|bp_token|bp_home|tp_panel|tp_home|nukecfg_|bumpcfg_|pcall_|grl_|cat:|ar:|met:|fig:|emj:|msg:(?!deco:|pv:|r:))/;
 const RELOAD = new Set(["1584704506061656104", "1576686116386381984", "1569724363954065498"]);
@@ -200,7 +201,7 @@ const original = MessagePayload.prototype.resolveBody;
 MessagePayload.prototype.resolveBody = function (...args) {
   if (!this.body && Array.isArray(this.options?.components)) {
     const messageId = this.target?.message?.id ?? this.target?.id;
-    this.options = { ...this.options, components: styleTitles(restyle(this.options.components, messageId)).map(gray) };
+    this.options = { ...this.options, components: styleTitles(resetToMenu(restyle(this.options.components, messageId))).map(gray) };
   }
   return original.apply(this, args);
 };

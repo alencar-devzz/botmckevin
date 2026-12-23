@@ -226,8 +226,6 @@ async function handlePostsConfigSelect(interaction) {
       await updatePostConfig(guild.id, { "commentDelete.enabled": !cfg.commentDelete.enabled });
     } else if (value === "cdel_edit") {
       return interaction.showModal(cdelModal(cfg));
-    } else if (value === "reset") {
-      await resetPostConfig(guild.id, ["buttons", "order", "rowPosition", "commentDelete"]);
     }
     return interaction.update({ components: await listPanel(guild) });
   }
@@ -337,6 +335,10 @@ async function handlePostsConfigButton(interaction) {
   const [action, key] = interaction.customId.split(":");
 
   switch (action) {
+    case "pcfg_lookreset": {
+      await resetPostConfig(guild.id, ["buttons", "order", "rowPosition", "commentDelete"]);
+      return interaction.update({ components: await listPanel(guild) });
+    }
     case "pcfg_create": {
       const cfg = await getPostConfig(guild.id);
       if (cfg.feeds.length >= MAX_FEEDS) {

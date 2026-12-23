@@ -1,3 +1,4 @@
+const { addCollapsible } = require("../utils/collapsible");
 const {
   ContainerBuilder,
   TextDisplayBuilder,
@@ -155,17 +156,28 @@ function buildInviteSettings(guild, cfg) {
     ? cfg.bonuses.map((b) => `<@${b.userId}>: ${b.amount > 0 ? `+${b.amount}` : b.amount}`).join("\n")
     : "-# Nenhum ajuste manual por enquanto.";
 
-  const body = new ContainerBuilder()
-    .addTextDisplayComponents(
-      text(`**Idade mínima da conta**\n-# ${cfg.fakeDays > 0 ? `Contas com menos de ${cfg.fakeDays} dia(s) contam como fake.` : "Detecção desligada: nenhuma conta é marcada como fake."}`)
-    )
-    .addActionRowComponents(row(btn("invcfg_edit:fakedays", "Editar idade mínima")))
-    .addTextDisplayComponents(text("**Canal de conquistas**\n-# Onde o bot avisa quando alguém ganha um cargo de recompensa."))
-    .addActionRowComponents(row(channelSelect))
-    .addActionRowComponents(row(stateBtn(btn("invcfg_announce_toggle", "Avisar conquistas"), cfg.announceRewards)))
-    .addTextDisplayComponents(text("**Ajuste manual de bônus**\n-# Soma (ou subtrai) convites válidos de uma pessoa, fora da contagem normal."))
-    .addActionRowComponents(row(bonusSelect))
-    .addTextDisplayComponents(text(bonusLines));
+  const body = addCollapsible(new ContainerBuilder(), [
+    {
+      label: "Idade mínima da conta",
+      expanded: true,
+      components: [
+        text(`-# ${cfg.fakeDays > 0 ? `Contas com menos de ${cfg.fakeDays} dia(s) contam como fake.` : "Detecção desligada: nenhuma conta é marcada como fake."}`),
+        row(btn("invcfg_edit:fakedays", "Editar idade mínima")),
+      ],
+    },
+    {
+      label: "Canal de conquistas",
+      components: [
+        text("-# Onde o bot avisa quando alguém ganha um cargo de recompensa."),
+        row(channelSelect),
+        row(stateBtn(btn("invcfg_announce_toggle", "Avisar conquistas"), cfg.announceRewards)),
+      ],
+    },
+    {
+      label: "Ajuste manual de bônus",
+      components: [text("-# Soma (ou subtrai) convites válidos de uma pessoa, fora da contagem normal."), row(bonusSelect), text(bonusLines)],
+    },
+  ]);
 
   body.addSeparatorComponents(new SeparatorBuilder());
   body.addActionRowComponents(row(btn("invcfg_home", "Voltar"), btn("invcfg_reset", "Restaurar tudo", ButtonStyle.Danger)));
