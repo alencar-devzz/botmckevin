@@ -250,6 +250,12 @@ function tabOptions(panel, current) {
 // Telas principais (as do seletor de seções): título com o ícone de ticket e o liga/desliga do painel no
 // canto, caminho, separador e o seletor. As demais telas (subtelas) têm só título, caminho e um resumo.
 const MAIN_SCREENS = new Set(["geral", "estrutura", "automacoes", "publicacao"]);
+const MAIN_DESC = {
+  geral: "Estado e gerenciamento deste painel.",
+  estrutura: "Canais, equipe e categorias.",
+  automacoes: "Atendimento e fechamento.",
+  publicacao: "Painel público e aparência.",
+};
 
 // trail = caminho depois do nome do painel (ex.: ["Atendimento"]). O último item vira o título da subtela.
 // summary = linha de resumo abaixo do separador (só nas subtelas), com os valores em **negrito**
@@ -264,7 +270,7 @@ function header(panel, current, trail = [], summary = null) {
   }
 
   const title = new SectionBuilder()
-    .addTextDisplayComponents(text(`### ${name}\n${crumb(name)}`))
+    .addTextDisplayComponents(text(`### ${name}\n${crumb(name)}\n-# ${MAIN_DESC[current]}`))
     .setButtonAccessory(iconButton(`tcfg_g_enabled:${panel.id}:${current}`, panel.enabled ? EMOJI.on : EMOJI.off));
   const select = new StringSelectMenuBuilder()
     .setCustomId(`tcfg_sect:${panel.id}`)
