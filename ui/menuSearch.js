@@ -61,7 +61,7 @@ function buildSearchResults({ query, results }) {
   for (const r of results) {
     container.addSectionComponents(
       new SectionBuilder()
-        .addTextDisplayComponents(text(`- **${r.label}**\n    - ${r.parent ? `${r.parent} · ` : ""}${r.description}`))
+        .addTextDisplayComponents(text(`- **${r.label}**\n  ${r.parent ? `${r.parent} · ` : ""}${r.description}`))
         .setButtonAccessory(
           new ButtonBuilder().setCustomId(`menu_open:${r.key}`).setLabel("Abrir").setStyle(ButtonStyle.Secondary)
         )
