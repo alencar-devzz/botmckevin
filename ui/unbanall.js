@@ -114,7 +114,7 @@ function homeView(session) {
       [
         `**${MEMBER} Desbanir todos**`,
         total === null
-          ? "-# Não consegui ler a lista de banidos."
+          ? session.bansError ? "-# Não consegui ler a lista de banidos." : "-# Carregando a lista de banidos..."
           : `-# ${plural(total, "banido", "banidos")} neste servidor\n-# Desbanimento em massa com confirmação e barra de progresso`,
       ],
       btn("uba:all", "Iniciar", ButtonStyle.Danger, none)

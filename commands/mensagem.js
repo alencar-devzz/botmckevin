@@ -1,4 +1,6 @@
 const { MessageFlags, PermissionFlagsBits, SlashCommandBuilder, InteractionContextType } = require("discord.js");
+const { replyDenied, replyFail } = require("../utils/notice");
+const { fastReply } = require("../utils/fastReply");
 const store = require("../utils/msgBuilder/store");
 const { renderDraft } = require("../utils/msgBuilder/render");
 const { buildView, buildNotice } = require("../ui/mensagemPanels");
@@ -27,25 +29,20 @@ module.exports = {
     const allowed =
       member?.permissions?.has(PermissionFlagsBits.Administrator) || (isBypassUser(member) || member?.roles?.cache?.hasAny(...ALL_STAFF_ROLE_IDS));
     if (!allowed) {
-      return interaction.reply({ content: "Você não tem permissão para usar este comando.", flags: MessageFlags.Ephemeral });
+      return replyDenied(interaction, "Este comando é só para a equipe.");
     }
 
-    // Confirma logo (o banco pode demorar) e abre o painel em seguida
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-
     try {
-      const draft = await store.getDraft(guild.id, user.id);
-      const report = await renderDraft(draft);
-      await interaction.editReply({
-        components: buildView("home", { guild, draft, report }),
-        flags: V2,
-        allowedMentions: { parse: [] },
+      await fastReply(interaction, async () => {
+        const draft = await store.getDraft(guild.id, user.id);
+        const report = await renderDraft(draft);
+        return { components: buildView("home", { guild, draft, report }) };
       });
     } catch (err) {
       console.error("[MENSAGEM] Erro ao abrir o criador:", err);
-      await interaction
-        .editReply({ components: buildNotice("Não consegui abrir o criador de mensagens agora. Tente de novo em instantes."), flags: V2 })
-        .catch(() => {});
+      const text = "Não consegui abrir o criador de mensagens. Use `/mensagem` de novo em alguns segundos.";
+      const send = interaction.deferred || interaction.replied ? interaction.editReply({ components: buildNotice(text), flags: V2 }) : replyFail(interaction, text);
+      await send.catch(() => {});
     }
   },
 };

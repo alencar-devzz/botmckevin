@@ -75,6 +75,7 @@ async function fetchAllBans(guild) {
 }
 
 async function loadBans(session, force = false) {
+  if (session.loading) await session.loading; // o painel abre antes da lista terminar de carregar
   if (!force && session.bans && Date.now() - session.bansAt < BANS_CACHE_MS) return true;
   try {
     session.bans = await fetchAllBans(session.guild);

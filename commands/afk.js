@@ -1,3 +1,5 @@
+const { fail } = require("../utils/notice");
+const { getPrefix } = require("../utils/getPrefix");
 const { setAfk } = require("../utils/afk/store");
 
 const MAX_REASON = 200;
@@ -8,13 +10,7 @@ module.exports = {
     const raw = args.join(" ").trim();
 
     if (raw.length > MAX_REASON) {
-      await message.channel
-        .send({
-          content: `<@${message.author.id}> o motivo do AFK pode ter no máximo ${MAX_REASON} caracteres.`,
-          allowedMentions: { parse: [] },
-        })
-        .catch(() => {});
-      return;
+      return fail(message.channel, `O motivo pode ter até ${MAX_REASON} caracteres.\nExemplo: \`${await getPrefix(message.guild.id)}afk almoçando\``);
     }
 
     const reason = raw || null;

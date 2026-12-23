@@ -1,4 +1,6 @@
 const { MessageFlags, SlashCommandBuilder, InteractionContextType } = require("discord.js");
+const { replyFail } = require("../utils/notice");
+const { fastReply } = require("../utils/fastReply");
 const { getStats } = require("../utils/invites/store");
 const { isTracking } = require("../utils/invites/tracker");
 const { getInviteConfig } = require("../utils/invites/configStore");
@@ -19,32 +21,29 @@ module.exports = {
     ),
 
   async executeSlash(interaction) {
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-
     try {
-      const user = interaction.options.getUser("usuário") ?? interaction.user;
-      const member = interaction.options.getMember("usuário") ?? (user.id === interaction.user.id ? interaction.member : null);
-      const cfg = await getInviteConfig(interaction.guildId);
-      const stats = await getStats(interaction.guildId, user.id, cfg.fakeDays);
-
-      await interaction.editReply({
-        components: buildInvitesPanel({
-          stats,
-          name: user.username,
-          avatarUrl: (member ?? user).displayAvatarURL({ extension: "png", size: 256 }),
-          tracking: isTracking(interaction.guildId),
-        }),
-        flags: MessageFlags.IsComponentsV2,
-        allowedMentions: { parse: [] },
+      await fastReply(interaction, async () => {
+        const user = interaction.options.getUser("usuário") ?? interaction.user;
+        const member = interaction.options.getMember("usuário") ?? (user.id === interaction.user.id ? interaction.member : null);
+        const cfg = await getInviteConfig(interaction.guildId);
+        const stats = await getStats(interaction.guildId, user.id, cfg.fakeDays);
+        return {
+          components: buildInvitesPanel({
+            stats,
+            name: user.username,
+            avatarUrl: (member ?? user).displayAvatarURL({ extension: "png", size: 256 }),
+            tracking: isTracking(interaction.guildId),
+          }),
+        };
       });
     } catch (err) {
       console.error("[CONVITES] Erro no comando:", err);
-      await interaction
-        .editReply({
-          components: buildNotice("Não consegui carregar os convites agora. Tente de novo em instantes."),
-          flags: MessageFlags.IsComponentsV2,
-        })
-        .catch(() => {});
+      const text = "Não consegui carregar os convites. Use `/convites` de novo em alguns segundos.";
+      const send =
+        interaction.deferred || interaction.replied
+          ? interaction.editReply({ components: buildNotice(text), flags: MessageFlags.IsComponentsV2 })
+          : replyFail(interaction, text);
+      await send.catch(() => {});
     }
   },
 };

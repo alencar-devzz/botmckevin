@@ -1,18 +1,12 @@
 const { MessageFlags, PermissionFlagsBits } = require("discord.js");
 const { ALL_STAFF_ROLE_IDS } = require("../utils/staffRoles");
 const { getCallHubConfig } = require("../utils/callHubStore");
-const { buildCallPanel, buildNotice } = require("../ui/callPanel");
+const { buildCallPanel } = require("../ui/callPanel");
 const { say } = require("../utils/callHubMessages");
 const { isBypassUser } = require("../bypass");
+const { denied } = require("../utils/notice");
 
 const V2 = MessageFlags.IsComponentsV2;
-
-async function warn(message, content) {
-  const sent = await message.channel
-    .send({ components: buildNotice(content), flags: V2, allowedMentions: { users: [message.author.id] } })
-    .catch(() => null);
-  setTimeout(() => sent?.delete().catch(() => {}), 8000);
-}
 
 // Envia o painel de gerenciamento de call como painel fixo no canal.
 // QUEM ENVIA: só a moderação (Administrador, cargos da equipe ou cargos de staff configurados nas calls).
@@ -29,7 +23,7 @@ module.exports = {
       (isBypassUser(member) || member.roles.cache.hasAny(...ALL_STAFF_ROLE_IDS)) ||
       (cfg.staffRoles.length > 0 && member.roles.cache.hasAny(...cfg.staffRoles));
 
-    if (!isModerator) return warn(message, say(cfg, "cmdNotMod", { usuario: `<@${member.id}>` }));
+    if (!isModerator) return denied(message.channel, say(cfg, "cmdNotMod", { usuario: `<@${member.id}>` }));
 
     await message.channel.send({
       components: buildCallPanel(cfg, guild),

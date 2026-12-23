@@ -1,5 +1,6 @@
 const { MessageFlags, SlashCommandBuilder, InteractionContextType, PermissionFlagsBits } = require("discord.js");
 const ui = require("../ui/addEmoji");
+const { replyFail, replyDenied } = require("../utils/notice");
 const { createSession, enqueue, parseEmojis, cleanName } = require("../utils/addEmoji/collector");
 const { isBypassUser } = require("../bypass");
 
@@ -32,14 +33,13 @@ module.exports = {
     ),
 
   async executeSlash(interaction) {
-    const reply = (content) =>
-      interaction.reply({ components: ui.buildNotice(content), flags: EPHEMERAL, allowedMentions: { parse: [] } });
+    const reply = (content) => replyFail(interaction, content);
 
     if (!isBypassUser(interaction.user) && !interaction.memberPermissions?.has(PermissionFlagsBits.CreateGuildExpressions)) {
-      return reply("Você precisa da permissão de criar expressões para usar este comando.");
+      return replyDenied(interaction, "Você precisa da permissão **Criar expressões**.");
     }
     if (!interaction.guild?.members?.me?.permissions?.has(PermissionFlagsBits.CreateGuildExpressions)) {
-      return reply("Eu não tenho a permissão de criar expressões neste servidor.");
+      return reply("Me dê a permissão **Criar expressões** e use o comando de novo.");
     }
 
     const pastedText = interaction.options.getString("emoji");
@@ -51,14 +51,14 @@ module.exports = {
       if (IMAGE_TYPES.includes(String(file.contentType ?? "").split(";")[0])) {
         jobs.push({ name: cleanName(String(file.name ?? "emoji").replace(/\.[^.]+$/, "")), url: file.url, size: file.size ?? 0 });
       } else if (!jobs.length) {
-        return reply("O arquivo precisa ser uma imagem PNG, JPG, GIF ou WEBP.");
+        return reply("Envie uma imagem PNG, JPG, GIF ou WEBP.\nExemplo: `/addemoji arquivo:imagem.png nome:festa`");
       }
     }
 
     // Sem emoji e sem arquivo: abre a coleta vazia e espera o que a pessoa enviar no canal.
     // Se colou algo e nada foi reconhecido, avisa.
     if (!jobs.length && pastedText) {
-      return reply("Não encontrei nenhum emoji personalizado no que você colou. Cole emojis de outros servidores (os padrões já existem em todos).");
+      return reply("Não encontrei nenhum emoji personalizado no que você colou. Cole emojis de outros servidores (os padrões já existem em todos).\nExemplo: `/addemoji emoji:` seguido do emoji colado.");
     }
 
     // O nome vale para o emoji único; com vários, vira prefixo numerado

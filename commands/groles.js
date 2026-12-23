@@ -1,19 +1,12 @@
 const { MessageFlags, PermissionFlagsBits } = require("discord.js");
 const { getRoleManageConfig, isManager, searchRoles, normalize } = require("../utils/roleManage");
 const { renderRolePanel } = require("../handlers/roleManageHandlers");
-const { buildNotice } = require("../ui/grolesPanel");
+const { fail, denied } = require("../utils/notice");
 const { resolveTarget } = require("../utils/resolveTarget");
 const { getPrefix } = require("../utils/getPrefix");
 const { startRolePanelSession } = require("../utils/rolePanelSession");
 
 const V2 = MessageFlags.IsComponentsV2;
-
-async function warn(message, content) {
-  const sent = await message.channel
-    .send({ components: buildNotice(content), flags: V2, allowedMentions: { parse: [] } })
-    .catch(() => null);
-  setTimeout(() => sent?.delete().catch(() => {}), 6000);
-}
 
 // Descobre o que foi marcado: cargo (menção/ID/nome) ou pessoa (menção/ID/nome/resposta). Sem nada = você mesmo.
 async function resolveSubject(message, args) {
@@ -77,14 +70,14 @@ module.exports = {
     const { guild } = message;
     const cfg = await getRoleManageConfig(guild.id);
 
-    if (!cfg.enabled) return warn(message, "O gerenciamento de cargos está desativado neste servidor.");
-    if (!isManager(cfg, message.member)) return warn(message, "Você não tem permissão para usar esse comando.");
+    if (!cfg.enabled) return fail(message.channel, "O gerenciamento de cargos está desativado. Ative no menu, em Moderação.");
+    if (!isManager(cfg, message.member)) return denied(message.channel, "Só quem gerencia cargos pode usar este comando.");
     if (!guild.members.me.permissions.has(PermissionFlagsBits.ManageRoles)) {
-      return warn(message, "Eu preciso da permissão Gerenciar Cargos para fazer isso.");
+      return fail(message.channel, "Me dê a permissão **Gerenciar Cargos** e use o comando de novo.");
     }
 
     const subject = await resolveSubject(message, args);
-    if (subject.error) return warn(message, subject.error);
+    if (subject.error) return fail(message.channel, `${subject.error}\nExemplo: \`${await getPrefix(guild.id)}groles @pessoa\``);
 
     const base = { a: message.author.id, f: "a", p: 0, x: null };
     let state;

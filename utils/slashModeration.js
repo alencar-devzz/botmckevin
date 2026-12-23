@@ -1,5 +1,6 @@
 const { MessageFlags } = require("discord.js");
-const { buildConfirmPanel, buildResultPanel } = require("../ui/moderation");
+const { buildConfirmPanel } = require("../ui/moderation");
+const { replyFail, replyDenied } = require("./notice");
 const { setPendingModeration } = require("./pendingModeration");
 const { isBypassUser } = require("../bypass");
 
@@ -7,19 +8,14 @@ const { isBypassUser } = require("../bypass");
 // (só quem usou o comando consegue ver) e em Components V2.
 const EPHEMERAL_V2 = MessageFlags.Ephemeral | MessageFlags.IsComponentsV2;
 
-// Resposta simples (erro/aviso) efêmera.
-function replyEphemeral(interaction, text) {
-  return interaction.reply({
-    components: buildResultPanel(text),
-    flags: EPHEMERAL_V2,
-  });
-}
+// Erro efêmero no padrão do bot
+const replyEphemeral = (interaction, text) => replyFail(interaction, text);
 
 // Confere a permissão de quem usou o comando.
 // Retorna true se pode continuar; se não puder, já responde (efêmero) e retorna false.
 async function requirePermission(interaction, permission, text) {
   if (isBypassUser(interaction.user) || interaction.memberPermissions?.has(permission)) return true;
-  await replyEphemeral(interaction, text);
+  await replyDenied(interaction, text);
   return false;
 }
 
@@ -64,7 +60,9 @@ async function sendConfirm(interaction, { action, title, question, user, member,
   // Foto do usuário no canto do painel; sem aviso de expiração.
   const avatarUrl = user.displayAvatarURL({ extension: "png", size: 256 });
 
-  await interaction.reply({
+  // withResponse: a mensagem já volta na mesma chamada (sem fetchReply depois)
+  const response = await interaction.reply({
+    withResponse: true,
     components: buildConfirmPanel({
       title,
       question,
@@ -78,7 +76,7 @@ async function sendConfirm(interaction, { action, title, question, user, member,
     allowedMentions: { parse: [] },
   });
 
-  const panelMsg = await interaction.fetchReply();
+  const panelMsg = response.resource.message;
 
   setPendingModeration(
     panelMsg.id,

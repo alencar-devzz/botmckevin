@@ -1,4 +1,6 @@
-const { MessageFlags, SlashCommandBuilder, InteractionContextType } = require("discord.js");
+const { SlashCommandBuilder, InteractionContextType } = require("discord.js");
+const { replyDenied } = require("../utils/notice");
+const { fastReply } = require("../utils/fastReply");
 const { buildMainMenu } = require("../ui/mainMenu");
 const { startMenuSession } = require("../utils/menuSession");
 const { getPrefix } = require("../utils/getPrefix");
@@ -21,24 +23,16 @@ module.exports = {
 
   async executeSlash(interaction) {
     if (!(isBypassUser(interaction.member) || interaction.member?.roles?.cache?.hasAny(...ALL_STAFF_ROLE_IDS))) {
-      return interaction.reply({
-        content: "Você não tem permissão para usar este comando.",
-        flags: MessageFlags.Ephemeral,
-      });
+      return replyDenied(interaction, "Este comando é só para a equipe.");
     }
-
-    // Confirma logo (o banco pode demorar) e envia o painel em seguida
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
     // Aquece os caches enquanto o painel abre: os primeiros cliques (categorias, engrenagens) já saem da memória
     warmSystemStates(interaction.guildId);
     warmAccess(interaction.guildId);
 
-    const prefix = await getPrefix(interaction.guild.id);
-    const sent = await interaction.editReply({
-      components: buildMainMenu({ guild: interaction.guild, client: interaction.client, prefix }),
-      flags: MessageFlags.IsComponentsV2,
-    });
+    const sent = await fastReply(interaction, async () => ({
+      components: buildMainMenu({ guild: interaction.guild, client: interaction.client, prefix: await getPrefix(interaction.guild.id) }),
+    }));
 
     // Expira após 5 minutos sem interação
     startMenuSession(interaction, sent);

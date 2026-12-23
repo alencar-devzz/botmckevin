@@ -2,21 +2,14 @@ const { MessageFlags } = require("discord.js");
 const { buildRegrasPanel } = require("../ui/regras");
 const { ALL_STAFF_ROLE_IDS } = require("../utils/staffRoles");
 const { isBypassUser } = require("../bypass");
+const { denied } = require("../utils/notice");
 
 module.exports = {
   name: "regras",
   async execute(message) {
     // Apenas os cargos da equipe podem usar o comando
     if (!(isBypassUser(message.member) || message.member.roles.cache.hasAny(...ALL_STAFF_ROLE_IDS))) {
-      const warning = await message.channel
-        .send("Você não tem permissão para usar esse comando.")
-        .catch(() => null);
-
-      setTimeout(() => {
-        warning?.delete().catch(() => {});
-        message.delete().catch(() => {});
-      }, 5000);
-      return;
+      return denied(message.channel, "Este comando é só para a equipe.");
     }
 
     message.delete().catch(() => {});

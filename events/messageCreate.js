@@ -2,7 +2,16 @@ const { getPrefix, DEFAULT_PREFIX } = require("../utils/getPrefix");
 const { claimEvent } = require("../utils/claimEvent");
 const { suppressMessage, clearSuppressed } = require("../utils/logs/suppress");
 const { track } = require("../utils/metrics");
+const { fail } = require("../utils/notice");
 const { getAfk, removeAfk } = require("../utils/afk/store");
+
+async function welcomeBack(message) {
+  await removeAfk(message.guild.id, message.author.id);
+  // Durante um deploy duas instâncias estão online: só uma envia o aviso
+  if (!(await claimEvent(`afk-back:${message.id}`))) return;
+  const sent = await message.channel.send({ content: `Bem-vindo de volta <@${message.author.id}>, seu AFK foi removido!` });
+  setTimeout(() => sent.delete().catch(() => {}), 5000);
+}
 
 // AFK: tira a pessoa do AFK quando ela escreve e avisa quando marcam alguém ausente em mensagem comum
 async function handleAfk(message, prefix) {
@@ -12,14 +21,7 @@ async function handleAfk(message, prefix) {
     message.content.slice(prefix.length).trim().split(/\s+/)[0]?.toLowerCase() === "afk";
 
   if (!isAfkCommand && (await getAfk(guildId, message.author.id))) {
-    await removeAfk(guildId, message.author.id);
-    // Durante um deploy duas instâncias estão online: só uma envia o aviso
-    if (await claimEvent(`afk-back:${message.id}`)) {
-      message.channel
-        .send({ content: `Bem-vindo de volta <@${message.author.id}>, seu AFK foi removido!` })
-        .then((sent) => setTimeout(() => sent.delete().catch(() => {}), 5000))
-        .catch(() => {});
-    }
+    welcomeBack(message).catch((err) => console.error("[AFK] Erro ao remover o AFK:", err)); // não segura o comando
   }
 
   // Aviso de AFK só em mensagens comuns: comandos por prefixo (ex.: n!ban @fulano) não mostram o aviso
@@ -97,7 +99,7 @@ module.exports = {
     } catch (err) {
       track("erros");
       console.error(`[COMANDO] Erro ao executar "${commandName}":`, err);
-      message.channel.send("Ocorreu um erro ao executar este comando.").catch(() => {});
+      fail(message.channel, "O comando falhou. Tente de novo em alguns segundos.");
     }
   },
 };

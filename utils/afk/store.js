@@ -37,8 +37,8 @@ async function setAfk(guildId, userId, reason) {
 
 async function removeAfk(guildId, userId) {
   await ensureLoaded();
+  cache.delete(key(guildId, userId)); // sai da memória na hora; o banco vem em seguida
   await AfkStatus.deleteOne({ guildId, userId });
-  cache.delete(key(guildId, userId));
 }
 
 module.exports = { getAfk, setAfk, removeAfk };

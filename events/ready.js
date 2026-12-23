@@ -10,6 +10,8 @@ const { restoreTempBans } = require("../utils/portaria");
 const { getSpotifyConfig } = require("../utils/spotify/store");
 const { prefetchCardImages } = require("../utils/spotify/card");
 
+const { warmup } = require("../utils/warmup");
+
 // Servidor onde os slash commands são registrados (pode trocar pela variável GUILD_ID).
 const GUILD_ID = process.env.GUILD_ID || "1542321888175456357";
 
@@ -18,6 +20,7 @@ module.exports = {
   once: true,
   async execute(client) {
     console.log(`[BOT] Online como ${client.user.tag}`);
+    warmup(client);
 
     // Presença em call (/menu > Moderação): volta para a call salva no MongoDB e passa a mantê-la.
     // Sem isso o bot saía da call a cada reinício e nunca voltava.

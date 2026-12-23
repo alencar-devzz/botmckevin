@@ -1,5 +1,6 @@
 const { MessageFlags } = require("discord.js");
 const ui = require("../ui/figurinhas");
+const { fail, denied } = require("../utils/notice");
 const store = require("../utils/figurinhas/store");
 const { canManage, botCanManage, loadStickers } = require("../utils/figurinhas/stickers");
 const { suppressMessage } = require("../utils/logs/suppress");
@@ -7,11 +8,6 @@ const { suppressMessage } = require("../utils/logs/suppress");
 // n!fig (também n!figurinha, n!figurinhas, n!sticker...): painel de figurinhas do servidor.
 // Lista, adiciona, importa de outros servidores, renomeia em massa e remove. A mensagem do comando
 // já é apagada pelo events/messageCreate.js.
-async function aviso(message, content) {
-  const warning = await message.channel.send(content).catch(() => null);
-  setTimeout(() => warning?.delete().catch(() => {}), 5000);
-}
-
 module.exports = {
   name: "figurinha",
   aliases: ["fig", "figs", "figurinhas", "sticker", "stickers"],
@@ -22,10 +18,10 @@ module.exports = {
 
   async execute(message) {
     if (!canManage(message.member)) {
-      return aviso(message, "Você não tem permissão para usar este comando.");
+      return denied(message.channel, "Você precisa da permissão **Gerenciar expressões**.");
     }
     if (!botCanManage(message.guild)) {
-      return aviso(message, "Preciso da permissão **Gerenciar expressões** neste servidor.");
+      return fail(message.channel, "Me dê a permissão **Gerenciar expressões** e use o comando de novo.");
     }
 
     let stickers;
@@ -33,7 +29,7 @@ module.exports = {
       stickers = await loadStickers(message.guild);
     } catch (err) {
       console.error("[FIGURINHAS] Não consegui buscar as figurinhas:", err?.message ?? err);
-      return aviso(message, "Não consegui buscar as figurinhas do servidor. Tente de novo em instantes.");
+      return fail(message.channel, "Não consegui buscar as figurinhas. Use o comando de novo em alguns segundos.");
     }
 
     const session = store.createSession({

@@ -14,6 +14,8 @@ const {
   sendConfirm,
 } = require("../utils/slashModeration");
 const { isBypassUser } = require("../bypass");
+const { fail, denied } = require("../utils/notice");
+const { getPrefix } = require("../utils/getPrefix");
 
 module.exports = {
   name: "ban",
@@ -54,18 +56,20 @@ module.exports = {
       return replyEphemeral(interaction, "Escolha alguém em usuario ou informe o ID em id.");
     }
 
-    // Pelo ID dá para banir quem não está mais no servidor
-    const user = picked ?? (await interaction.client.users.fetch(idText).catch(() => null));
-    if (!user) return replyEphemeral(interaction, "Não encontrei nenhum usuário com esse ID.");
+    // A consulta de banimento já sai junto com as outras
+    const bannedLookup = interaction.guild.bans.fetch(picked?.id ?? idText).catch(() => null);
 
-    const member = picked
-      ? interaction.options.getMember("usuario")
-      : await interaction.guild.members.fetch(user.id).catch(() => null);
+    // Pelo ID dá para banir quem não está mais no servidor
+    const [user, member] = await Promise.all([
+      picked ?? interaction.client.users.fetch(idText).catch(() => null),
+      picked ? interaction.options.getMember("usuario") : interaction.guild.members.fetch(idText).catch(() => null),
+    ]);
+    if (!user) return replyEphemeral(interaction, "Não encontrei nenhum usuário com esse ID. Exemplo: `/ban id:123456789012345678`.");
 
     const erro = validateTarget(interaction, { user, member, botCheck: "bannable" });
     if (erro) return replyEphemeral(interaction, erro);
 
-    const jaBanido = await interaction.guild.bans.fetch(user.id).catch(() => null);
+    const jaBanido = await bannedLookup;
     if (jaBanido) return replyEphemeral(interaction, "Esse usuário já está banido.");
 
     return sendConfirm(interaction, {
@@ -80,23 +84,22 @@ module.exports = {
 
   async execute(message, args) {
     if (!isBypassUser(message.member) && !message.member.permissions.has(PermissionFlagsBits.BanMembers)) {
-      const aviso = await message.channel.send("Você não tem permissão para banir membros.");
-      setTimeout(() => aviso.delete().catch(() => {}), 5000);
-      return;
+      return denied(message.channel, "Você precisa da permissão **Banir Membros**.");
     }
+
+    // Com menção ou ID no comando, a consulta de banimento já começa junto com a busca da pessoa
+    const guess = message.reference ? null : args.map((a) => a.match(/^(?:<@!?)?(\d{17,20})>?$/)?.[1]).find(Boolean);
+    const early = guess ? message.guild.bans.fetch(guess).catch(() => null) : null;
 
     const { user, member, reason, error } = await resolveTarget(message, args);
     if (error) {
-      const aviso = await message.channel.send(error);
-      setTimeout(() => aviso.delete().catch(() => {}), 5000);
-      return;
+      return fail(message.channel, `${error}
+Exemplo: \`${await getPrefix(message.guild.id)}ban @pessoa motivo\``);
     }
 
-    const jaBanido = await message.guild.bans.fetch(user.id).catch(() => null);
+    const jaBanido = await (guess === user.id ? early : message.guild.bans.fetch(user.id).catch(() => null));
     if (jaBanido) {
-      const aviso = await message.channel.send("Esse usuário já está banido.");
-      setTimeout(() => aviso.delete().catch(() => {}), 5000);
-      return;
+      return fail(message.channel, "Esse usuário já está banido. Para liberar, use `unban ID`.");
     }
 
     const avatarUrl = user.displayAvatarURL({ extension: "png", size: 256 });

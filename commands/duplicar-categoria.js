@@ -1,8 +1,9 @@
 const { MessageFlags, SlashCommandBuilder, InteractionContextType } = require("discord.js");
 const { ALL_STAFF_ROLE_IDS } = require("../utils/staffRoles");
 const { createSession } = require("../utils/catClone/session");
-const { buildHome, buildNotice } = require("../ui/dupCategoria");
+const { buildHome } = require("../ui/dupCategoria");
 const { isBypassUser } = require("../bypass");
+const { replyDenied } = require("../utils/notice");
 
 // /duplicar-categoria: painel interativo (só você vê) para copiar uma categoria com os canais, todas as
 // permissões e as configurações. Só quem tem um dos cargos de utils/staffRoles.js pode usar.
@@ -18,10 +19,7 @@ module.exports = {
 
   async executeSlash(interaction) {
     if (!(isBypassUser(interaction.member) || interaction.member?.roles?.cache?.hasAny(...ALL_STAFF_ROLE_IDS))) {
-      return interaction.reply({
-        components: buildNotice("Você não tem permissão para usar este comando."),
-        flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral,
-      });
+      return replyDenied(interaction, "Este comando é só para a equipe.");
     }
 
     const state = createSession(interaction.user.id, interaction.guildId);

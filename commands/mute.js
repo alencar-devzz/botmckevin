@@ -16,6 +16,8 @@ const {
   sendConfirm,
 } = require("../utils/slashModeration");
 const { isBypassUser } = require("../bypass");
+const { fail, denied } = require("../utils/notice");
+const { getPrefix } = require("../utils/getPrefix");
 
 // Duração padrão usada quando a pessoa não informa um tempo no comando.
 // Ex: n!mute @user 10m motivo   |   n!mute @user 2h   |   n!mute @user motivo (usa o padrão abaixo)
@@ -91,9 +93,7 @@ module.exports = {
 
   async execute(message, args) {
     if (!isBypassUser(message.member) && !message.member.permissions.has(PermissionFlagsBits.ModerateMembers)) {
-      const aviso = await message.channel.send("Você não tem permissão para mutar membros.");
-      setTimeout(() => aviso.delete().catch(() => {}), 5000);
-      return;
+      return denied(message.channel, "Você precisa da permissão **Castigar Membros**.");
     }
 
     // Procura um tempo (ex: 10m, 2h, 1d) em qualquer posição do comando
@@ -102,15 +102,12 @@ module.exports = {
 
     const { user, member, reason, error } = await resolveTarget(message, argsSemTempo);
     if (error) {
-      const aviso = await message.channel.send(error);
-      setTimeout(() => aviso.delete().catch(() => {}), 5000);
-      return;
+      return fail(message.channel, `${error}
+Exemplo: \`${await getPrefix(message.guild.id)}mute @pessoa 10m motivo\``);
     }
 
     if (!member) {
-      const aviso = await message.channel.send("Esse usuário não está neste servidor.");
-      setTimeout(() => aviso.delete().catch(() => {}), 5000);
-      return;
+      return fail(message.channel, "Esse usuário não está neste servidor. Confira a menção ou o ID.");
     }
 
     const avatarUrl = user.displayAvatarURL({ extension: "png", size: 256 });

@@ -9,6 +9,8 @@ const { buildConfirmPanel } = require("../ui/moderation");
 const { setPendingModeration } = require("../utils/pendingModeration");
 const { replyEphemeral, requirePermission, sendConfirm } = require("../utils/slashModeration");
 const { isBypassUser } = require("../bypass");
+const { fail, denied } = require("../utils/notice");
+const { getPrefix } = require("../utils/getPrefix");
 
 // Lista de banidos guardada por poucos segundos: o autocomplete é chamado a cada letra digitada
 const BAN_CACHE_MS = 15_000;
@@ -109,23 +111,22 @@ module.exports = {
 
   async execute(message, args) {
     if (!isBypassUser(message.member) && !message.member.permissions.has(PermissionFlagsBits.BanMembers)) {
-      const aviso = await message.channel.send("Você não tem permissão para desbanir membros.");
-      setTimeout(() => aviso.delete().catch(() => {}), 5000);
-      return;
+      return denied(message.channel, "Você precisa da permissão **Banir Membros**.");
     }
+
+    // Com menção ou ID no comando, a consulta de banimento já começa junto com a busca da pessoa
+    const guess = message.reference ? null : args.map((a) => a.match(/^(?:<@!?)?(\d{17,20})>?$/)?.[1]).find(Boolean);
+    const early = guess ? message.guild.bans.fetch(guess).catch(() => null) : null;
 
     const { user, reason, error } = await resolveTarget(message, args);
     if (error) {
-      const aviso = await message.channel.send(error);
-      setTimeout(() => aviso.delete().catch(() => {}), 5000);
-      return;
+      return fail(message.channel, `${error}
+Exemplo: \`${await getPrefix(message.guild.id)}unban ID motivo\``);
     }
 
-    const banEntry = await message.guild.bans.fetch(user.id).catch(() => null);
+    const banEntry = await (guess === user.id ? early : message.guild.bans.fetch(user.id).catch(() => null));
     if (!banEntry) {
-      const aviso = await message.channel.send("Esse usuário não está banido.");
-      setTimeout(() => aviso.delete().catch(() => {}), 5000);
-      return;
+      return fail(message.channel, "Esse usuário não está banido. Confira o ID.");
     }
 
     const avatarUrl = user.displayAvatarURL({ extension: "png", size: 256 });

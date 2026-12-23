@@ -1,6 +1,5 @@
-const { MessageFlags } = require("discord.js");
+const { fail, denied } = require("../utils/notice");
 const { getSpotify } = require("../utils/spotify/activity");
-const { buildNotice } = require("../ui/spotify");
 const { buildCardPayload, rememberCard, prefetchCard } = require("../handlers/spotifyHandlers");
 const {
   getSpotifyConfig,
@@ -21,15 +20,6 @@ module.exports = {
   usage: "spotify [@pessoa]",
 
   async execute(message, args) {
-    const aviso = async (content, seconds = 10) => {
-      const msg = await message.channel.send({
-        components: buildNotice(content),
-        flags: MessageFlags.IsComponentsV2,
-        allowedMentions: { parse: [] },
-      });
-      setTimeout(() => msg.delete().catch(() => {}), seconds * 1000);
-    };
-
     const { guild, channel, author } = message;
     const cfg = await getSpotifyConfig(guild.id);
 
@@ -50,19 +40,19 @@ module.exports = {
         role: "Você não tem um cargo que pode usar o comando `spotify`.",
         others: "Neste servidor o comando `spotify` só mostra a sua própria música.",
       };
-      return aviso(reasons[verdict.reason], 6);
+      return denied(channel, reasons[verdict.reason]);
     }
 
     // Espera entre usos (administradores e o dono não esperam)
     if (!verdict.admin) {
       const left = cooldownLeft(cfg, guild.id, author.id);
       if (left > 0) {
-        return aviso(`<@${author.id}> aguarde **${Math.ceil(left / 1000)}s** para usar o \`spotify\` de novo.`, 4);
+        return fail(channel, `<@${author.id}> aguarde **${Math.ceil(left / 1000)}s** para usar o \`spotify\` de novo.`);
       }
     }
 
     const member = cachedMember ?? (await guild.members.fetch(targetId).catch(() => null));
-    if (!member) return aviso("Não encontrei essa pessoa neste servidor.");
+    if (!member) return fail(channel, "Não encontrei essa pessoa neste servidor.");
 
     const track = getSpotify(guild, targetId);
     if (!track) {
@@ -71,7 +61,7 @@ module.exports = {
         .replaceAll("{user}", `<@${targetId}>`)
         .replaceAll("{name}", member.displayName)
         .trim();
-      return aviso(
+      return fail(channel,
         custom ||
           (self
             ? "Você não está ouvindo nada no Spotify agora. Conecte o Spotify em Configurações > Conexões e ligue \"Exibir Spotify como seu status\"."

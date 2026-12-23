@@ -3,6 +3,7 @@ const { getAntiRaidConfig } = require("../utils/antiraid/store");
 const { buildAntiRaidHome } = require("../ui/antiraid");
 const { ALL_STAFF_ROLE_IDS } = require("../utils/staffRoles");
 const { isBypassUser } = require("../bypass");
+const { denied } = require("../utils/notice");
 
 const V2 = MessageFlags.IsComponentsV2;
 
@@ -15,11 +16,7 @@ module.exports = {
 
     const allowed = (isBypassUser(member) || member.roles.cache.hasAny(...ALL_STAFF_ROLE_IDS));
     if (!allowed) {
-      const sent = await channel
-        .send({ content: `${message.author}, você não tem permissão para usar este comando.`, allowedMentions: { parse: [] } })
-        .catch(() => null);
-      setTimeout(() => sent?.delete().catch(() => {}), 8000);
-      return;
+      return denied(channel, "Este comando é só para a equipe.");
     }
 
     const cfg = await getAntiRaidConfig(guild.id);

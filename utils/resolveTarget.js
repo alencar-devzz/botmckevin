@@ -63,7 +63,7 @@ async function resolveTarget(message, args) {
   if (!targetId) {
     return {
       error:
-        "Não consegui identificar o usuário. Informe uma menção, ID ou nome, ou responda à mensagem da pessoa.",
+        "Informe a pessoa com menção, ID ou nome, ou responda à mensagem dela.",
     };
   }
 
@@ -88,7 +88,7 @@ async function resolveTarget(message, args) {
   }
 
   if (!user) {
-    return { error: "Não encontrei nenhum usuário com essas informações." };
+    return { error: "Não encontrei esse usuário. Confira a menção ou o ID." };
   }
 
   return { user, member, reason };

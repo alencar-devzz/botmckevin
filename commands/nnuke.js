@@ -1,15 +1,6 @@
 const { getNukeConfig, canUseNuke } = require("../utils/nuke/store");
 const { nukeChannel, nukeBlocker, cooldownLeft } = require("../utils/nuke/engine");
-const { suppressMessage } = require("../utils/logs/suppress");
-
-// Aviso curto no canal (some sozinho)
-async function notice(channel, content, seconds = 5) {
-  const sent = await channel.send({ content, allowedMentions: { parse: [] } }).catch(() => null);
-  if (sent) {
-    suppressMessage(sent.id);
-    setTimeout(() => sent.delete().catch(() => {}), seconds * 1000);
-  }
-}
+const { fail, denied } = require("../utils/notice");
 
 module.exports = {
   name: "nnuke",
@@ -23,7 +14,7 @@ module.exports = {
     if (!guild || !member) return;
 
     const cfg = await getNukeConfig(guild.id);
-    if (!cfg.enabled) return notice(channel, "O comando **nnuke** está desativado neste servidor.");
+    if (!cfg.enabled) return fail(channel, "O comando **nnuke** está desativado. Ative no menu, em Moderação.");
 
     const verdict = canUseNuke(cfg, member, channel);
     if (!verdict.ok) {
@@ -32,18 +23,18 @@ module.exports = {
         channel: "O comando **nnuke** não pode ser usado neste canal.",
         role: "Você não tem permissão para usar este comando.",
       };
-      return notice(channel, texts[verdict.reason] ?? texts.role);
+      return denied(channel, texts[verdict.reason] ?? texts.role);
     }
 
     const blocker = nukeBlocker(channel);
-    if (blocker) return notice(channel, blocker, 6);
+    if (blocker) return fail(channel, blocker);
 
     const left = cooldownLeft(cfg, member, verdict.admin);
     if (left > 0) {
-      return notice(channel, `<@${member.id}> aguarde **${Math.ceil(left / 1000)}s** para usar o \`nnuke\` de novo.`, 4);
+      return fail(channel, `<@${member.id}> aguarde **${Math.ceil(left / 1000)}s** para usar o \`nnuke\` de novo.`);
     }
 
     const result = await nukeChannel({ channel, member, cfg });
-    if (!result.ok) await notice(channel, result.error, 8);
+    if (!result.ok) await fail(channel, result.error);
   },
 };

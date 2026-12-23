@@ -1,15 +1,11 @@
 const { MessageFlags, PermissionFlagsBits } = require("discord.js");
 const { buildView } = require("../ui/unball");
-const { createSession, attachMessage } = require("../utils/unball/state");
+const { createSession, attachMessage, getSession } = require("../utils/unball/state");
 const { fetchAllBans } = require("../handlers/unballHandlers");
 const { isBypassUser } = require("../bypass");
+const { fail, denied } = require("../utils/notice");
 
 const V2 = MessageFlags.IsComponentsV2;
-
-async function aviso(message, text) {
-  const sent = await message.channel.send({ content: text, allowedMentions: { parse: [] } });
-  setTimeout(() => sent.delete().catch(() => {}), 5000);
-}
 
 module.exports = {
   name: "unball",
@@ -20,30 +16,35 @@ module.exports = {
 
   async execute(message) {
     if (!isBypassUser(message.member) && !message.member.permissions.has(PermissionFlagsBits.BanMembers)) {
-      return aviso(message, "Você não tem permissão para banir e desbanir membros.");
+      return denied(message.channel, "Você precisa da permissão **Banir Membros**.");
     }
     if (!message.guild.members.me.permissions.has(PermissionFlagsBits.BanMembers)) {
-      return aviso(message, "Eu preciso da permissão Banir Membros para usar este painel.");
+      return fail(message.channel, "Me dê a permissão **Banir Membros** e use o comando de novo.");
     }
 
-    await message.channel.sendTyping().catch(() => {});
-
+    // O painel aparece na hora; a lista de banidos (que pode ser grande) carrega em seguida
     const session = createSession({ guild: message.guild, authorId: message.author.id });
-    try {
-      session.bans = await fetchAllBans(message.guild);
-      session.bansAt = Date.now();
-    } catch (err) {
-      console.error("[UNBALL] Não consegui ler os banidos:", err?.message ?? err);
-      session.bansError = true;
-      session.notice = "Não consegui ler a lista de banidos. Verifique a minha permissão Banir Membros.";
-    }
-
-    const panel = await message.channel.send({
-      components: buildView(session),
-      flags: V2,
-      allowedMentions: { parse: [] },
-    });
-    session.notice = null;
+    session.notice = "Carregando a lista de banidos...";
+    const panel = await message.channel.send({ components: buildView(session), flags: V2, allowedMentions: { parse: [] } });
     attachMessage(session, panel);
+
+    session.loading = fetchAllBans(message.guild)
+      .then((bans) => {
+        session.bans = bans;
+        session.bansAt = Date.now();
+        session.notice = null;
+      })
+      .catch((err) => {
+        console.error("[UNBALL] Não consegui ler os banidos:", err?.message ?? err);
+        session.bansError = true;
+        session.notice = "Não consegui ler a lista de banidos. Verifique a minha permissão Banir Membros.";
+      })
+      .then(async () => {
+        session.loading = null;
+        // só redesenha se a pessoa ainda estiver na tela inicial
+        if (session.view !== "home" || session.job || !getSession(panel.id)) return;
+        await panel.edit({ components: buildView(session), flags: V2, allowedMentions: { parse: [] } }).catch(() => {});
+        session.notice = null;
+      });
   },
 };

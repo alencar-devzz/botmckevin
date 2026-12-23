@@ -20,7 +20,8 @@ const EventClaim = mongoose.models.EventClaim ?? mongoose.model("EventClaim", cl
 // Se o banco falhar, retorna true (melhor responder em dobro do que não responder).
 async function claimEvent(key) {
   try {
-    await EventClaim.create({ _id: String(key) });
+    // w: 1 = confirma só com o servidor principal (não espera as réplicas): mais rápido e o _id continua único
+    await EventClaim.collection.insertOne({ _id: String(key), createdAt: new Date() }, { writeConcern: { w: 1 } });
     return true;
   } catch (err) {
     if (err?.code === 11000) {
