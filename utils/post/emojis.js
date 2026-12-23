@@ -1,7 +1,7 @@
 // Emojis padrão dos botões do sistema de posts.
 // Para mostrar o ícone do Instagram ao lado da menção no topo do post,
 // preencha "instagram" com { name: "nome_do_emoji", id: "ID_DO_EMOJI" }.
-// (O emoji de cada botão também pode ser trocado pelo painel: Posts e Instagram → Botões do post.)
+// (O emoji de cada botão também pode ser trocado pelo painel: Redes sociais → Botões do post.)
 const EMOJIS = {
   like: { name: "emoji_5", id: "1576686210561343690" },
   comment: { name: "emoji_7", id: "1576686216257085643" },

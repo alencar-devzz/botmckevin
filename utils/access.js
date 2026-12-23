@@ -31,7 +31,7 @@ const SYSTEMS = {
   cargos: { label: "Gerenciamento de cargos", description: "Quem gerencia quais cargos e o painel do groles.", name: "o gerenciamento de cargos", base: "admin", selfGate: true },
   logs: { label: "Logs e registros", description: "Mensagens, banimentos, calls, canais, cargos e mais.", name: "os logs e registros" },
   portaria: { label: "Portaria", description: "Boas-vindas, saídas, DM de entrada e filtro de contas.", name: "a portaria" },
-  posts: { label: "Posts e Instagram", description: "Fotos e vídeos com curtidas e comentários.", name: "os posts e o Instagram" },
+  posts: { label: "Redes sociais", description: "Fotos e vídeos com curtidas e comentários.", name: "as redes sociais" },
   presencaCall: { label: "Presença em call", description: "Mantém o bot em uma call e alterna o status do canal.", name: "a presença em call" },
   protecao: { label: "Sistema de proteção", description: "Anti-raid, pânico, histórico de incidentes e sistemas.", name: "o sistema de proteção", base: "admin", selfGate: true },
   sorteios: { label: "Sorteios", description: "Crie, publique e acompanhe sorteios do servidor.", name: "os sorteios", base: "staff" },

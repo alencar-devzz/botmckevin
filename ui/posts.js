@@ -60,7 +60,7 @@ const DEFAULT_AVATAR = "https://cdn.discordapp.com/embed/avatars/0.png";
 const text = (content) => new TextDisplayBuilder().setContent(content);
 const clip = (value, max) => String(value ?? "").slice(0, max);
 
-// ---------- Painel de configuração (Comunidade e interação → Posts e Instagram) ----------
+// ---------- Painel de configuração (Comunidade e interação → Redes sociais) ----------
 
 const ON = { name: "on", id: "1584704369755033760" };
 const OFF = { name: "off", id: "1584704367964192848" };

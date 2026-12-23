@@ -40,7 +40,7 @@ const EPHEMERAL = MessageFlags.Ephemeral;
 const V2 = MessageFlags.IsComponentsV2;
 const MAX_COMMENTS = 500;
 
-// ======================= Configuração (Comunidade → Posts e Instagram) =======================
+// ======================= Configuração (Comunidade → Redes sociais) =======================
 
 async function guard(interaction) {
   const member = interaction.member;

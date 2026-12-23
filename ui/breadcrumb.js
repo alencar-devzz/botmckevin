@@ -29,7 +29,7 @@ const ROOTS = [
   // telas da Portaria desenhadas à mão (cabeçalho com seletor, ícones à direita e a linha de voltar/buscar/atualizar)
   { prefix: "port_", trail: [GERAL, "Portaria"], noArrows: true },
   { prefix: "autoroles_", trail: [GERAL, "Autoroles"] },
-  { prefix: "pcfg_", trail: [COMUNIDADE, "Posts"], home: ["Posts e Instagram"] },
+  { prefix: "pcfg_", trail: [COMUNIDADE, "Redes sociais"], home: ["Redes sociais"] },
   { prefix: "chcfg_", trail: [COMUNIDADE, "Calls"], home: ["Gerenciador de calls"] },
   { prefix: "clcfg_", trail: [COMUNIDADE, "cl"], home: ["Comando cl"] },
   { prefix: "sptcfg_", trail: [COMUNIDADE, "Spotify"], home: ["Comando spotify"] },

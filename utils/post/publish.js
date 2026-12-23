@@ -23,7 +23,7 @@ async function getPostWebhook(channel, force = false) {
   const hooks = await channel.fetchWebhooks();
   let hook = hooks.find((h) => (h.owner?.id === botId || h.applicationId === botId) && h.name === WEBHOOK_NAME);
   if (!hook) {
-    hook = await channel.createWebhook({ name: WEBHOOK_NAME, reason: "Sistema de Posts e Instagram" });
+    hook = await channel.createWebhook({ name: WEBHOOK_NAME, reason: "Sistema de Redes sociais" });
   }
   webhookCache.set(channel.id, hook);
   return hook;

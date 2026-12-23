@@ -2,7 +2,7 @@ const { buildCategoryPanel } = require("./categoryPanel");
 
 // Fonte única: alimenta a lista do painel e a busca do menu (utils/menuSearch.js)
 const OPCOES = [
-  { label: "Posts e Instagram", description: "Fotos e vídeos com curtidas e comentários.", value: "posts" },
+  { label: "Redes sociais", description: "Fotos e vídeos com curtidas e comentários.", value: "posts" },
   {
     label: "Gerenciador de calls",
     description: "Quem está em qualquer call gerencia ela pelo painel. Acesso, cargos e visual.",

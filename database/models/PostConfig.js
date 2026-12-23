@@ -25,7 +25,7 @@ const feedSchema = new Schema(
   { _id: false }
 );
 
-// Configuração do sistema "Posts e Instagram" por servidor
+// Configuração do sistema "Redes sociais" por servidor
 const postConfigSchema = new Schema({
   guildId: { type: String, required: true, unique: true },
   // Campos antigos (um canal só): viram o "Feed principal" automaticamente enquanto "feeds" não existir
