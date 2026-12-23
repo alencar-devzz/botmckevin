@@ -292,7 +292,7 @@ function buildRoleManageEditor(cfg, part = "home") {
   });
   body.push(last);
 
-  return [head, ...body, backRow("rmcfg_edgo:home")];
+  return [head, ...body, backRow("rmcfg_edgo:home:voltar")];
 }
 
 // ---------- Editor da regra de um cargo ----------
