@@ -1,12 +1,8 @@
-// Estilo dos títulos dos painéis.
-// Só o título do TOPO:
-//   ## Título
+// Estilo dos títulos dos painéis. O do topo é "##"; os demais ficam em negrito. Abaixo de cada um, dois traços:
 //   - primeira linha
-//       - demais linhas
-// Os outros títulos (menores) ficam sem traço, e cada linha abaixo deles leva um traço só:
-//   **Título**
-//   - descrição
-// Sem emojis no título; só o subtítulo do topo leva o emoji de lista. Só vale para telas dos sistemas: mensagens
+//       - segunda linha
+//         demais linhas (sem traço)
+// Título sem texto ganha as duas linhas. Só vale para telas dos sistemas: mensagens
 // escritas pelo usuário (criador de mensagens, portaria, bump, painéis públicos) não mudam.
 const PANEL = /^(acc_|apar_|ar:|ausentes_|autoroles_|back_|booster_|bp_(?!verify)|bumpcfg_|cat:|chcfg_|clcfg_|dmm:|dup:|emj:|fig:|grl_|help:|invcfg_|logs_|main_|menu_|met:|mod_|msg:(?!deco:|pv:|r:)|nukecfg_|page:|pcall_|pcfg_|port_|regras_|rmcfg_|sptcfg_|sr:|tcfg_|tp_(?!verify)|tstaff_|uba:)/;
 const HEADING = /^#{1,3} /;
@@ -51,13 +47,25 @@ const MAX_TEXT = 4000;
 
 const isCrumb = (text) => text.includes("›") && /^(\*\*)?[^.:]{1,90}$/.test(text) || text === "**Painel**";
 
+// Só dois traços por título: 1ª linha "-", 2ª recuada com "-", as demais continuam recuadas sem traço
+const level = (n, text, mark) =>
+  n === 0 ? `- ${/^<a?:/.test(text) ? "" : mark}${text}` : n === 1 ? `    - ${text}` : `      ${text}`;
+
+// Completa os dois traços de um título que veio sem texto (ou com uma linha só)
+function fill(node, mark) {
+  if (/^(```|>)/m.test(node.content)) return;
+  const count = (node.content.match(/^\s*- /gm) ?? []).length;
+  if (count === 0) node.content += `\n${level(0, "Veja e ajuste esta área.", mark)}`;
+  if (count < 2) node.content += `\n${level(1, "Use as opções abaixo.", mark)}`;
+}
+
 // Vira tópico tudo o que vem abaixo do título (com ou sem "-#"). "first" = título do topo da mensagem
 function format(content, first, mark) {
   const [head, ...rest] = content.split("\n");
   const heading = HEADING.test(head);
-  const top = heading && first;
+  const top = first;
   let title = heading ? plain(head) : head.replace(/^- +/, "");
-  if (top) title = title.replace(HEADING, "## ");
+  if (top) title = `## ${title.replace(HEADING, "").replace(/\*\*/g, "").replace(EMOJI, "").trim()}`;
   const out = [title];
   let bullets = 0;
   for (let i = 0; i < rest.length; i++) {
@@ -65,10 +73,10 @@ function format(content, first, mark) {
     if (!line.trim()) continue;
     if (line.startsWith("```") || line.startsWith(">")) return [...out, ...rest.slice(i)].join("\n");
     if (HEADING.test(line) || BOLD.test(line)) return [...out, format(rest.slice(i).join("\n"), false, mark)].join("\n");
-    // linha que já é tópico fica como está (não duplica ao redesenhar)
+    // linha que já é tópico é reencaixada no nível certo (não duplica ao redesenhar)
     if (/^\s*- /.test(line)) {
-      out.push(top ? line : line.trimStart());
-      bullets++;
+      const item = line.replace(/^\s*- +/, "");
+      out.push(level(bullets++, item, mark));
       continue;
     }
     const small = line.startsWith("-# ");
@@ -76,7 +84,7 @@ function format(content, first, mark) {
     if (small && isCrumb(body)) out.push(`-# ${body}`);
     else {
       if (small) body = body.replace(EMOJI, "").replace(/ {2,}/g, " ").trim();
-      if (body) out.push(!top ? `- ${body}` : bullets++ ? `    - ${body}` : `- ${mark}${body}`);
+      if (body) out.push(level(bullets++, body, mark));
     }
   }
   return out.join("\n");
@@ -95,21 +103,21 @@ function apply(components, crumb, mark) {
     let j = from;
     while (list[j]?.type === 14) j++;
     const node = list[j];
-    if (j === from || node?.type !== 10 || isTitle(node.content)) return;
+    if (j === from || node?.type !== 10 || isTitle(node.content)) return null;
     node.content = format(`## \n${node.content}`, true, mark).split("\n").slice(1).join("\n");
     // o resumo sobe para junto do título e a linha desce para baixo dele (sem nada depois, ela sai)
     list.splice(j, 1);
     list.splice(from, 0, node);
     if (list.slice(from + 1).every((n) => n.type === 14)) list.splice(from + 1);
+    return node;
   };
   const style = (node, list, next) => {
-    const heading = HEADING.test(node.content);
+    const isTop = first;
     node.content = format(node.content, first, mark);
-    if (heading && first) {
-      if (!/^\s*- /m.test(node.content)) subtitle(list, next);
-      if (crumb) node.content = addCrumb(node.content, crumb[1]);
-      first = false;
-    }
+    first = false;
+    const moved = /^\s*- /m.test(node.content) ? null : subtitle(list, next);
+    fill(moved ?? node, mark);
+    if (isTop && crumb) node.content = addCrumb(node.content, crumb[1]);
   };
 
   const walk = (list) => {
@@ -139,7 +147,34 @@ const size = (node) =>
   (node.content?.length ?? 0) +
   [...(node.components ?? []), ...(node.items ?? [])].reduce((sum, child) => sum + size(child), 0);
 
+// Tira o caminho da tela ("Painel › Moderação › Tickets") de tudo. Frases que só citam um caminho
+// (com ponto final ou dois-pontos) continuam.
+const ROOT_TRAIL = /^-# +(\*\*Painel\*\*$|(Painel|Menu|Mensagem|Servidor) › )/;
+const ANY_TRAIL = /^-# +[^.:!?]*›[^.:!?]*$/;
+
+function stripTrails(list, panel) {
+  return list.flatMap((node) => {
+    if (node?.type === 10) {
+      const content = node.content
+        .split("\n")
+        .filter((line) => !ROOT_TRAIL.test(line) && !(panel && ANY_TRAIL.test(line)))
+        .join("\n");
+      return content.trim() ? [{ ...node, content }] : [];
+    }
+    const copy = { ...node };
+    for (const key of ["components", "items"]) if (copy[key]) copy[key] = stripTrails(copy[key], panel);
+    // seção não pode ficar sem texto
+    if (node.type === 9 && !copy.components.length) return [node];
+    return [copy];
+  });
+}
+
 function styleTitles(components) {
+  const panel = components.some(isPanel);
+  return stripTrails(addStyle(components), panel);
+}
+
+function addStyle(components) {
   if (!components.some(isPanel)) return components;
   const crumb = CRUMBS.find(([re]) => components.some((c) => has(c, re)));
   // o Discord aceita até 4000 caracteres por mensagem: se passar, sai o emoji e, em último caso, fica como estava
