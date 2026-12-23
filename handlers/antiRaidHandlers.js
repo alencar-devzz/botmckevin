@@ -83,6 +83,47 @@ async function quickComponents(guild, notice = null, fromMenu = false) {
   return buildQuickPanel(guild, cfg, stats, notice, { fromMenu });
 }
 
+// Atualização automática do painel de abertura: confere de tempos em tempos e só edita se algo mudou.
+// Para no próximo clique na mensagem ou antes de o token da interação vencer (15 min).
+const WATCH_EVERY_MS = 15_000;
+const WATCH_LIMIT_MS = 14 * 60_000;
+const watchers = new Map(); // id da mensagem -> timer
+let listening = false;
+
+function stopWatching(messageId) {
+  clearInterval(watchers.get(messageId));
+  watchers.delete(messageId);
+}
+
+function watchHome(interaction, components) {
+  const messageId = interaction.message?.id;
+  if (!messageId) return;
+  if (!listening) {
+    listening = true;
+    interaction.client.on("interactionCreate", (i) => i.message && stopWatching(i.message.id));
+  }
+  stopWatching(messageId);
+  const snapshot = (list) => JSON.stringify(list.map((c) => c.toJSON()));
+  let shown = snapshot(components);
+  const until = Date.now() + WATCH_LIMIT_MS;
+
+  const timer = setInterval(async () => {
+    if (Date.now() > until) return stopWatching(messageId);
+    try {
+      const cfg = await getAntiRaidConfig(interaction.guild.id);
+      const next = buildAntiRaidHome(interaction.guild, cfg, { fromMenu: true });
+      // a pessoa pode ter clicado enquanto a configuração era lida
+      if (watchers.get(messageId) !== timer || snapshot(next) === shown) return;
+      shown = snapshot(next);
+      await interaction.editReply({ components: next });
+    } catch {
+      stopWatching(messageId); // mensagem fechada ou token vencido
+    }
+  }, WATCH_EVERY_MS);
+  timer.unref?.();
+  watchers.set(messageId, timer);
+}
+
 // /menu > Moderação > Sistema de proteção: abre a central do Anti-Raid na própria mensagem do menu.
 // Daqui o botão "Abrir sistemas" leva ao sistema completo.
 async function openAntiRaidPanel(interaction) {
@@ -91,7 +132,9 @@ async function openAntiRaidPanel(interaction) {
   }
   markFromMenu(interaction.message?.id);
   const cfg = await getAntiRaidConfig(interaction.guild.id);
-  return interaction.update({ components: buildAntiRaidHome(interaction.guild, cfg, { fromMenu: true }) });
+  const components = buildAntiRaidHome(interaction.guild, cfg, { fromMenu: true });
+  await interaction.update({ components });
+  watchHome(interaction, components);
 }
 
 // ======================= Histórico de incidentes =======================
@@ -192,7 +235,11 @@ async function handleAntiRaidButton(interaction) {
 
   if (customId === "ar:home:refresh") {
     const cfg = await getAntiRaidConfig(guild.id);
-    return interaction.update({ components: buildAntiRaidHome(guild, cfg, { fromMenu: isFromMenu(interaction) }) });
+    const fromMenu = isFromMenu(interaction);
+    const components = buildAntiRaidHome(guild, cfg, { fromMenu });
+    await interaction.update({ components });
+    if (fromMenu) watchHome(interaction, components);
+    return;
   }
 
   if (customId === "ar:hub") {
