@@ -16,6 +16,7 @@ const {
   LabelBuilder,
 } = require("discord.js");
 const { canManageRole, formatPermissions, listableRoles, encodeState } = require("../utils/roleManage");
+const { addCollapsible } = require("../utils/collapsible");
 
 // Painel do comando groles (Components V2, sem cor por padrão; emojis note e member nas informações do cargo).
 // Telas: l = lista de cargos da pessoa · d = detalhe de um cargo · h = quem tem o cargo · s = resultados da busca
@@ -111,7 +112,7 @@ function addFooter(container, ctx) {
 }
 
 function roleEntryText(role) {
-  return [`<@&${role.id}>`, `<:member:1584707391277244617> ${role.members.size} membro(s)`, `<:note:1584411484170092694> **Permissões:** ${formatPermissions(role)}`].join("\n");
+  return [`<@&${role.id}>`, `<:member:1584707391277244617> ${role.members.size} membro(s)`, `<:note:1585119960219385928> **Permissões:** ${formatPermissions(role)}`].join("\n");
 }
 
 // Botão Remover/Adicionar. "enabledByState" = false quando a ação não faz sentido (já tem / não tem o cargo)
@@ -160,11 +161,18 @@ function buildListView(ctx) {
   }
 
   const kind = s.f === "d" ? "add" : "rem";
-  for (const role of slice) {
-    container.addTextDisplayComponents(text(roleEntryText(role)));
-    container.addActionRowComponents(
-      row(actionButton({ kind, cfg, role, executor, state: { ...s, r: role.id }, enabledByState: true }))
-    );
+  // Menu expansível com os cargos da página (abre e fecha no próprio Discord, sem chamar o bot)
+  if (slice.length) {
+    addCollapsible(container, [
+      {
+        label: "Lista de cargos",
+        description: `Página ${page + 1} de ${pages}`,
+        components: slice.flatMap((role) => [
+          text(roleEntryText(role)),
+          row(actionButton({ kind, cfg, role, executor, state: { ...s, r: role.id }, enabledByState: true })),
+        ]),
+      },
+    ]);
     container.addSeparatorComponents(new SeparatorBuilder());
   }
 

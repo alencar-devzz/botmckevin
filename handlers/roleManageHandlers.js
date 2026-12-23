@@ -292,6 +292,7 @@ function freezeComponents(list) {
     if ([2, 3, 5, 6, 7, 8].includes(copy.type)) copy.disabled = true;
     if (Array.isArray(copy.components)) copy.components = copy.components.map(walk);
     if (copy.accessory) copy.accessory = walk(copy.accessory);
+    if (Array.isArray(copy.items)) copy.items = copy.items.map(walk); // itens do menu expansível
     return copy;
   };
   return list.map((c) => walk(typeof c?.toJSON === "function" ? c.toJSON() : c));

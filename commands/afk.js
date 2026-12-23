@@ -24,7 +24,7 @@ module.exports = {
     await message.channel.send({
       content: [
         `- **Seu AFK foi ativado!** **Motivo** · ${reason ?? "Não informado"}`,
-        `  - <:note:1584411484170092694> desde <t:${since}:R>`,
+        `  - <:note:1585119960219385928> desde <t:${since}:R>`,
       ].join("\n"),
       allowedMentions: { parse: [] },
     });

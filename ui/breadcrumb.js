@@ -297,7 +297,7 @@ const ICON = {
   clock: { name: "clock", id: "1584703809001889904" },
   member: { name: "member", id: "1584707391277244617" },
   channel: { name: "hashtag", id: "1584707387447578665" },
-  note: { name: "note", id: "1584411484170092694" },
+  note: { name: "note", id: "1585119960219385928" },
   touch: { name: "interaction", id: "1584703034968252578" },
   up: { name: "up", id: "1584705202215461015" },
   down: { name: "down", id: "1584705204446568620" },
