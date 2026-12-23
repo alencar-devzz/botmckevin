@@ -24,7 +24,7 @@ function buildSistemasPanel() {
   const container = new ContainerBuilder()
     .addTextDisplayComponents(
       text("## Sistemas"),
-      text("-# Configurações gerais do bot: aparência, geral, comunidade, moderação, self e outros.")
+      text("-# Configurações gerais do bot.\n-# Aparência, geral, comunidade, moderação, self e outros.")
     )
     .addSeparatorComponents(new SeparatorBuilder());
 
@@ -33,7 +33,7 @@ function buildSistemasPanel() {
   // Docs: https://docs.discord.com/developers/components/reference#collapsible
   const sections = SISTEMAS.map((option) =>
     new SectionBuilder()
-      .addTextDisplayComponents(text(`- **${option.label}**\n  ${option.description}`))
+      .addTextDisplayComponents(text(`**${option.label}**\n${option.description}`))
       .setButtonAccessory(
         new ButtonBuilder()
           .setCustomId(`cat:sistemas:open:${option.value}`)

@@ -1,6 +1,6 @@
-// Estilo dos títulos dos painéis: título em negrito e, abaixo, a descrição, sem emojis.
-// Só o título do topo (o primeiro da mensagem, "##") mostra a descrição em tópico ("- ").
-// No título do topo a descrição é curta (só a primeira frase); linhas com valores (estado, canal...) ficam.
+// Estilo dos títulos dos painéis: título e, abaixo, a descrição, sem emojis.
+// Só o título do topo (o primeiro da mensagem, sempre com "##") mostra a descrição em tópico ("- ") e subtópico ("  - ").
+// No título do topo a descrição é curta (só duas frases); linhas com valores (estado, canal...) ficam.
 // Nos demais, a descrição fica em texto simples, sem traço nem recuo.
 // Só vale para telas dos sistemas: mensagens escritas pelo usuário (criador de mensagens,
 // portaria, bump, painéis públicos) não mudam.
@@ -48,19 +48,21 @@ const isCrumb = (text) => text.includes("›") && /^(\*\*)?[^.:]{1,90}$/.test(te
 
 const FILLER = "Use as opções abaixo.";
 
-const level = (text, top) => (top ? `- ${text}` : text);
+// topo: 1ª linha em tópico e as seguintes em subtópico; nos demais, texto simples
+const level = (n, text, top) => (!top ? text : n === 0 ? `- ${text}` : `  - ${text}`);
 
 // linha que mostra um valor (estado, canal, cargo, data): nunca é cortada
 const VALUE = /`|<[@#t]|^\*\*[^*]+:\*\*|: \*\*/;
 
-// Descrição do topo: sem emojis e só a primeira frase do primeiro texto
-function topLine(text, seen, question) {
+// Descrição do topo: sem emojis e só as duas primeiras frases
+function topLines(text, seen, question) {
   const clean = text.replace(EMOJI, "").replace(/ {2,}/g, " ").trim();
-  if (!clean || VALUE.test(clean)) return clean;
-  if (question) return clean; // confirmação ("Restaurar?"): o aviso fica inteiro
-  if (seen.prose) return "";
-  seen.prose = true;
-  return clean.match(/^.*?[.!?](?=\s+[A-ZÀ-Ý]|$)/)?.[0] ?? clean;
+  if (!clean) return [];
+  if (VALUE.test(clean) || question) return [clean]; // valores e confirmação ("Restaurar?") ficam inteiros
+  const free = 2 - (seen.prose ?? 0);
+  const out = clean.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý])/).slice(0, Math.max(free, 0));
+  seen.prose = (seen.prose ?? 0) + out.length;
+  return out;
 }
 
 // Bloco sem texto nenhum ganha uma frase curta (o topo não)
@@ -69,22 +71,24 @@ function fill(node, top) {
   if (/^\s*- /m.test(node.content)) return;
   // título que já tem texto próprio não ganha frases de enchimento
   const own = node.content.split("\n").filter((l) => l.trim() && !isTitle(l) && !/^(-# |\s*- )/.test(l));
-  if (!own.length) node.content += `\n${level("Veja e ajuste esta área.", top)}`;
+  if (!own.length) node.content += `\n${level(0, "Veja e ajuste esta área.", top)}`;
 }
 
 // Vira tópico tudo o que vem abaixo do título (com ou sem "-#"). "top" = título do topo da mensagem
-function format(content, top, seen = { prose: false }) {
+function format(content, top, seen = {}) {
   const [head, ...rest] = content.split("\n");
   const heading = HEADING.test(head);
   let title = heading ? plain(head) : head.replace(/^- +/, "");
-  if (top) title = `**${title.replace(HEADING, "").replace(/\*\*/g, "").replace(EMOJI, "").trim()}**`;
+  if (top) title = `## ${title.replace(HEADING, "").replace(/\*\*/g, "").replace(EMOJI, "").trim()}`;
   const question = head.includes("?");
   const out = [title];
+  let bullets = 0;
   const push = (text) => {
-    const body = top ? topLine(text, seen, question) : text;
-    if (!body) return;
-    seen.body = true;
-    out.push(level(body, top));
+    for (const body of top ? topLines(text, seen, question) : [text]) {
+      if (!body) continue;
+      seen.body = true;
+      out.push(level(bullets++, body, top));
+    }
   };
   for (let i = 0; i < rest.length; i++) {
     const line = rest[i];
@@ -131,11 +135,16 @@ function apply(components, crumb) {
   };
   const style = (node, list, next) => {
     const isTop = first;
-    const seen = { prose: false };
+    const seen = {};
     node.content = format(node.content, first, seen);
     first = false;
     const moved = seen.body ? null : subtitle(list, next, isTop);
-    fill(moved ?? node, isTop);
+    const target = moved ?? node;
+    fill(target, isTop);
+    // o título do topo sempre fica com os dois níveis
+    if (isTop && !node.content.split("\n")[0].includes("?") && target.content.match(/^ *- /gm)?.length === 1) {
+      target.content += `\n  - ${FILLER}`;
+    }
     if (isTop && crumb) node.content = addCrumb(node.content, crumb[1]);
   };
 
