@@ -90,10 +90,23 @@ function apply(components, crumb, mark) {
   const absorb = (title, list, from) => {
     while (list[from]?.type === 10 && !isTitle(list[from].content)) title.content += `\n${list.splice(from, 1)[0].content}`;
   };
-  const style = (node) => {
+  // resumo que fica DEPOIS da linha divisória do cabeçalho: também é subtítulo do topo
+  const subtitle = (list, from) => {
+    let j = from;
+    while (list[j]?.type === 14) j++;
+    const node = list[j];
+    if (j === from || node?.type !== 10 || isTitle(node.content)) return;
+    node.content = format(`## \n${node.content}`, true, mark).split("\n").slice(1).join("\n");
+    // o resumo sobe para junto do título e a linha desce para baixo dele (sem nada depois, ela sai)
+    list.splice(j, 1);
+    list.splice(from, 0, node);
+    if (list.slice(from + 1).every((n) => n.type === 14)) list.splice(from + 1);
+  };
+  const style = (node, list, next) => {
     const heading = HEADING.test(node.content);
     node.content = format(node.content, first, mark);
     if (heading && first) {
+      if (!/^\s*- /m.test(node.content)) subtitle(list, next);
       if (crumb) node.content = addCrumb(node.content, crumb[1]);
       first = false;
     }
@@ -104,14 +117,14 @@ function apply(components, crumb, mark) {
       const node = list[i];
       if (node.type === 10 && isTitle(node.content)) {
         absorb(node, list, i + 1);
-        style(node);
+        style(node, list, i + 1);
       } else if (node.type === 9) {
         const [title] = node.components ?? [];
         if (title?.type !== 10 || !isTitle(title.content)) continue;
         absorb(title, node.components, 1);
         // cabeçalho em seção (botão de ligar no canto): a descrição fora dela também entra
         if (HEADING.test(title.content)) absorb(title, list, i + 1);
-        style(title);
+        style(title, list, i + 1);
       } else {
         if (node.components) walk(node.components);
         for (const item of node.items ?? []) walk(item.components ?? []);
