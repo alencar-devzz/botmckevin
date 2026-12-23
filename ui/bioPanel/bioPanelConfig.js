@@ -34,7 +34,7 @@ const btn = (customId, label, style) => withAutoIcon(ui.btn(customId, label, sty
 // Setas de Anterior e Próxima
 const ARROW = {
   prev: { name: "return2", id: "1584709488798076928" },
-  next: { name: "next", id: "1584709494133235943" },
+  next: { name: "next", id: "1585394387024617646" },
 };
 
 // Ícones do toggle geral (mesmos on4/off4 dos outros sistemas do /menu)

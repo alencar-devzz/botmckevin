@@ -56,7 +56,7 @@ const EMOJI = {
   up: { name: "up", id: "1584705202215461015" },
   down: { name: "down", id: "1584705204446568620" },
   left: { name: "return2", id: "1584709488798076928" },
-  right: { name: "next", id: "1584709494133235943" },
+  right: { name: "next", id: "1585394387024617646" },
   gear: { name: "settings", id: "1584707394238156831" },
   send: { name: "send", id: "1584703531645149194" },
   back: { name: "return", id: "1584703641829376134" },

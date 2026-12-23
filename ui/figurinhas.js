@@ -27,7 +27,7 @@ const PAGE_SIZE = 8;
 // Mesmos emojis de voltar/avançar do /menu (ui/categoryPanel.js)
 const EMOJI = {
   prev: { name: "return2", id: "1584709488798076928" },
-  next: { name: "next", id: "1584709494133235943" },
+  next: { name: "next", id: "1585394387024617646" },
 };
 // Emojis do próprio bot nos botões e nas opções do select
 const ICON = {

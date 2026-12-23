@@ -18,7 +18,7 @@ const EMOJI = {
   home: { name: "home", id: "1584702565201739899" },
   categories: { name: "return2", id: "1584709488798076928" },
   prev: { name: "return2", id: "1584709488798076928" },
-  next: { name: "next", id: "1584709494133235943" },
+  next: { name: "next", id: "1585394387024617646" },
   open: { name: "info", id: "1584788636761722993" },
 };
 
