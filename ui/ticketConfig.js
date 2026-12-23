@@ -1183,7 +1183,7 @@ function buildSecEstrutura(panel) {
   return [header(panel, "estrutura"), content, navRow(`tcfg_manage:${panel.id}`)];
 }
 
-// Painel em container no lugar do modal: canal-base e cargos (sem canal de transcript)
+// Painel em container no lugar do modal: canal-base e cargos
 function buildSecCanais(panel, guild) {
   const channel = new ChannelSelectMenuBuilder()
     .setCustomId(`tcfg_i_chan:${panel.id}`)
@@ -1254,7 +1254,7 @@ function buildDeleteConfirm(panel, open = 0) {
       text(
         [
           `### ${mark(EMOJI.trash)} Excluir ${plain(panel.name, 40)}?`,
-          "-# Apaga a configuração, as imagens e a publicação. O histórico fica salvo.",
+          "-# Apaga a configuração, as imagens e a publicação.",
           open ? `-# Existem ${plural(open, "ticket aberto", "tickets abertos")}: eles continuam funcionando com as configurações padrão.` : null,
         ]
           .filter(Boolean)
