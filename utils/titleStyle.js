@@ -64,6 +64,7 @@ function format(content, first, mark) {
   const [head, ...rest] = content.split("\n");
   const heading = HEADING.test(head);
   const top = first;
+  if (!top) mark = ""; // o emoji de lista é só do título do topo
   let title = heading ? plain(head) : head.replace(/^- +/, "");
   if (top) title = `## ${title.replace(HEADING, "").replace(/\*\*/g, "").replace(EMOJI, "").trim()}`;
   const out = [title];
@@ -99,12 +100,12 @@ function apply(components, crumb, mark) {
     while (list[from]?.type === 10 && !isTitle(list[from].content)) title.content += `\n${list.splice(from, 1)[0].content}`;
   };
   // resumo que fica DEPOIS da linha divisória do cabeçalho: também é subtítulo do topo
-  const subtitle = (list, from) => {
+  const subtitle = (list, from, isTop) => {
     let j = from;
     while (list[j]?.type === 14) j++;
     const node = list[j];
     if (j === from || node?.type !== 10 || isTitle(node.content)) return null;
-    node.content = format(`## \n${node.content}`, true, mark).split("\n").slice(1).join("\n");
+    node.content = format(`## \n${node.content}`, isTop, mark).split("\n").slice(1).join("\n");
     // o resumo sobe para junto do título e a linha desce para baixo dele (sem nada depois, ela sai)
     list.splice(j, 1);
     list.splice(from, 0, node);
@@ -115,8 +116,8 @@ function apply(components, crumb, mark) {
     const isTop = first;
     node.content = format(node.content, first, mark);
     first = false;
-    const moved = /^\s*- /m.test(node.content) ? null : subtitle(list, next);
-    fill(moved ?? node, mark);
+    const moved = /^\s*- /m.test(node.content) ? null : subtitle(list, next, isTop);
+    fill(moved ?? node, isTop ? mark : "");
     if (isTop && crumb) node.content = addCrumb(node.content, crumb[1]);
   };
 
