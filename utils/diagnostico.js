@@ -8,7 +8,6 @@ function installDiagnostics(client) {
   client.on("interactionCreate", (interaction) => {
     if (interaction.isAutocomplete()) return;
     const nome = interaction.commandName ? `/${interaction.commandName}` : interaction.customId;
-    console.log(`[DIAG] Interação recebida: ${nome} (chegou em ${Date.now() - interaction.createdTimestamp}ms)`);
     setTimeout(() => {
       if (!interaction.replied && !interaction.deferred) {
         console.warn(`[DIAG] SEM RESPOSTA após ${LIMITE_MS / 1000}s: ${nome}`);
