@@ -9,10 +9,10 @@ const { ContainerBuilder, TextDisplayBuilder } = require("discord.js");
 //   2. Depois disso, update/reply/editReply/followUp do próprio handler continuam funcionando
 //      (são convertidos para o que o Discord aceita), então nenhum handler precisa mudar.
 //   3. Se o handler falhar, a pessoa recebe um aviso em vez de "Esta interação falhou".
-// Botões que respondem rápido (menos de AUTO_DEFER_MS) se comportam EXATAMENTE como sem este arquivo.
-// Só um botão que passaria dos 3s (e falharia mesmo) é confirmado sozinho para ganhar os 15 minutos.
+// Com AUTO_DEFER_MS = 0 o clique é confirmado na hora (os três pontinhos somem) e o handler responde depois.
+// Botões que respondem sem esperar nada (banco, API) continuam respondendo direto.
 // TODOS os botões passam por aqui, inclusive os que abrem modal (veja MODAL_AUTO_DEFER_MS).
-const AUTO_DEFER_MS = Number(process.env.BOTAO_CONFIRMA_MS ?? 2000);
+const AUTO_DEFER_MS = Number(process.env.BOTAO_CONFIRMA_MS ?? 0);
 // Botões que abrem modal precisam abrir a janela como PRIMEIRA resposta, então ganham uma folga maior antes da
 // confirmação automática (o Discord corta aos 3s). Se um deles demorar mais que isso, ele é confirmado sozinho:
 // se era mesmo um botão de modal, a pessoa recebe "clique de novo" em vez de "Esta interação falhou";
@@ -43,13 +43,22 @@ const MODAL_BUTTONS = [
   /^port_(msg|color|img|thumb|delay|age)(:|$)/, // portaria
   /^pcfg_(emoji|cdel_edit)(:|$)/, // posts
   /^post_comment(:|$)/,
+  /^ausentes_edit$/, // ausentes: tempo no canal
+  /^bumpcfg_hex(:|$)/, // bump: cor em HEX
+  /^invcfg_edit:fakedays$/, // convites: idade mínima
+  /^msg:edit:(id|link)$/, // criador de mensagens: editar por ID ou link
+  /^pcfg_(create|frules)(:|$)/, // posts: criar e regras
+  /^rmcfg_edit:/, // groles (configuração)
+  /^grl:srch(:|$)/, // groles: buscar
+  /^sptcfg_edit:/, // spotify (configuração)
+  /^tcfg_(tb|hours|off_text)(:|$)/, // ticket: botões de ação, horários e texto fora do horário
   /^ticket_open:/, // abre modal quando o painel pede motivo
   /^tstaff_act:[^:]+:mention$/, // Painel staff (menu de três pontos): Mencionar autor abre o modal do recado
   /^uba:(add|search)$/, // unbanall: banir pessoas e buscar banidos
   /^fig:(add|imp|ren)$/, // comando n!fig: botões que abrem modal (fig:imp:stop não abre)
   /^dup:[^:]+:(rename|filter)$/, // /duplicar-categoria: nomes da cópia e filtro por nome
   /^bp_token_set$/, // cargos por perfil: token
-  /^bp_panel:[^:]+:(txt|img_main|img_thumb|hex|btn_main|btn_add|btn_edit:\d|add_pattern|rp_txt|rp_hex|rp_img|rp_thumb|rp_link_add)$/, // cargos por perfil: editor
+  /^bp_panel:[^:]+:(txt|img_main|img_thumb|hex|btn_main|btn_add|btn_edit:\d+|add_pattern|rp_txt|rp_hex|rp_img|rp_thumb|rp_link_add)$/, // cargos por perfil: editor
   /^tp_panel:[^:]+:(txt|img_main|img_thumb|hex|btn_main|btn_add|btn_edit:\d|rp_txt|rp_hex|rp_img|rp_thumb|rp_link_add)$/, // cargos por tag: editor
   /^tcfg_(new|a_text|a_color|a_images|m_mode|m_btn|m_ph|o_add|o_edit|o_emoji|o_rmopen|i_text|sp_edit|c_text|i_opttitle|i_images|i_arch|su_text|su_btn|cc_text|lim_text|color|g_limit|x_rename)(:|$)/, // ticket (configuração)
 ];
@@ -178,7 +187,7 @@ function instrument(interaction, deferMs = AUTO_DEFER_MS) {
     if (state !== "none") return;
     state = "update";
     auto = true;
-    console.log(`[BOTAO] Confirmação automática (${deferMs}ms): ${interaction.customId}`);
+    if (deferMs > 0) console.log(`[BOTAO] Confirmação automática (${deferMs}ms): ${interaction.customId}`);
     ack = native.deferUpdate().catch((err) => {
       console.error("[INTERACTION] Não consegui confirmar a interação:", err?.message ?? err);
     });
