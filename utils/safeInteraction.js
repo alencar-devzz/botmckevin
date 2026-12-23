@@ -52,6 +52,7 @@ const MODAL_BUTTONS = [
   /^grl:srch(:|$)/, // groles: buscar
   /^sptcfg_edit:/, // spotify (configuração)
   /^tcfg_(tb|hours|off_text)(:|$)/, // ticket: botões de ação, horários e texto fora do horário
+  /^tcfg_im:[^:]+:[a-z]+_(main|thumb)$/, // ticket: botões de imagem e imagem de canto
   /^ticket_open:/, // abre modal quando o painel pede motivo
   /^tstaff_act:[^:]+:mention$/, // Painel staff (menu de três pontos): Mencionar autor abre o modal do recado
   /^uba:(add|search)$/, // unbanall: banir pessoas e buscar banidos
@@ -60,7 +61,7 @@ const MODAL_BUTTONS = [
   /^bp_token_set$/, // cargos por perfil: token
   /^bp_panel:[^:]+:(txt|img_main|img_thumb|hex|btn_main|btn_add|btn_edit:\d+|add_pattern|rp_txt|rp_hex|rp_img|rp_thumb|rp_link_add)$/, // cargos por perfil: editor
   /^tp_panel:[^:]+:(txt|img_main|img_thumb|hex|btn_main|btn_add|btn_edit:\d|rp_txt|rp_hex|rp_img|rp_thumb|rp_link_add)$/, // cargos por tag: editor
-  /^tcfg_(new|a_text|a_color|a_images|m_mode|m_btn|m_ph|o_add|o_edit|o_emoji|o_rmopen|i_text|sp_edit|c_text|i_opttitle|i_images|i_arch|su_text|su_btn|cc_text|lim_text|color|g_limit|x_rename)(:|$)/, // ticket (configuração)
+  /^tcfg_(new|a_text|a_color|a_images|m_mode|m_btn|m_ph|o_add|o_edit|o_emoji|o_rmopen|i_text|sp_edit|c_text|i_opttitle|i_arch|su_text|su_btn|cc_text|lim_text|color|g_limit|x_rename)(:|$)/, // ticket (configuração)
 ];
 
 const opensModal = (customId) => MODAL_BUTTONS.some((re) => re.test(String(customId)));
