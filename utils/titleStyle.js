@@ -1,8 +1,12 @@
-// Estilo dos títulos dos painéis:
+// Estilo dos títulos dos painéis.
+// Só o título do TOPO:
 //   ## Título
 //   - primeira linha
 //       - demais linhas
-// Sem emojis no título; só o subtítulo leva o emoji de lista. Só vale para telas dos sistemas: mensagens
+// Os outros títulos (menores) ficam sem traço, e cada linha abaixo deles leva um traço só:
+//   **Título**
+//   - descrição
+// Sem emojis no título; só o subtítulo do topo leva o emoji de lista. Só vale para telas dos sistemas: mensagens
 // escritas pelo usuário (criador de mensagens, portaria, bump, painéis públicos) não mudam.
 const PANEL = /^(acc_|apar_|ar:|ausentes_|autoroles_|back_|booster_|bp_(?!verify)|bumpcfg_|cat:|chcfg_|clcfg_|dmm:|dup:|emj:|fig:|grl_|help:|invcfg_|logs_|main_|menu_|met:|mod_|msg:(?!deco:|pv:|r:)|nukecfg_|page:|pcall_|pcfg_|port_|regras_|rmcfg_|sptcfg_|sr:|tcfg_|tp_(?!verify)|tstaff_|uba:)/;
 const HEADING = /^#{1,3} /;
@@ -47,12 +51,13 @@ const MAX_TEXT = 4000;
 
 const isCrumb = (text) => text.includes("›") && /^(\*\*)?[^.:]{1,90}$/.test(text) || text === "**Painel**";
 
-// Vira tópico tudo o que vem abaixo do título (com ou sem "-#")
+// Vira tópico tudo o que vem abaixo do título (com ou sem "-#"). "first" = título do topo da mensagem
 function format(content, first, mark) {
   const [head, ...rest] = content.split("\n");
   const heading = HEADING.test(head);
-  let title = heading ? plain(head) : `- ${head}`;
-  if (heading && first) title = title.replace(HEADING, "## ");
+  const top = heading && first;
+  let title = heading ? plain(head) : head.replace(/^- +/, "");
+  if (top) title = title.replace(HEADING, "## ");
   const out = [title];
   let bullets = 0;
   for (let i = 0; i < rest.length; i++) {
@@ -62,17 +67,16 @@ function format(content, first, mark) {
     if (HEADING.test(line) || BOLD.test(line)) return [...out, format(rest.slice(i).join("\n"), false, mark)].join("\n");
     // linha que já é tópico fica como está (não duplica ao redesenhar)
     if (/^\s*- /.test(line)) {
-      out.push(line);
+      out.push(top ? line : line.trimStart());
       bullets++;
       continue;
     }
     const small = line.startsWith("-# ");
     let body = line.replace(/^-# +/, "").replace(/^• +/, "").trim();
     if (small && isCrumb(body)) out.push(`-# ${body}`);
-    else if (!heading) out.push(`    - ${body}`);
     else {
       if (small) body = body.replace(EMOJI, "").replace(/ {2,}/g, " ").trim();
-      if (body) out.push(bullets++ ? `    - ${body}` : `- ${mark}${body}`);
+      if (body) out.push(!top ? `- ${body}` : bullets++ ? `    - ${body}` : `- ${mark}${body}`);
     }
   }
   return out.join("\n");
