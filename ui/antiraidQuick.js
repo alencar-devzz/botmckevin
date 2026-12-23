@@ -82,13 +82,12 @@ function buildQuickPanel(guild, cfg, stats = {}, notice = null, opts = {}) {
     { label: "Pânico", description: "O que acontece ao acionar", components: body(panicLines) },
   ]);
 
-  info.addActionRowComponents(
-    row(
+  // Botões fora do container, com o Voltar sempre em primeiro
+  const buttons = row(
+      ...(opts.fromMenu ? [btn("ar:home:refresh", "Voltar")] : []),
       p.active ? btn("ar:pn:off", "Desativar pânico", ButtonStyle.Success) : btn("ar:pn:on", "Ativar pânico", ButtonStyle.Danger),
       btn("ar:pn:cfg", "Ajustar pânico"),
-      btn("ar:hub", "Abrir sistemas", ButtonStyle.Primary),
-      ...(opts.fromMenu ? [btn("ar:home:refresh", "Voltar")] : [])
-    )
+      btn("ar:hub", "Abrir sistemas", ButtonStyle.Primary)
   );
 
   const parts = [];
@@ -99,7 +98,7 @@ function buildQuickPanel(guild, cfg, stats = {}, notice = null, opts = {}) {
       )
     );
   }
-  return [...parts, info];
+  return [...parts, info, buttons];
 }
 
 // ======================= Ajustes do pânico =======================

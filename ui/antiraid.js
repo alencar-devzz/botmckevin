@@ -76,15 +76,14 @@ function buildAntiRaidHome(guild, cfg, opts = {}) {
     },
   ]);
 
-  head.addActionRowComponents(
-    row(
+  // Botões fora do container, com o Voltar sempre em primeiro
+  const buttons = row(
+      ...(opts.fromMenu ? [btn("back_moderacao", "Voltar")] : []),
       btn("ar:open", "Abrir configurações", ButtonStyle.Primary),
-      new ButtonBuilder().setCustomId("ar:home:refresh").setStyle(ButtonStyle.Secondary).setEmoji({ name: "reload", id: "1584704506061656104" }),
-      ...(opts.fromMenu ? [btn("back_moderacao", "Voltar")] : [])
-    )
+      new ButtonBuilder().setCustomId("ar:home:refresh").setStyle(ButtonStyle.Secondary).setEmoji({ name: "reload", id: "1584704506061656104" })
   );
 
-  return [head];
+  return [head, buttons];
 }
 
 // ---------- Menu geral (módulos agrupados) ----------
