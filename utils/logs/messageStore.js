@@ -24,6 +24,7 @@ function toDoc(message) {
 // durante um raid e atrasa tudo que depende do banco, inclusive o Anti-Raid.
 const pending = new Map(); // messageId -> documento ainda não gravado
 let timer = null;
+let writing = Promise.resolve(); // gravações em andamento
 const BATCH_MS = 250;
 const BATCH_MAX = 500;
 
@@ -36,10 +37,12 @@ async function flush() {
   const docs = [...pending.values()];
   pending.clear();
   try {
-    await LoggedMessage.bulkWrite(
+    const write = LoggedMessage.bulkWrite(
       docs.map((doc) => ({ updateOne: { filter: { messageId: doc.messageId }, update: { $set: doc }, upsert: true } })),
       { ordered: false }
     );
+    writing = Promise.allSettled([writing, write]);
+    await write;
   } catch (err) {
     console.error("[LOGS] Erro ao salvar mensagens no Mongo:", err.message);
   }
@@ -109,6 +112,17 @@ function removeStored(ids) {
   );
 }
 
+// Apaga tudo que foi salvo de um canal ou tópico (usado quando um ticket é finalizado)
+async function removeStoredByChannel(channelId) {
+  try {
+    for (const [id, doc] of pending) if (doc.channelId === channelId) pending.delete(id);
+    await writing; // espera o lote que já está indo pro Mongo, senão ele recriaria as mensagens
+    await LoggedMessage.deleteMany({ channelId });
+  } catch (err) {
+    console.error("[LOGS] Erro ao apagar mensagens do canal no Mongo:", err.message);
+  }
+}
+
 // Usuário "de mentira" montado a partir do que foi salvo, para quando o Discord não entrega o autor
 function authorFromStored(stored) {
   if (!stored) return null;
@@ -119,4 +133,4 @@ function authorFromStored(stored) {
   };
 }
 
-module.exports = { saveMessage, getStored, getManyStored, swapContent, removeStored, authorFromStored };
+module.exports = { saveMessage, getStored, getManyStored, swapContent, removeStored, removeStoredByChannel, authorFromStored };

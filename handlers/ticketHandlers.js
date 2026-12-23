@@ -27,6 +27,7 @@ const {
 const { buildReasonModal } = require("../ui/ticketConfigModals");
 const { isOpen } = require("../utils/ticketHours");
 const { cleanupTicketCall } = require("../utils/ticketCall");
+const { removeStoredByChannel } = require("../utils/logs/messageStore");
 
 const V2 = MessageFlags.IsComponentsV2;
 const EPHEMERAL = MessageFlags.Ephemeral;
@@ -400,9 +401,13 @@ async function closeTicket(interaction) {
   await interaction.deferUpdate().catch(() => {});
   await cleanupTicketCall(interaction.client, threadId); // apaga a call do ticket (se houver) antes do registro
   await deleteRecord(threadId).catch(() => {});
-  await interaction.channel.delete("Ticket finalizado").catch((err) => {
+  try {
+    await interaction.channel.delete("Ticket finalizado");
+  } catch (err) {
     console.error("[TICKET] Erro ao excluir tópico:", err);
-  });
+    return; // o tópico continua existindo: mantém as mensagens para os logs
+  }
+  await removeStoredByChannel(threadId); // as mensagens do ticket saem do banco
 }
 
 // O select menu do painel usa o mesmo fluxo do botão

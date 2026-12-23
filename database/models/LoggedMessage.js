@@ -7,7 +7,7 @@ const { logsConnection } = require("../logsConnection");
 const loggedMessageSchema = new Schema({
   messageId: { type: String, required: true, unique: true },
   guildId: { type: String, required: true },
-  channelId: { type: String, required: true },
+  channelId: { index: true, type: String, required: true },
   authorId: { type: String, required: true },
   authorUsername: { type: String, default: "desconhecido" },
   authorBot: { type: Boolean, default: false },
