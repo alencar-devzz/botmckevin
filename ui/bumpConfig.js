@@ -1,7 +1,6 @@
 const {
   ContainerBuilder,
   TextDisplayBuilder,
-  SeparatorBuilder,
   ButtonBuilder,
   ButtonStyle,
   ActionRowBuilder,
@@ -16,7 +15,8 @@ const { addBackButton } = require("./backButton");
 const { editorHeader, partSelectMenu, partHead, buildEditorHub, textBox, imageBox, thumbBox, addColorPick, addPartNav, addFormatSelect, addAction, iconBtn, EMOJI, backRow } = require("./msgEditorKit");
 const { COLORS } = require("../utils/msgBuilder/store");
 const { SectionBuilder } = require("discord.js");
-const { group, addSetting, addSpreadRows, stateTag, tabsGroup } = require("./quickRows");
+const { group, addArrows, tabsGroup } = require("./quickRows");
+const { addCollapsible } = require("../utils/collapsible");
 const { textLabel, colorPickerLabel, modal } = require("./modalHelpers");
 const { formatInterval } = require("../utils/bump/render");
 const { DISBOARD_ID, KIND_LABEL, VARIABLES, DEFAULT_SUCCESS_KEYWORDS } = require("../utils/bump/defaults");
@@ -52,12 +52,13 @@ const inline = (value, max = 80) => {
 
 // ---------- Painel principal ----------
 
-// tab: aba ativa das configurações (mensagens | mais) — padrão: a 1ª
-function buildBumpHome(guild, cfg, state, tab) {
-  const header = new ContainerBuilder().addTextDisplayComponents(
-    text("### Bump reminder"),
-    text("-# Avisa a hora de dar bump, agradece quem deu e marca essa pessoa no próximo aviso."),
-    text(`-# Sistema: **${cfg.enabled ? "ativado" : "desativado"}**`)
+// tab: aba ativa das configurações (mensagens | mais) — padrão: a 1ª · open: custom_id da seta que fica aberta
+function buildBumpHome(guild, cfg, state, tab, open) {
+  // "Enviar lembrete agora" fica à direita do título
+  const header = new ContainerBuilder().addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(text("### Bump reminder\n-# Avisa a hora de dar bump e agradece quem deu."))
+      .setButtonAccessory(btn("bumpcfg_send", "Enviar lembrete agora"))
   );
 
   const botLabel = cfg.bumpBotId === DISBOARD_ID ? "DISBOARD" : `ID ${cfg.bumpBotId}`;
@@ -72,25 +73,49 @@ function buildBumpHome(guild, cfg, state, tab) {
       ? `<t:${unix(state.nextBumpAt)}:R>`
       : "`Nada agendado (aguardando um bump)`";
 
-  const status = new ContainerBuilder().addTextDisplayComponents(
-    text("**Situação atual**"),
-    text(
-      [
-        `**Canal:** ${channel} · **Bot:** \`${botLabel}\` · \`/${cfg.commandName}\``,
-        `**Intervalo:** \`${formatInterval(cfg.intervalMinutes)}\` · **Repetir:** ${cfg.repeatMinutes ? `\`${formatInterval(cfg.repeatMinutes)}\`` : "`não`"} · **Cargos:** ${mentionRoles(cfg.mentionRoles.filter((id) => guild.roles.cache.has(id)))}`,
-        `**Lembrete:** ${onOff(cfg.remind)} \`${MODE_LABEL[cfg.reminder.mode]}\` · marca último: ${yesNo(cfg.mentionLastBumper)}`,
-        `**Agradecimento:** ${onOff(cfg.thank)} \`${MODE_LABEL[cfg.thanks.mode]}\` · marca quem bumpou: ${yesNo(cfg.thanksMention)}`,
-        `**Apagar lembrete antigo:** ${yesNo(cfg.deleteOldReminder)} · **Total:** \`${state?.totalBumps ?? 0}\``,
-        `**Último:** ${lastLine} · **Próximo:** ${nextLine}`,
-        cfg.enabled ? "" : "-# Desativado: nada será detectado.",
-      ]
-        .filter((line, i, arr) => line !== "" || (arr[i - 1] !== "" && i !== arr.length - 1))
-        .join("\n")
-    )
+  const status = group("Situação atual", "Abra a seta para ver os detalhes.");
+  addCollapsible(status, [
+    {
+      label: "Canal e bot",
+      components: [
+        text(
+          `**Canal:** ${channel} · **Bot:** \`${botLabel}\` · \`/${cfg.commandName}\`\n**Intervalo:** \`${formatInterval(cfg.intervalMinutes)}\` · **Repetir:** ${cfg.repeatMinutes ? `\`${formatInterval(cfg.repeatMinutes)}\`` : "`não`"}\n**Cargos:** ${mentionRoles(cfg.mentionRoles.filter((id) => guild.roles.cache.has(id)))}`
+        ),
+      ],
+    },
+    {
+      label: "Mensagens",
+      components: [
+        text(
+          `**Lembrete:** ${onOff(cfg.remind)} \`${MODE_LABEL[cfg.reminder.mode]}\` · marca último: ${yesNo(cfg.mentionLastBumper)}\n**Agradecimento:** ${onOff(cfg.thank)} \`${MODE_LABEL[cfg.thanks.mode]}\` · marca quem bumpou: ${yesNo(cfg.thanksMention)}\n**Apagar lembrete antigo:** ${yesNo(cfg.deleteOldReminder)}`
+        ),
+      ],
+    },
+    {
+      label: "Último e próximo bump",
+      components: [text(`Último: ${lastLine}\nPróximo: ${nextLine}\nTotal: \`${state?.totalBumps ?? 0}\``)],
+    },
+  ]);
+
+  // liga/desliga junto da situação: assim tudo cabe numa página só
+  addArrows(
+    status,
+    [
+      {
+        title: "Sistema de bump",
+        desc: cfg.enabled ? "Ativado. Desliga tudo de uma vez." : "Desativado. Nada será detectado.",
+        button: btn("bumpcfg_toggle:enabled", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success),
+      },
+    ],
+    open
   );
 
-  const quick = group("Ajustes rápidos", "Os controles principais do sistema, cada um na sua linha.");
-  addSetting(quick, "Sistema de bump", `Agora: ${stateTag(cfg.enabled)}. Liga ou desliga tudo de uma vez.`, btn("bumpcfg_toggle:enabled", cfg.enabled ? "Desativar" : "Ativar", cfg.enabled ? ButtonStyle.Danger : ButtonStyle.Success));
+  const toggle = (key, title, desc) => ({
+    title,
+    desc,
+    button: stateBtn(btn(`bumpcfg_toggle:${key}`, cfg[key] ? "Ativado" : "Desativado"), cfg[key]),
+  });
+  const action = (id, title, desc, label, style) => ({ title, desc, button: btn(id, label, style) });
 
   const [tabsPicker, tabsContent] = tabsGroup("bumpcfg_tab", [
     { key: "open:reminder", open: true, title: "Editor · Lembrete", desc: "Abre o editor: texto, mídia e aparência do lembrete." },
@@ -99,30 +124,30 @@ function buildBumpHome(guild, cfg, state, tab) {
       key: "mensagens",
       title: "Avisos e marcações",
       desc: "Liga/desliga lembrete e agradecimento e quem é marcado.",
-      buttons: [
-        stateBtn(btn("bumpcfg_toggle:remind", "Lembrete"), cfg.remind),
-        stateBtn(btn("bumpcfg_toggle:thank", "Agradecer"), cfg.thank),
-        stateBtn(btn("bumpcfg_toggle:mentionLastBumper", "Marcar último"), cfg.mentionLastBumper),
-        stateBtn(btn("bumpcfg_toggle:thanksMention", "Marcar no agradecimento"), cfg.thanksMention),
-        stateBtn(btn("bumpcfg_toggle:deleteOldReminder", "Apagar lembrete antigo"), cfg.deleteOldReminder),
+      sections: [
+        toggle("remind", "Lembrete", "Avisa quando chegar a hora de dar bump."),
+        toggle("thank", "Agradecer", "Agradece quem deu o bump."),
+        toggle("mentionLastBumper", "Marcar último", "Marca quem bumpou por último no lembrete."),
+        toggle("thanksMention", "Marcar no agradecimento", "Marca a pessoa no agradecimento."),
+        toggle("deleteOldReminder", "Apagar lembrete antigo", "Apaga o lembrete anterior quando alguém dá bump."),
       ],
     },
     {
       key: "mais",
       title: "Mais configurações",
-      desc: "Canal, cargos, tempos e ações manuais.",
-      buttons: [
-        btn("bumpcfg_page:channels", "Canal e cargos"),
-        btn("bumpcfg_timing", "Tempos e detecção"),
-        btn("bumpcfg_preview", "Pré-visualizar"),
-        btn("bumpcfg_send", "Enviar lembrete agora", ButtonStyle.Primary),
-        btn("bumpcfg_reset", "Restaurar padrão", ButtonStyle.Danger),
+      desc: "Canal, cargos, tempos e pré-visualização.",
+      sections: [
+        action("bumpcfg_page:channels", "Canal e cargos", "Canal do lembrete e cargos marcados.", "Abrir"),
+        action("bumpcfg_timing", "Tempos e detecção", "Intervalo, repetição e bot de bump.", "Editar"),
+        action("bumpcfg_preview", "Pré-visualizar", "Veja como as mensagens vão ficar.", "Ver"),
+        // vai para o menu de três pontos (utils/resetMenu.js)
+        action("bumpcfg_reset", "Restaurar padrão", "Volta todo o bump reminder ao padrão.", "Restaurar padrão", ButtonStyle.Danger),
       ],
     },
-  ], tab, 3);
+  ], tab, 3, { open });
   addBackButton(tabsContent, "back_moderacao");
 
-  return [header, status, quick, tabsPicker, tabsContent];
+  return [header, status, tabsPicker, tabsContent];
 }
 
 // ---------- Confirmação de restaurar ----------
@@ -144,7 +169,7 @@ function buildBumpResetConfirm() {
 
 // ---------- Canal e cargos ----------
 
-function buildBumpChannels(guild, cfg) {
+function buildBumpChannels(guild, cfg, opened) {
   const header = new ContainerBuilder().addTextDisplayComponents(
     text("### Canal e cargos do lembrete"),
     text("-# Onde o lembrete é enviado e quem é marcado nele.")
@@ -166,18 +191,21 @@ function buildBumpChannels(guild, cfg) {
   const defaults = cfg.mentionRoles.filter((id) => guild.roles.cache.has(id)).slice(0, 25);
   if (defaults.length) roleSelect.setDefaultRoles(...defaults);
 
-  const container = new ContainerBuilder()
-    .addTextDisplayComponents(
-      text("**Canal do lembrete**"),
-      text("-# Deixe vazio para usar o último canal em que alguém deu bump. O agradecimento sempre sai no canal onde o bump foi dado.")
-    )
-    .addActionRowComponents(new ActionRowBuilder().addComponents(channelSelect))
-    .addSeparatorComponents(new SeparatorBuilder())
-    .addTextDisplayComponents(
-      text("**Cargos marcados no lembrete**"),
-      text("-# Estes cargos são marcados toda vez que o lembrete sair (além de quem deu o último bump, se a opção estiver ligada). Vazio = nenhum cargo.")
-    )
-    .addActionRowComponents(new ActionRowBuilder().addComponents(roleSelect));
+  const container = group("Canal e cargos", "Abra a seta para escolher.");
+  addCollapsible(container, [
+    {
+      label: "Canal do lembrete",
+      description: "Vazio usa o último canal em que deram bump.",
+      expanded: opened === "channel",
+      components: [new ActionRowBuilder().addComponents(channelSelect)],
+    },
+    {
+      label: "Cargos marcados",
+      description: `${defaults.length}/25 · marcados toda vez que o lembrete sair.`,
+      expanded: opened === "roles",
+      components: [new ActionRowBuilder().addComponents(roleSelect)],
+    },
+  ]);
   addBackButton(container, "bumpcfg_home");
 
   return [header, container];

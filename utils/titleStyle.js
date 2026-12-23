@@ -1,17 +1,11 @@
-// Estilo dos títulos dos painéis. O do topo é "##"; os demais ficam em negrito.
-// Só o título do topo tem dois traços:
-//   - primeira linha
-//       - segunda linha
-//         demais linhas (sem traço)
-// Os outros títulos têm um traço só; as linhas seguintes ficam recuadas, sem traço.
+// Estilo dos títulos dos painéis: título em negrito e, abaixo, a descrição em tópico, sem emojis.
+// No título do topo a descrição é curta (só a primeira frase); linhas com valores (estado, canal...) ficam.
+// Nos demais, as linhas seguintes ficam recuadas, sem traço.
 // Só vale para telas dos sistemas: mensagens escritas pelo usuário (criador de mensagens,
 // portaria, bump, painéis públicos) não mudam.
 const PANEL = /^(acc_|apar_|ar:|ausentes_|autoroles_|back_|booster_|bp_(?!verify)|bumpcfg_|cat:|chcfg_|clcfg_|dmm:|dup:|emj:|fig:|grl_|help:|invcfg_|logs_|main_|menu_|met:|mod_|msg:(?!deco:|pv:|r:)|nukecfg_|page:|pcall_|pcfg_|port_|regras_|rmcfg_|sptcfg_|sr:|tcfg_|tp_(?!verify)|tstaff_|uba:)/;
 const HEADING = /^#{1,3} /;
 const EMOJI = /<a?:\w+:\d+>|[\p{Extended_Pictographic}\uFE0F]/gu;
-
-// Emoji do subtítulo (a primeira linha abaixo de cada título)
-const LIST = "<:liste:1584409778321629324>";
 
 // Telas do /menu que não vinham com o caminho: entra "-# Painel › ..." abaixo do título
 const CRUMBS = [
@@ -34,7 +28,9 @@ function addCrumb(content, trail) {
 }
 
 const isPanel = (node) =>
-  PANEL.test(node?.custom_id ?? "") || (node?.components ?? []).some(isPanel) || isPanel_(node?.accessory);
+  PANEL.test(node?.custom_id ?? "") ||
+  [...(node?.components ?? []), ...(node?.items ?? [])].some(isPanel) ||
+  isPanel_(node?.accessory);
 const isPanel_ = (node) => Boolean(node) && isPanel(node);
 
 const plain = (line) => line.replace(EMOJI, "").replace(/ {2,}/g, " ").replace(/^(#{1,3}|-#) +/, "$1 ").trimEnd();
@@ -51,40 +47,52 @@ const isCrumb = (text) => text.includes("›") && /^(\*\*)?[^.:]{1,90}$/.test(te
 
 const FILLER = "Use as opções abaixo.";
 
-// Título do topo: dois traços. Demais: um só, e o resto continua recuado sem traço
-const level = (n, text, mark, top) =>
-  n === 0 ? `- ${/^<a?:/.test(text) ? "" : mark}${text}` : !top ? `  ${text}` : n === 1 ? `    - ${text}` : `      ${text}`;
+const level = (n, text, top) => (top ? `- ${text}` : n === 0 ? `- ${text}` : `  ${text}`);
 
-// Completa os traços de um título que veio sem texto (no topo, também o que veio com uma linha só)
-function fill(node, mark, top) {
-  if (/^(```|>)/m.test(node.content)) return;
-  const count = (node.content.match(/^\s*- /gm) ?? []).length;
-  // título que já tem texto próprio não ganha frases de enchimento
-  const own = node.content.split("\n").filter((l) => l.trim() && !isTitle(l) && !/^(-# |\s*- )/.test(l));
-  if (count === 0 && own.length) return;
-  if (count === 0) node.content += `\n${level(0, "Veja e ajuste esta área.", mark, top)}`;
-  if (top && count < 2) node.content += `\n${level(1, FILLER, mark, top)}`;
+// linha que mostra um valor (estado, canal, cargo, data): nunca é cortada
+const VALUE = /`|<[@#t]|^\*\*[^*]+:\*\*|: \*\*/;
+
+// Descrição do topo: sem emojis e só a primeira frase do primeiro texto
+function topLine(text, seen, question) {
+  const clean = text.replace(EMOJI, "").replace(/ {2,}/g, " ").trim();
+  if (!clean || VALUE.test(clean)) return clean;
+  if (question) return clean; // confirmação ("Restaurar?"): o aviso fica inteiro
+  if (seen.prose) return "";
+  seen.prose = true;
+  return clean.match(/^.*?[.!?](?=\s+[A-ZÀ-Ý]|$)/)?.[0] ?? clean;
 }
 
-// Vira tópico tudo o que vem abaixo do título (com ou sem "-#"). "first" = título do topo da mensagem
-function format(content, first, mark) {
+// Bloco sem texto nenhum ganha uma frase curta (o topo não)
+function fill(node, top) {
+  if (top || /^(```|>)/m.test(node.content)) return;
+  if (/^\s*- /m.test(node.content)) return;
+  // título que já tem texto próprio não ganha frases de enchimento
+  const own = node.content.split("\n").filter((l) => l.trim() && !isTitle(l) && !/^(-# |\s*- )/.test(l));
+  if (!own.length) node.content += `\n${level(0, "Veja e ajuste esta área.", top)}`;
+}
+
+// Vira tópico tudo o que vem abaixo do título (com ou sem "-#"). "top" = título do topo da mensagem
+function format(content, top, seen = { prose: false }) {
   const [head, ...rest] = content.split("\n");
   const heading = HEADING.test(head);
-  const top = first;
-  if (!top) mark = ""; // o emoji de lista é só do título do topo
   let title = heading ? plain(head) : head.replace(/^- +/, "");
-  if (top) title = `## ${title.replace(HEADING, "").replace(/\*\*/g, "").replace(EMOJI, "").trim()}`;
+  if (top) title = `**${title.replace(HEADING, "").replace(/\*\*/g, "").replace(EMOJI, "").trim()}**`;
+  const question = head.includes("?");
   const out = [title];
   let bullets = 0;
+  const push = (text) => {
+    const body = top ? topLine(text, seen, question) : text;
+    if (body) out.push(level(bullets++, body, top));
+  };
   for (let i = 0; i < rest.length; i++) {
     const line = rest[i];
     if (!line.trim()) continue;
     if (line.startsWith("```") || line.startsWith(">")) return [...out, ...rest.slice(i)].join("\n");
-    if (HEADING.test(line) || BOLD.test(line)) return [...out, format(rest.slice(i).join("\n"), false, mark)].join("\n");
+    if (HEADING.test(line) || BOLD.test(line)) return [...out, format(rest.slice(i).join("\n"), false)].join("\n");
     // linha que já é tópico é reencaixada no nível certo (não duplica ao redesenhar)
     if (/^\s*- /.test(line)) {
       const item = line.replace(/^\s*- +/, "");
-      if (top || item !== FILLER) out.push(level(bullets++, item, mark, top));
+      if (item !== FILLER) push(item);
       continue;
     }
     const small = line.startsWith("-# ");
@@ -92,13 +100,13 @@ function format(content, first, mark) {
     if (small && isCrumb(body)) out.push(`-# ${body}`);
     else {
       if (small) body = body.replace(EMOJI, "").replace(/ {2,}/g, " ").trim();
-      if (body && (top || body !== FILLER)) out.push(level(bullets++, body, mark, top));
+      if (body && body !== FILLER) push(body);
     }
   }
   return out.join("\n");
 }
 
-function apply(components, crumb, mark) {
+function apply(components, crumb) {
   const copy = structuredClone(components);
   let first = true;
 
@@ -112,7 +120,7 @@ function apply(components, crumb, mark) {
     while (list[j]?.type === 14) j++;
     const node = list[j];
     if (j === from || node?.type !== 10 || isTitle(node.content)) return null;
-    node.content = format(`## \n${node.content}`, isTop, mark).split("\n").slice(1).join("\n");
+    node.content = format(`## \n${node.content}`, isTop).split("\n").slice(1).join("\n");
     // o resumo sobe para junto do título e a linha desce para baixo dele (sem nada depois, ela sai)
     list.splice(j, 1);
     list.splice(from, 0, node);
@@ -121,10 +129,10 @@ function apply(components, crumb, mark) {
   };
   const style = (node, list, next) => {
     const isTop = first;
-    node.content = format(node.content, first, mark);
+    node.content = format(node.content, first);
     first = false;
     const moved = /^\s*- /m.test(node.content) ? null : subtitle(list, next, isTop);
-    fill(moved ?? node, isTop ? mark : "", isTop);
+    fill(moved ?? node, isTop);
     if (isTop && crumb) node.content = addCrumb(node.content, crumb[1]);
   };
 
@@ -185,12 +193,9 @@ function styleTitles(components) {
 function addStyle(components) {
   if (!components.some(isPanel)) return components;
   const crumb = CRUMBS.find(([re]) => components.some((c) => has(c, re)));
-  // o Discord aceita até 4000 caracteres por mensagem: se passar, sai o emoji e, em último caso, fica como estava
-  for (const mark of [`${LIST} `, ""]) {
-    const result = apply(components, crumb, mark);
-    if (result.reduce((sum, c) => sum + size(c), 0) <= MAX_TEXT) return result;
-  }
-  return components;
+  // o Discord aceita até 4000 caracteres por mensagem: se passar, fica como estava
+  const result = apply(components, crumb);
+  return result.reduce((sum, c) => sum + size(c), 0) <= MAX_TEXT ? result : components;
 }
 
 module.exports = { styleTitles };

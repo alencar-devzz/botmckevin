@@ -53,8 +53,8 @@ const deny = (interaction, content) => {
   return interaction.replied || interaction.deferred ? interaction.followUp(payload) : interaction.reply(payload);
 };
 
-const homePanel = async (guild, tab) =>
-  buildBumpHome(guild, await getBumpConfig(guild.id), await getBumpState(guild.id), tab);
+const homePanel = async (guild, tab, open) =>
+  buildBumpHome(guild, await getBumpConfig(guild.id), await getBumpState(guild.id), tab, open);
 
 // Em qual aba (ui/bumpConfig.js > tabsGroup) cada toggle aparece, pra reabrir na mesma depois de clicar
 // ("enabled" fica em Ajustes rápidos, fora das abas)
@@ -127,7 +127,7 @@ async function handleBumpButton(interaction) {
       if (!TOGGLES.includes(arg)) return;
       const cfg = await getBumpConfig(guild.id);
       await updateBumpConfig(guild.id, { [arg]: !cfg[arg] });
-      return interaction.update({ components: await homePanel(guild, TAB_OF[arg]) });
+      return interaction.update({ components: await homePanel(guild, TAB_OF[arg], interaction.customId) });
     }
 
     case "bumpcfg_page": {
@@ -268,13 +268,13 @@ async function handleBumpSelect(interaction) {
 
   if (customId === "bumpcfg_channel") {
     const cfg = await updateBumpConfig(guild.id, { channelId: values[0] ?? "" });
-    return interaction.update({ components: buildBumpChannels(guild, cfg) });
+    return interaction.update({ components: buildBumpChannels(guild, cfg, "channel") });
   }
 
   if (customId === "bumpcfg_roles") {
     const list = values.filter((id) => id !== guild.id); // nunca o @everyone
     const cfg = await updateBumpConfig(guild.id, { mentionRoles: list });
-    return interaction.update({ components: buildBumpChannels(guild, cfg) });
+    return interaction.update({ components: buildBumpChannels(guild, cfg, "roles") });
   }
 }
 

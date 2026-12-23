@@ -4,7 +4,7 @@ const { ALL_STAFF_ROLE_IDS } = require("./staffRoles");
 const { isBypassUser } = require("../bypass");
 
 // Acesso à configuração dos sistemas do /menu (tela /menu > menu de três pontos > Acesso).
-// Cada sistema tem as próprias listas de liberados e bloqueados: liberar alguém num sistema NÃO libera os outros.
+// Cada sistema tem as próprias listas de liberados (cargos e pessoas): liberar alguém num sistema NÃO libera os outros.
 
 // ======================= Sistemas do /menu =======================
 // Chave = o "value" do sistema na lista da categoria (ui/geral.js, ui/comunidade.js, ui/moderacao.js, ui/self.js, ui/outros.js
@@ -47,13 +47,13 @@ const ACCESS_SYSTEMS = Object.entries(SYSTEMS)
 const TTL = 30_000;
 const cache = new Map(); // guildId -> { cfg, at }
 
-const LISTS = ["allowRoles", "allowUsers", "denyRoles", "denyUsers"];
+const LISTS = ["allowRoles", "allowUsers"];
 // Versão antiga: uma lista só valia para estes dois sistemas
 const LEGACY_KEYS = new Set(["protecao", "cargos"]);
 
 const toRules = (source) => Object.fromEntries(LISTS.map((field) => [field, [...(source?.[field] ?? [])]]));
 
-// { systems: { <chave>: { allowRoles, allowUsers, denyRoles, denyUsers } } }: todos os sistemas sempre presentes
+// { systems: { <chave>: { allowRoles, allowUsers } } }: todos os sistemas sempre presentes
 function toConfig(doc) {
   const legacy = toRules(doc);
   const systems = {};
@@ -102,12 +102,12 @@ function warmAccess(guildId) {
   if (guildId && !cache.has(guildId)) load(guildId).catch(() => {});
 }
 
-// As quatro listas de UM sistema
+// As listas de UM sistema
 async function getRules(guildId, key) {
   return (await getAccess(guildId)).systems[key] ?? toRules(null);
 }
 
-// patch = { allowRoles: [...] } (qualquer um dos quatro campos). Grava as quatro listas do sistema de uma vez, assim a primeira
+// patch = { allowRoles: [...] } (um dos dois campos). Grava as duas listas do sistema de uma vez, assim a primeira
 // edição de "protecao"/"cargos" leva junto o que vinha da lista antiga.
 async function updateAccess(guildId, key, patch) {
   if (!SYSTEMS[key]) throw new Error(`Sistema desconhecido: ${key}`);
@@ -124,20 +124,19 @@ async function updateAccess(guildId, key, patch) {
   return cfg;
 }
 
-// "owner" (sempre pode) | "deny" (bloqueado neste sistema, vale mais que tudo) | "allow" (liberado neste sistema) | null (sem regra: vale a permissão normal)
+// "owner" (sempre pode) | "allow" (liberado neste sistema) | null (sem regra: vale a permissão normal)
 async function accessVerdict(member, key) {
   if (!member?.guild) return "deny";
-  // Bypass fixo (bypass.js na raiz): sempre passa, nunca é bloqueado
+  // Bypass fixo (bypass.js na raiz): sempre passa
   if (isBypassUser(member) || member.guild.ownerId === member.id) return "owner";
   if (!key) return null;
   const rules = await getRules(member.guild.id, key);
   const roles = member.roles?.cache;
-  if (rules.denyUsers.includes(member.id) || (rules.denyRoles.length && roles?.hasAny(...rules.denyRoles))) return "deny";
   if (rules.allowUsers.includes(member.id) || (rules.allowRoles.length && roles?.hasAny(...rules.allowRoles))) return "allow";
   return null;
 }
 
-// Pode configurar este sistema? Dono e liberados sempre; bloqueados nunca; os demais pela regra padrão do sistema.
+// Pode configurar este sistema? Dono e liberados sempre; os demais pela regra padrão do sistema.
 async function canConfigureSystem(member, key) {
   const verdict = await accessVerdict(member, key);
   if (verdict === "owner" || verdict === "allow") return true;
@@ -150,13 +149,12 @@ async function canConfigureSystem(member, key) {
   return isAdmin || isStaff;
 }
 
-// Sistema de proteção: dono, liberados ou Administrador (menos quem está bloqueado nele)
+// Sistema de proteção: dono, liberados ou Administrador
 const canConfigure = (member) => canConfigureSystem(member, "protecao");
 
 // Tela de acesso: só o dono ou Administrador (quem foi liberado não libera outras pessoas).
-// Com key: o Administrador que está bloqueado NAQUELE sistema não abre as regras dele (não dá para se desbloquear sozinho).
-async function canEditAccess(member, key) {
-  const verdict = await accessVerdict(member, key);
+async function canEditAccess(member) {
+  const verdict = await accessVerdict(member);
   if (verdict === "owner") return true;
   if (verdict === "deny") return false;
   return Boolean(member.permissions?.has(PermissionFlagsBits.Administrator));

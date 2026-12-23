@@ -1,7 +1,6 @@
 const {
   ContainerBuilder,
   TextDisplayBuilder,
-  SeparatorBuilder,
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
@@ -14,7 +13,7 @@ const { ACCESS_SYSTEMS, SYSTEMS } = require("../utils/access");
 
 // Tela "Acesso" (/menu > menu de três pontos): quem pode configurar cada sistema do /menu.
 // Lista paginada (6 sistemas por página, no estilo das categorias do /menu): cada sistema é um item de seta que expande
-// e mostra o resumo e o botão "Configurar acesso". O botão abre a tela do sistema com os selects de liberados e bloqueados.
+// e mostra o resumo e o botão "Configurar acesso". O botão abre a tela do sistema com os selects de cargos e pessoas.
 // ids: acc_page:<página> · acc_open:<sistema>:<página> · acc_<campo>:<sistema>:<página> (selects)
 const PAGE_SIZE = 6;
 
@@ -62,12 +61,7 @@ function buildAccessPanel(guild, cfg, page = 0) {
 
   const header = new ContainerBuilder()
     .addTextDisplayComponents(text(`### Acesso aos sistemas\n${crumbLine(["Acesso"])}`))
-    .addSeparatorComponents(new SeparatorBuilder())
-    .addTextDisplayComponents(
-      text(
-        "-# Escolha, sistema por sistema, quem pode configurar mesmo sem ser administrador e quem fica bloqueado. Abra a seta e toque em **Configurar acesso**. Liberar alguém num sistema não libera os outros. O dono do servidor sempre pode, e os administradores também, a menos que estejam bloqueados naquele sistema."
-      )
-    );
+    .addTextDisplayComponents(text("-# Escolha quem pode configurar cada sistema."));
 
   const list = new ContainerBuilder();
   addCollapsible(
@@ -78,9 +72,7 @@ function buildAccessPanel(guild, cfg, page = 0) {
         label: system.label,
         description: system.description,
         components: [
-          text(
-            `**Liberados:** ${countText(rules.allowRoles, rules.allowUsers)}\n**Bloqueados:** ${countText(rules.denyRoles, rules.denyUsers)}`
-          ),
+          text(`**Liberados:** ${countText(rules.allowRoles, rules.allowUsers)}`),
           inRow(
             new ButtonBuilder()
               .setCustomId(`acc_open:${system.key}:${current}`)
@@ -113,33 +105,36 @@ function buildAccessPanel(guild, cfg, page = 0) {
 }
 
 // ---------- tela de um sistema ----------
-function buildAccessSystemPanel(guild, key, rules, page = pageOf(key)) {
+// Curta: resumo e as duas setas (Cargos e Pessoas), cada uma com o seu select.
+// opened = "allowRoles" | "allowUsers": a seta que continua aberta depois de escolher.
+function buildAccessSystemPanel(guild, key, rules, page = pageOf(key), opened = null) {
   const label = SYSTEMS[key]?.label ?? key;
   const suffix = `:${key}:${clampPage(page)}`;
+  const roles = rules.allowRoles.filter((id) => guild.roles.cache.has(id));
+  const users = rules.allowUsers;
+  const summary =
+    roles.length || users.length ? `Liberados: ${countText(roles, users)}.` : "Nenhum cargo ou pessoa liberado ainda.";
 
-  const header = new ContainerBuilder()
-    .addTextDisplayComponents(text(`### ${label}\n${crumbLine(["Acesso", label])}`))
-    .addSeparatorComponents(new SeparatorBuilder())
-    .addTextDisplayComponents(text("-# Vale só para este sistema. Quem não está em nenhuma lista segue a permissão normal dele."));
-
-  const allowed = new ContainerBuilder()
-    .addTextDisplayComponents(text("### Liberados\n-# Podem configurar este sistema mesmo sem ser administradores."))
-    .addTextDisplayComponents(text("**Cargos liberados**"))
-    .addActionRowComponents(roleSelect(`acc_allowroles${suffix}`, "Selecione os cargos...", guild, rules.allowRoles))
-    .addTextDisplayComponents(text("**Pessoas liberadas**"))
-    .addActionRowComponents(userSelect(`acc_allowusers${suffix}`, "Selecione as pessoas...", rules.allowUsers));
-
-  const blocked = new ContainerBuilder()
-    .addTextDisplayComponents(text("### Bloqueados\n-# O bloqueio vale mais que as liberações e que o cargo de Administrador."))
-    .addTextDisplayComponents(text("**Cargos bloqueados**"))
-    .addActionRowComponents(roleSelect(`acc_denyroles${suffix}`, "Selecione os cargos...", guild, rules.denyRoles))
-    .addTextDisplayComponents(text("**Pessoas bloqueadas**"))
-    .addActionRowComponents(userSelect(`acc_denyusers${suffix}`, "Selecione as pessoas...", rules.denyUsers));
+  const panel = new ContainerBuilder().addTextDisplayComponents(text(`### ${label}\n-# ${summary}`));
+  addCollapsible(panel, [
+    {
+      label: "Cargos",
+      description: `${roles.length}/25`,
+      expanded: opened === "allowRoles",
+      components: [roleSelect(`acc_allowroles${suffix}`, "Adicionar até 25 cargos", guild, roles)],
+    },
+    {
+      label: "Pessoas",
+      description: `${users.length}/25`,
+      expanded: opened === "allowUsers",
+      components: [userSelect(`acc_allowusers${suffix}`, "Adicionar até 25 pessoas", users)],
+    },
+  ]);
 
   const back = inRow(
     new ButtonBuilder().setCustomId(`acc_page:${clampPage(page)}`).setLabel("Voltar").setStyle(ButtonStyle.Secondary)
   );
-  return [header, allowed, blocked, back];
+  return [panel, back];
 }
 
 module.exports = { buildAccessPanel, buildAccessSystemPanel, PAGE_SIZE };

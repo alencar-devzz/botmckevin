@@ -7,6 +7,7 @@ const {
   SeparatorSpacingSize,
   StringSelectMenuBuilder,
 } = require("discord.js");
+const { addCollapsible } = require("../utils/collapsible");
 
 // Helpers de layout dos "Ajustes rápidos" do /menu.
 // Em vez de um bloco único com todos os botões colados, cada opção principal vira
@@ -55,7 +56,8 @@ const stateTag = (v) => (v ? "**ativado**" : "**desativado**");
 // numa aba só: um select pra escolher o assunto + um container com só os botões da aba escolhida.
 // groups: [{ key, title, desc, open?: true (abre direto ao escolher), sections?: [{ title, desc, button }], buttons?: [...ButtonBuilder] }] · current: key da aba ativa (padrão: a 1ª)
 // Retorna [containerDoSelect, containerDaAbaAtiva] — sempre 2 containers, não importa quantos grupos existam.
-function tabsGroup(customId, groups, current, perRow = 2) {
+// collapse = { open: custom_id da seta que continua aberta }: cada "section" vira uma seta que expande
+function tabsGroup(customId, groups, current, perRow = 2, collapse = null) {
   // Grupos com open:true não têm conteúdo na aba: escolher a opção abre direto a tela/editor (o handler do select trata a chave)
   const all = groups.filter((g) => g?.open || g?.buttons?.length || g?.sections?.length);
   const list = all.filter((g) => !g.open);
@@ -79,7 +81,9 @@ function tabsGroup(customId, groups, current, perRow = 2) {
 
   const content = group(active?.title, active?.desc);
   // sections: linhas "título + descrição + botão" (ex.: o botão que abre o editor de mensagem), antes dos botões soltos
-  if (active?.sections?.length) {
+  if (collapse && active?.sections?.length) {
+    addArrows(content, active.sections, collapse.open);
+  } else if (active?.sections?.length) {
     for (const s of active.sections) addSetting(content, s.title, s.desc, s.button);
   }
   if (active?.buttons?.length) addSpreadRows(content, active.buttons, perRow);
@@ -87,4 +91,18 @@ function tabsGroup(customId, groups, current, perRow = 2) {
   return [picker, content];
 }
 
-module.exports = { group, addSetting, addSpreadRows, addDivider, stateTag, tabsGroup };
+// Uma seta por opção: nome e descrição na linha fechada, o botão aparece ao abrir
+function addArrows(container, list, open) {
+  addCollapsible(
+    container,
+    list.map((s) => ({
+      label: s.title,
+      description: s.desc,
+      expanded: Boolean(open) && s.button.data.custom_id === open,
+      components: [new ActionRowBuilder().addComponents(s.button)],
+    }))
+  );
+  return container;
+}
+
+module.exports = { addArrows, group, addSetting, addSpreadRows, addDivider, stateTag, tabsGroup };

@@ -1,7 +1,7 @@
 const { Schema, model } = require("mongoose");
 
 // Quem pode configurar cada sistema do /menu (tela /menu > menu de três pontos > Acesso), além do dono e dos administradores.
-// Bloqueados valem mais que tudo (até Administrador) NAQUELE sistema. O dono do servidor nunca é bloqueado.
+// Os campos deny* ficaram da versão com bloqueio e não são mais usados.
 //   systems: { <chave do sistema>: { allowRoles, allowUsers, denyRoles, denyUsers } }  (chaves em utils/access.js: SYSTEMS)
 // Os quatro campos soltos abaixo são da versão antiga (uma lista só para o servidor inteiro). Eles seguem valendo apenas para
 // "protecao" e "cargos" enquanto esses dois não forem editados na tela nova (utils/access.js: toConfig).

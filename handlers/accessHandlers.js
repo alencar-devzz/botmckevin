@@ -2,18 +2,15 @@ const { MessageFlags } = require("discord.js");
 const { getAccess, getRules, updateAccess, canEditAccess, SYSTEMS } = require("../utils/access");
 const { buildAccessPanel, buildAccessSystemPanel } = require("../ui/access");
 
-const DENIED = "Só o dono ou um administrador (que não esteja bloqueado) pode mudar o acesso.";
-const DENIED_SYSTEM = "Você está bloqueado neste sistema e não pode mudar o acesso dele.";
+const DENIED = "Só o dono ou um administrador pode mudar o acesso.";
 
 const FIELDS = {
   acc_allowroles: "allowRoles",
   acc_allowusers: "allowUsers",
-  acc_denyroles: "denyRoles",
-  acc_denyusers: "denyUsers",
 };
 
-const deny = (interaction, content = DENIED) => {
-  const payload = { content, flags: MessageFlags.Ephemeral };
+const deny = (interaction) => {
+  const payload = { content: DENIED, flags: MessageFlags.Ephemeral };
   return interaction.replied || interaction.deferred ? interaction.followUp(payload).catch(() => {}) : interaction.reply(payload).catch(() => {});
 };
 
@@ -23,9 +20,9 @@ async function showList(interaction, page = 0) {
 }
 
 // Tela de um sistema, com os selects
-async function showSystem(interaction, key, page) {
+async function showSystem(interaction, key, page, opened) {
   const rules = await getRules(interaction.guild.id, key);
-  return interaction.update({ components: buildAccessSystemPanel(interaction.guild, key, rules, page) });
+  return interaction.update({ components: buildAccessSystemPanel(interaction.guild, key, rules, page, opened) });
 }
 
 // Item "Acesso" do menu de três pontos do /menu (main_btn:acesso)
@@ -45,7 +42,6 @@ async function handleAccessButton(interaction) {
 
   if (action === "acc_open") {
     if (!SYSTEMS[a]) return;
-    if (!(await canEditAccess(interaction.member, a))) return deny(interaction, DENIED_SYSTEM);
     return showSystem(interaction, a, Number(b));
   }
 }
@@ -55,11 +51,11 @@ async function handleAccessSelect(interaction) {
   const [id, key, page] = interaction.customId.split(":");
   const field = FIELDS[id];
   if (!field || !SYSTEMS[key]) return;
-  if (!(await canEditAccess(interaction.member, key))) return deny(interaction, DENIED_SYSTEM);
+  if (!(await canEditAccess(interaction.member))) return deny(interaction);
   const { guild } = interaction;
   const list = (interaction.values ?? []).filter((value) => value !== guild.id); // nunca o @everyone
   await updateAccess(guild.id, key, { [field]: list });
-  return showSystem(interaction, key, Number(page));
+  return showSystem(interaction, key, Number(page), field);
 }
 
 module.exports = { openAccessPanel, handleAccessButton, handleAccessSelect };
