@@ -90,7 +90,8 @@ async function openAntiRaidPanel(interaction) {
     return deny(interaction, "Só o dono ou quem tem Administrador pode configurar o Anti-Raid.");
   }
   markFromMenu(interaction.message?.id);
-  return interaction.update({ components: await quickComponents(interaction.guild, null, true) });
+  const cfg = await getAntiRaidConfig(interaction.guild.id);
+  return interaction.update({ components: buildAntiRaidHome(interaction.guild, cfg, { fromMenu: true }) });
 }
 
 // ======================= Histórico de incidentes =======================
@@ -170,6 +171,8 @@ async function handleAntiRaidButton(interaction) {
 
   // Botão da mensagem pública: abre a central (informações + pânico) só para quem clicou
   if (customId === "ar:open") {
+    // No /menu a central abre na própria mensagem
+    if (isFromMenu(interaction)) return interaction.update({ components: await quickComponents(guild, null, true) });
     return interaction.reply({ components: await quickComponents(guild), flags: V2 | EPHEMERAL });
   }
 
@@ -189,7 +192,7 @@ async function handleAntiRaidButton(interaction) {
 
   if (customId === "ar:home:refresh") {
     const cfg = await getAntiRaidConfig(guild.id);
-    return interaction.update({ components: buildAntiRaidHome(guild, cfg) });
+    return interaction.update({ components: buildAntiRaidHome(guild, cfg, { fromMenu: isFromMenu(interaction) }) });
   }
 
   if (customId === "ar:hub") {

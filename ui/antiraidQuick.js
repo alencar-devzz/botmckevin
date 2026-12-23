@@ -1,7 +1,7 @@
 const { StringSelectMenuBuilder, ChannelSelectMenuBuilder, ButtonStyle, ChannelType } = require("discord.js");
 const { ui } = require("./antiraid");
 const D = require("../utils/antiraid/defaults");
-const { crumbLine } = require("./breadcrumb");
+const { addCollapsible } = require("../utils/collapsible");
 const { missingPerms } = require("../utils/antiraid/panic");
 
 // Telas rápidas do Anti-Raid: início (informações + pânico), ajustes do pânico e histórico de incidentes.
@@ -44,17 +44,6 @@ function buildQuickPanel(guild, cfg, stats = {}, notice = null, opts = {}) {
     `**Último**  ${last ? `${ts(new Date(last.at).getTime())}  ${clip(last.system, 40)}${last.action ? ` — ${clip(last.action, 50)}` : ""}` : "nenhum registrado"}`,
   ].join("\n");
 
-  const info = box()
-    .addTextDisplayComponents(
-      text(`## Central Anti-Raid\n${opts.fromMenu ? crumbLine(["Moderação", "Sistema de proteção"]) : `-# ${clip(guild.name, 80)}`}`)
-    )
-    .addSeparatorComponents(divider())
-    .addTextDisplayComponents(text(situacao))
-    .addSeparatorComponents(divider())
-    .addTextDisplayComponents(text(deteccao))
-    .addSeparatorComponents(divider())
-    .addTextDisplayComponents(text(registro));
-
   // Pânico
   const missing = missingPerms(guild, p.actions);
   const panicLines = [
@@ -78,26 +67,29 @@ function buildQuickPanel(guild, cfg, stats = {}, notice = null, opts = {}) {
     if (missing.length) panicLines.push(`-# Faltam permissões do bot: ${missing.join(", ")}.`);
   }
 
-  const panico = box()
-    .addTextDisplayComponents(text(panicLines.join("\n")))
-    .addActionRowComponents(
-      row(
-        p.active ? btn("ar:pn:off", "Desativar pânico", ButtonStyle.Success) : btn("ar:pn:on", "Ativar pânico", ButtonStyle.Danger),
-        btn("ar:pn:cfg", "Ajustar pânico")
-      )
-    );
-
-  // Resto dos sistemas
-  const outros = box()
-    .addTextDisplayComponents(
-      text(
-        [
-          "### Outros sistemas",
-          "-# Núcleo, entrada em massa, anti-spam, anti-link, bots, cargos protegidos e as demais proteções ficam no menu de configuração, junto com o histórico de incidentes.",
-        ].join("\n")
-      )
+  const info = box().addTextDisplayComponents(
+    text(
+      `## Central Anti-Raid\n-# Pânico ${p.active ? "ativo" : "desligado"}\n-# ${activeModules} de ${counted.length} módulos ligados`
     )
-    .addActionRowComponents(row(btn("ar:hub", "Abrir sistemas", ButtonStyle.Primary)));
+  );
+
+  // Cada item abre e fecha no próprio Discord (o título de cada um já vem no rótulo)
+  const body = (lines) => [text(lines.slice(1).join("\n"))];
+  addCollapsible(info, [
+    { label: "Situação agora", components: body(situacao.split("\n")) },
+    { label: "Detecção", components: body(deteccao.split("\n")) },
+    { label: "Registro", components: body(registro.split("\n")) },
+    { label: "Pânico", description: "O que acontece ao acionar", components: body(panicLines) },
+  ]);
+
+  info.addActionRowComponents(
+    row(
+      p.active ? btn("ar:pn:off", "Desativar pânico", ButtonStyle.Success) : btn("ar:pn:on", "Ativar pânico", ButtonStyle.Danger),
+      btn("ar:pn:cfg", "Ajustar pânico"),
+      btn("ar:hub", "Abrir sistemas", ButtonStyle.Primary),
+      ...(opts.fromMenu ? [btn("ar:home:refresh", "Voltar")] : [])
+    )
+  );
 
   const parts = [];
   if (notice) {
@@ -107,8 +99,7 @@ function buildQuickPanel(guild, cfg, stats = {}, notice = null, opts = {}) {
       )
     );
   }
-  const back = opts.fromMenu ? [row(btn("back_moderacao", "Voltar"))] : [];
-  return [...parts, info, panico, outros, ...back];
+  return [...parts, info];
 }
 
 // ======================= Ajustes do pânico =======================

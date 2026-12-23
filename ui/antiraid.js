@@ -54,47 +54,37 @@ function buildNotice(content) {
 }
 
 // ---------- Painel principal (mensagem do comando painelps) ----------
-function buildAntiRaidHome(guild, cfg) {
-  const { core } = cfg;
-  const counted = MODULES.filter((m) => m.key !== "core" && !m.info); // "info" só aplica ajustes, não liga nem desliga
-  const activeModules = counted.filter((m) => m.active(cfg)).length;
+function buildAntiRaidHome(guild, cfg, opts = {}) {
+  const counted = MODULES.filter((m) => !m.info); // "info" só aplica ajustes, não liga nem desliga
+  const active = counted.filter((m) => m.active(cfg));
 
-  // Imagem de canto: ícone do servidor, ou o avatar do bot se o servidor não tiver ícone
   const icon =
     guild.iconURL({ extension: "png", size: 256 }) ?? guild.client.user.displayAvatarURL({ extension: "png", size: 256 });
 
-  const head = box()
-    .addSectionComponents(
-      new SectionBuilder()
-        .addTextDisplayComponents(
-          text("## Anti-Raid"),
-          text(`Proteção de **${clip(guild.name, 60)}**\n-# Central de configuração do servidor.`)
-        )
-        .setThumbnailAccessory(new ThumbnailBuilder().setURL(icon))
-    );
+  const head = box().addSectionComponents(
+    new SectionBuilder()
+      .addTextDisplayComponents(
+        text(`## Anti-Raid\n-# Proteção de **${clip(guild.name, 60)}**\n-# Núcleo ${cfg.core.enabled ? "ligado" : "desligado"}, ${modeLabel(cfg.core.mode)}`)
+      )
+      .setThumbnailAccessory(new ThumbnailBuilder().setURL(icon))
+  );
 
-  const nucleo = box().addTextDisplayComponents(
-    text(
-      [
-        "### Núcleo",
-        `**Estado**  ${tag(core.enabled)}`,
-        `**Resposta**  ${modeLabel(core.mode)}`,
-        `**Limite**  ${core.limit} ações em ${core.windowSec}s`,
-        `**Alertas**  ${core.alertChannelId ? `<#${core.alertChannelId}>` : "sem canal definido"}`,
-      ].join("\n")
+  addCollapsible(head, [
+    {
+      label: `Núcleos ativos  ·  ${active.length} de ${counted.length}`,
+      components: [text(active.length ? active.map((m) => `**${m.label}**  ${tag(true)}`).join("\n") : "Nenhuma proteção ligada.")],
+    },
+  ]);
+
+  head.addActionRowComponents(
+    row(
+      btn("ar:open", "Abrir configurações", ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId("ar:home:refresh").setStyle(ButtonStyle.Secondary).setEmoji({ name: "reload", id: "1584704506061656104" }),
+      ...(opts.fromMenu ? [btn("back_moderacao", "Voltar")] : [])
     )
   );
 
-  const modulos = box().addTextDisplayComponents(
-    text(
-      [
-        `### Módulos  (${activeModules} de ${counted.length} ligados)`,
-        ...counted.map((m) => `**${m.label}**  ${tag(m.active(cfg))}`),
-      ].join("\n")
-    )
-  );
-
-  return [head, nucleo, modulos, row(btn("ar:open", "Abrir configurações", ButtonStyle.Primary), new ButtonBuilder().setCustomId("ar:home:refresh").setStyle(ButtonStyle.Secondary).setEmoji({ name: "reload", id: "1584704506061656104" }))];
+  return [head];
 }
 
 // ---------- Menu geral (módulos agrupados) ----------

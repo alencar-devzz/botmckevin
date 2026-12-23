@@ -54,7 +54,6 @@ const FALLBACK = {
     usage: "groles <cargo ou pessoa>",
   },
   menu: { category: "Configuração", description: "Abre o menu de configurações do bot.", usage: "menu", staffOnly: true },
-  painelps: { category: "Configuração", description: "Envia o painel do Anti-Raid.", usage: "painelps", staffOnly: true },
   ticket: {
     category: "Sistemas",
     description: "Envia um painel de tickets no canal.",

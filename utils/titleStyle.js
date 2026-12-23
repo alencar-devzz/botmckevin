@@ -55,6 +55,9 @@ const level = (n, text, mark) =>
 function fill(node, mark) {
   if (/^(```|>)/m.test(node.content)) return;
   const count = (node.content.match(/^\s*- /gm) ?? []).length;
+  // título que já tem texto próprio não ganha frases de enchimento
+  const own = node.content.split("\n").filter((l) => l.trim() && !isTitle(l) && !/^(-# |\s*- )/.test(l));
+  if (count === 0 && own.length) return;
   if (count === 0) node.content += `\n${level(0, "Veja e ajuste esta área.", mark)}`;
   if (count < 2) node.content += `\n${level(1, "Use as opções abaixo.", mark)}`;
 }
