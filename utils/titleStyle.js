@@ -1,9 +1,11 @@
-// Estilo dos títulos dos painéis. O do topo é "##"; os demais ficam em negrito. Abaixo de cada um, dois traços:
+// Estilo dos títulos dos painéis. O do topo é "##"; os demais ficam em negrito.
+// Só o título do topo tem dois traços:
 //   - primeira linha
 //       - segunda linha
 //         demais linhas (sem traço)
-// Título sem texto ganha as duas linhas. Só vale para telas dos sistemas: mensagens
-// escritas pelo usuário (criador de mensagens, portaria, bump, painéis públicos) não mudam.
+// Os outros títulos têm um traço só; as linhas seguintes ficam recuadas, sem traço.
+// Só vale para telas dos sistemas: mensagens escritas pelo usuário (criador de mensagens,
+// portaria, bump, painéis públicos) não mudam.
 const PANEL = /^(acc_|apar_|ar:|ausentes_|autoroles_|back_|booster_|bp_(?!verify)|bumpcfg_|cat:|chcfg_|clcfg_|dmm:|dup:|emj:|fig:|grl_|help:|invcfg_|logs_|main_|menu_|met:|mod_|msg:(?!deco:|pv:|r:)|nukecfg_|page:|pcall_|pcfg_|port_|regras_|rmcfg_|sptcfg_|sr:|tcfg_|tp_(?!verify)|tstaff_|uba:)/;
 const HEADING = /^#{1,3} /;
 const EMOJI = /<a?:\w+:\d+>|[\p{Extended_Pictographic}\uFE0F]/gu;
@@ -47,19 +49,21 @@ const MAX_TEXT = 4000;
 
 const isCrumb = (text) => text.includes("›") && /^(\*\*)?[^.:]{1,90}$/.test(text) || text === "**Painel**";
 
-// Só dois traços por título: 1ª linha "-", 2ª recuada com "-", as demais continuam recuadas sem traço
-const level = (n, text, mark) =>
-  n === 0 ? `- ${/^<a?:/.test(text) ? "" : mark}${text}` : n === 1 ? `    - ${text}` : `      ${text}`;
+const FILLER = "Use as opções abaixo.";
 
-// Completa os dois traços de um título que veio sem texto (ou com uma linha só)
-function fill(node, mark) {
+// Título do topo: dois traços. Demais: um só, e o resto continua recuado sem traço
+const level = (n, text, mark, top) =>
+  n === 0 ? `- ${/^<a?:/.test(text) ? "" : mark}${text}` : !top ? `  ${text}` : n === 1 ? `    - ${text}` : `      ${text}`;
+
+// Completa os traços de um título que veio sem texto (no topo, também o que veio com uma linha só)
+function fill(node, mark, top) {
   if (/^(```|>)/m.test(node.content)) return;
   const count = (node.content.match(/^\s*- /gm) ?? []).length;
   // título que já tem texto próprio não ganha frases de enchimento
   const own = node.content.split("\n").filter((l) => l.trim() && !isTitle(l) && !/^(-# |\s*- )/.test(l));
   if (count === 0 && own.length) return;
-  if (count === 0) node.content += `\n${level(0, "Veja e ajuste esta área.", mark)}`;
-  if (count < 2) node.content += `\n${level(1, "Use as opções abaixo.", mark)}`;
+  if (count === 0) node.content += `\n${level(0, "Veja e ajuste esta área.", mark, top)}`;
+  if (top && count < 2) node.content += `\n${level(1, FILLER, mark, top)}`;
 }
 
 // Vira tópico tudo o que vem abaixo do título (com ou sem "-#"). "first" = título do topo da mensagem
@@ -80,7 +84,7 @@ function format(content, first, mark) {
     // linha que já é tópico é reencaixada no nível certo (não duplica ao redesenhar)
     if (/^\s*- /.test(line)) {
       const item = line.replace(/^\s*- +/, "");
-      out.push(level(bullets++, item, mark));
+      if (top || item !== FILLER) out.push(level(bullets++, item, mark, top));
       continue;
     }
     const small = line.startsWith("-# ");
@@ -88,7 +92,7 @@ function format(content, first, mark) {
     if (small && isCrumb(body)) out.push(`-# ${body}`);
     else {
       if (small) body = body.replace(EMOJI, "").replace(/ {2,}/g, " ").trim();
-      if (body) out.push(level(bullets++, body, mark));
+      if (body && (top || body !== FILLER)) out.push(level(bullets++, body, mark, top));
     }
   }
   return out.join("\n");
@@ -120,7 +124,7 @@ function apply(components, crumb, mark) {
     node.content = format(node.content, first, mark);
     first = false;
     const moved = /^\s*- /m.test(node.content) ? null : subtitle(list, next, isTop);
-    fill(moved ?? node, isTop ? mark : "");
+    fill(moved ?? node, isTop ? mark : "", isTop);
     if (isTop && crumb) node.content = addCrumb(node.content, crumb[1]);
   };
 
