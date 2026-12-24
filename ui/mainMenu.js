@@ -12,11 +12,37 @@ const {
 const { crumbLine } = require("./breadcrumb");
 const { addCollapsible } = require("../utils/collapsible");
 
+// Menu de três pontos (Overflow Menu, tipo 25): fica fora do container, ao lado do botão Pesquisar.
+// O discord.js 14 ainda não tem builder para ele, então a linha vai direto em JSON.
+// O item (tipo 26) chega como clique de botão (events/overflowMenuCompat.js) com o custom_id abaixo.
+const MAIN_OVERFLOW_MENU = {
+  type: 25,
+  groups: [
+    {
+      components: [
+        {
+          type: 26,
+          custom_id: "main_btn:acesso",
+          label: "Acesso aos sistemas",
+          description: "Quem pode configurar os sistemas do /menu.",
+          style: 1,
+        },
+        {
+          type: 26,
+          custom_id: "main_btn:comandos",
+          label: "Comandos do bot",
+          description: "Abre a central de ajuda com todos os comandos.",
+          style: 1,
+        },
+      ],
+    },
+  ],
+};
+
 const MENU_EMOJI = "<:app:1584704062517940375>";
 const SETTINGS_EMOJI = { name: "settings", id: "1584707394238156831" };
 const INFO_EMOJI = { name: "info", id: "1584788636761722993" };
 const SEARCH_EMOJI = { name: "search", id: "1584703724503306360" };
-const MORE_EMOJI = { name: "more", id: "1584706072973938729" };
 
 const text = (content) => new TextDisplayBuilder().setContent(String(content).slice(0, 3500));
 const code = (value) => "`" + String(value ?? "—").replaceAll("`", "'") + "`";
@@ -199,23 +225,10 @@ function buildMainMenu({ guild, client, prefix } = {}) {
   container.addSeparatorComponents(new SeparatorBuilder());
   addGroups(container);
 
-  const more = new ButtonBuilder()
-    .setCustomId("main_btn:mais")
-    .setEmoji(MORE_EMOJI)
-    .setLabel("Mais opções")
-    .setStyle(ButtonStyle.Secondary);
+  const row = buildSearchButtonRow().toJSON();
+  row.components.push(MAIN_OVERFLOW_MENU);
 
-  return [container, buildSearchButtonRow().addComponents(more)];
-}
-
-// Aberto pelo botão "Mais opções" (mensagem só de quem clicou)
-function buildMoreOptions() {
-  return [
-    new ContainerBuilder().addSectionComponents(
-      option("**Acesso aos sistemas**\n-# Quem pode configurar os sistemas do /menu.", "main_btn:acesso", { emoji: SETTINGS_EMOJI }),
-      option("**Comandos do bot**\n-# Abre a central de ajuda com todos os comandos.", "main_btn:comandos", { emoji: INFO_EMOJI })
-    ),
-  ];
+  return [container, row];
 }
 
 // Seção com o texto à esquerda e um botão cinza à direita
@@ -225,4 +238,4 @@ function option(content, customId, { emoji }) {
   return new SectionBuilder().addTextDisplayComponents(text(content)).setButtonAccessory(button);
 }
 
-module.exports = { GRUPOS, buildMainMenu, buildMoreOptions, buildSearchButton, buildSearchButtonRow, SISTEMAS, OUTROS_SISTEMAS, MENU_EMOJI, SEARCH_EMOJI };
+module.exports = { GRUPOS, buildMainMenu, buildSearchButton, buildSearchButtonRow, SISTEMAS, OUTROS_SISTEMAS, MENU_EMOJI, SEARCH_EMOJI };
