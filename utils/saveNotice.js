@@ -4,7 +4,6 @@
 //    o aviso surge quando ele é clicado.
 // O aviso some sozinho depois de 5 segundos (a mensagem é editada).
 const CARD_ID = 9001;
-const SAVE_ROW_ID = 9002;
 const SAVE_CUSTOM_ID = "menu_save";
 // Emoji do botão de salvar
 const SAVE_EMOJI = { name: "save", id: "1585736235824193737" };
@@ -37,7 +36,24 @@ const some = (nodes, test) => {
   return found;
 };
 
-const strip = (list) => list.filter((c) => c.id !== CARD_ID && c.id !== SAVE_ROW_ID);
+const isSave = (c) => c?.custom_id === SAVE_CUSTOM_ID;
+// Tira o aviso e o botão de salvar de uma tela
+const strip = (list) =>
+  list
+    .filter((c) => c.id !== CARD_ID)
+    .flatMap((c) => {
+      if (c.type !== 1 || !c.components.some(isSave)) return [c];
+      const rest = c.components.filter((b) => !isSave(b));
+      return rest.length ? [{ ...c, components: rest }] : [];
+    });
+
+// O botão de salvar entra por último na mesma linha dos outros botões (fora do container)
+function withSave(list) {
+  const button = { type: 2, style: 2, custom_id: SAVE_CUSTOM_ID, emoji: { ...SAVE_EMOJI } };
+  const last = list.at(-1);
+  const fits = last?.type === 1 && last.components.length < 5 && last.components.every((c) => c.type === 2 || c.type === 25);
+  return fits ? [...list.slice(0, -1), { ...last, components: [...last.components, button] }] : [...list, { type: 1, components: [button] }];
+}
 
 const plain = (s) =>
   String(s ?? "")
@@ -47,7 +63,7 @@ const plain = (s) =>
     .replace(/^\s*(#{1,3}|-#|-)\s+/, "")
     .replace(/\s+/g, " ")
     .trim();
-const clip = (s, max = 70) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
+const clip = (s, max = 30) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
 const toggleState = (b) => (b?.emoji?.id === ON_ID ? "Ligado" : b?.emoji?.id === OFF_ID ? "Desligado" : null);
 
 function title(list) {
@@ -66,17 +82,30 @@ function snapshot(list) {
     state.set(key, state.has(key) ? `${state.get(key)} ${value}` : value);
   };
   let label = "";
+  // Só valores ("Nome: x", menções, `código`): descrições e textos explicativos não entram no aviso
   const readText = (content) => {
     for (const raw of String(content).split("\n")) {
       if (/›|\*\*Painel\*\*|<t:|Latência/.test(raw)) continue;
-      const pair = plain(raw.replace(/\*\*([^*]+?):\*\*/g, "$1:")).match(/^([^:·]{2,40}):\s+(.+)$/);
-      const bold = raw.match(/^(?:#{1,3} +)?(?:<a?:\w+:\d+> *)?\*\*([^*]+)\*\*(.*)$/);
-      if (/^#{1,3} /.test(raw)) label = plain(raw);
-      else if (bold) {
-        label = plain(bold[1]).replace(/:$/, "");
-        add(label, plain(bold[2]));
-      } else if (pair) add(pair[1].trim(), pair[2]);
-      else add(label, plain(raw));
+      const heading = /^#{1,3} /.test(raw);
+      const bold = raw.match(/^(?:-# +)?(?:<a?:\w+:\d+> *)?\*\*([^*]+?)\*\*(.*)$/);
+      let rest = raw;
+      if (heading) {
+        label = plain(raw);
+        continue;
+      }
+      if (bold && !bold[1].endsWith(":")) {
+        label = plain(bold[1]);
+        rest = bold[2];
+      }
+      for (const part of rest.split("·")) {
+        const clean = plain(part.replace(/\*\*([^*]+?):\*\*/g, "$1:")).replaceAll("`", "");
+        const pair = clean.match(/^([^:<]{2,30}):\s*(.+)$/);
+        if (pair) {
+          const key = pair[1].trim();
+          if (/^exemplos?$/i.test(key)) break; // o resto da linha são só exemplos
+          add(/^(atual|agora)$/i.test(key) ? label : key, pair[2]);
+        } else if (/^\s*(`[^`]*`|<[@#][!&]?\d+>|\*não definid[oa]s?\*|[\s,])+\s*$/.test(part)) add(label, clean);
+      }
     }
   };
   const visit = (n) => {
@@ -110,9 +139,11 @@ function snapshot(list) {
 
 function diff(before, after) {
   const items = [];
+  const seen = new Set(); // a mesma mudança pode aparecer duas vezes na tela
   for (const [key, value] of after) {
     const old = before.get(key);
-    if (old === undefined || old === value) continue;
+    if (old === undefined || old === value || seen.has(`${old}\u0000${value}`)) continue;
+    seen.add(`${old}\u0000${value}`);
     const name = key.split("\u0000")[0] || "Configuração";
     const isToggle = /^(ligado|desligado|ativado|desativado|sim|não)$/i;
     items.push({
@@ -149,7 +180,7 @@ function changesOf(interaction, before, after) {
 function card(interaction, items) {
   const content = [
     "**Salvo**",
-    ...items.slice(-10).map((i) => i.line),
+    ...items.slice(-5).map((i) => i.line),
     `-# Por <@${interaction.user.id}> · <t:${Math.floor(Date.now() / 1000)}:R>`,
   ].join("\n");
   const text = { type: 10, content: content.slice(0, 1500) };
@@ -161,12 +192,6 @@ function card(interaction, items) {
     components: avatar ? [{ type: 9, components: [text], accessory: { type: 11, media: { url: avatar } } }] : [text],
   };
 }
-
-const saveRow = () => ({
-  type: 1,
-  id: SAVE_ROW_ID,
-  components: [{ type: 2, style: 2, custom_id: SAVE_CUSTOM_ID, emoji: { ...SAVE_EMOJI } }],
-});
 
 function cancelHide(messageId) {
   clearTimeout(timers.get(messageId));
@@ -202,7 +227,7 @@ function attach(interaction, options, edit) {
     sessions.set(messageId, session);
     if (sessions.size > 500) sessions.delete(sessions.keys().next().value);
 
-    const base = session.items.size ? [...after, saveRow()] : after;
+    const base = session.items.size ? withSave(after) : after;
     if (!now.length) return { ...options, components: base };
 
     hideLater(messageId, edit, base);
@@ -227,4 +252,4 @@ async function handleSave(interaction) {
   hideLater(messageId, (o) => interaction.editReply(o), base);
 }
 
-module.exports = { CARD_ID, SAVE_ROW_ID, SAVE_CUSTOM_ID, attach, handleSave, strip };
+module.exports = { CARD_ID, SAVE_CUSTOM_ID, attach, handleSave, strip, withSave };
