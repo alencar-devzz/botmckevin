@@ -263,7 +263,7 @@ function addPartFooter(container, draft, current) {
   container.addActionRowComponents(
     row(
       iconBtn(`msg:go:${prev ?? current}`, LEFT_EMOJI).setDisabled(!prev),
-      iconBtn(`msg:go:${next ?? current}`, RIGHT_EMOJI).setDisabled(!next)
+      iconBtn(`msg:go:${next ?? current}`, RIGHT_EMOJI).setLabel("Próximo").setDisabled(!next)
     )
   );
   container.addSeparatorComponents(divider());

@@ -1,5 +1,6 @@
 const { decorateComponents } = require("../ui/breadcrumb");
 const { record } = require("./navHistory");
+const { attach } = require("./saveNotice");
 
 // Intercepta as respostas (update, reply, editReply, followUp) de botões, selects e modais e passa os
 // components por ui/breadcrumb.js: subtítulo "Painel > ..." no título e botão Voltar fora do container.
@@ -24,13 +25,16 @@ function installMenuDecorator(interaction) {
   if (String(interaction.customId ?? "").startsWith("sr:")) return;
   interaction.__menuDecorated = true;
 
+  const rawEdit = interaction.editReply?.bind(interaction);
+
   for (const method of METHODS) {
     if (typeof interaction[method] !== "function") continue;
     const original = interaction[method].bind(interaction);
     interaction[method] = (options, ...rest) => {
       const decorated = decorateOptions(options);
       if (SCREEN_METHODS.has(method) && Array.isArray(decorated?.components)) record(interaction, decorated.components);
-      return original(decorated, ...rest);
+      const final = SCREEN_METHODS.has(method) ? attach(interaction, decorated, rawEdit) : decorated;
+      return original(final, ...rest);
     };
   }
 }

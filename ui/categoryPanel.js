@@ -79,6 +79,7 @@ function buildCategoryPanel({ group, title, description, options, page = 0, stat
     new ButtonBuilder()
       .setCustomId(`cat:${group}:next:${current + 1}`)
       .setEmoji(EMOJI.next)
+      .setLabel("Próximo")
       .setStyle(ButtonStyle.Secondary)
       .setDisabled(current >= pages - 1)
   );

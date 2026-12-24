@@ -22,6 +22,8 @@
 // marcar a tela, e o Voltar pula direto para uma tela anterior que seja segura.
 // ---------------------------------------------------------------------------
 
+const { strip } = require("./saveNotice");
+
 const TYPE = { ActionRow: 1, Button: 2, TextDisplay: 10 };
 
 const MAX_SESSIONS = 500;
@@ -75,7 +77,7 @@ function normalize(content) {
 // { backId, sig } ou null (tela sem Voltar = tela raiz, não tem histórico)
 function describe(components) {
   try {
-    const list = (components ?? []).map(toJson);
+    const list = strip((components ?? []).map(toJson)); // sem o aviso "Salvo"
     const backId = findBack(list);
     if (!backId) return null;
     return { backId, sig: `${backId}|${normalize(firstText(list))}` };

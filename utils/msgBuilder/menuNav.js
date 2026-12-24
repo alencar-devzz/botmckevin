@@ -53,6 +53,7 @@ function navRow(messageId) {
     new ButtonBuilder()
       .setCustomId("msg:hist:fwd")
       .setEmoji(EMOJI.next)
+      .setLabel("Próximo")
       .setStyle(ButtonStyle.Secondary)
       .setDisabled(h.index >= h.stack.length - 1)
   );

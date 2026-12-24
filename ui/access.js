@@ -97,6 +97,7 @@ function buildAccessPanel(guild, cfg, page = 0) {
     new ButtonBuilder()
       .setCustomId(`acc_page:${current + 1}`)
       .setEmoji({ ...EMOJI.next })
+      .setLabel("Próximo")
       .setStyle(ButtonStyle.Secondary)
       .setDisabled(current >= pages - 1)
   );

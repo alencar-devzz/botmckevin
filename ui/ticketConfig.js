@@ -330,7 +330,7 @@ function addSectionFooter(blocks, panel, current, { arrows = true, preview = tru
     container.addActionRowComponents(
       inRow(
         iconButton(`tcfg_go:${panel.id}:${prev ?? SECTION_ORDER[at]}:l`, EMOJI.left, { disabled: !prev }),
-        iconButton(`tcfg_go:${panel.id}:${next ?? SECTION_ORDER[at]}:r`, EMOJI.right, { disabled: !next })
+        iconButton(`tcfg_go:${panel.id}:${next ?? SECTION_ORDER[at]}:r`, EMOJI.right, { disabled: !next }).setLabel("Próximo")
       )
     );
   }
