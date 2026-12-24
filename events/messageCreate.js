@@ -1,4 +1,5 @@
 const { getPrefix, DEFAULT_PREFIX } = require("../utils/getPrefix");
+const { runAs } = require("../utils/logs/actor");
 const { claimEvent } = require("../utils/claimEvent");
 const { suppressMessage, clearSuppressed } = require("../utils/logs/suppress");
 const { track } = require("../utils/metrics");
@@ -67,7 +68,7 @@ module.exports = {
       if (!(await claimEvent(`cmd:${message.id}`))) return; // outra instância já cuidou desta mensagem
       track("prefixo");
       try {
-        return await cl.execute(message, []);
+        return await runAs(message.author, () => cl.execute(message, []));
       } catch (err) {
         track("erros");
         console.error('[COMANDO] Erro ao executar "cl":', err);
@@ -95,7 +96,7 @@ module.exports = {
     message.delete().catch(() => {});
 
     try {
-      await command.execute(message, args);
+      await runAs(message.author, () => command.execute(message, args));
     } catch (err) {
       track("erros");
       console.error(`[COMANDO] Erro ao executar "${commandName}":`, err);

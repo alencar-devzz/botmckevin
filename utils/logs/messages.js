@@ -2,6 +2,7 @@ const { AuditLogEvent } = require("discord.js");
 const { activeCategory, deliver } = require("./send");
 const { findAudit } = require("./audit");
 const { isSuppressed } = require("./suppress");
+const { actorOf } = require("./actor");
 const { code, userChip, executorChip, channelChip, inlineText, field, group, block, codeBlock } = require("./format");
 const { consumeBotDelete } = require("./botDeletes");
 const { buildTranscript } = require("./transcript");
@@ -62,7 +63,7 @@ module.exports = [
         const attachments = message.attachments?.size || stored?.attachments?.length || 0;
 
         // Só mostra "Por" quando quem apagou não foi o próprio autor (moderador, nosso bot ou outro bot)
-        const deleter = byOurBot ? { executor: message.client.user } : entry;
+        const deleter = byOurBot ? { executor: actorOf(message.id) ?? message.client.user } : entry;
         const byOther = deleter?.executor && deleter.executor.id !== author?.id;
 
         await deliver(guild, cfg, {
