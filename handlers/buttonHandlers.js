@@ -54,6 +54,11 @@ const {
 async function handleButton(interaction) {
   const { customId } = interaction;
 
+  // /menu: sistema Figurinhas
+  if (customId.startsWith("figs:")) {
+    return require("./figurinhasMenuHandlers").handleFigs(interaction);
+  }
+
   // Painel do comando n!fig (figurinhas)
   if (customId.startsWith("fig:")) {
     return handleFigButton(interaction);
@@ -221,13 +226,7 @@ async function handleButton(interaction) {
     if (btn === "outros") {
       return interaction.update({ components: await categoryPanel("outros", interaction.guildId) });
     }
-    if (btn === "mais") {
-      return interaction.reply({
-        components: require("../ui/mainMenu").buildMoreOptions(),
-        flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2,
-      });
-    }
-    // Quem pode configurar os sistemas do /menu
+    // Item do menu de três pontos: quem pode configurar os sistemas do /menu
     if (btn === "acesso") {
       return require("./accessHandlers").openAccessPanel(interaction);
     }

@@ -160,6 +160,9 @@ async function openGeralOption(interaction, value) {
 // Opções da categoria Comunidade e interação (busca e cat:comunidade:open:*)
 async function openComunidadeOption(interaction, value) {
   if (!(await gateSystem(interaction, value))) return;
+  if (value === "figurinhas") {
+    return require("./figurinhasMenuHandlers").openFigurinhas(interaction);
+  }
   if (value === "posts") {
     return openPostsPanel(interaction);
   }
@@ -210,6 +213,11 @@ async function handleSelect(interaction) {
   // /menu: selects dos grupos da 1ª tela (o valor é "grupo:sistema", como na busca)
   if (customId.startsWith("main_sys:")) {
     return openSystem(interaction, values[0]);
+  }
+
+  // /menu: sistema Figurinhas
+  if (customId.startsWith("figs:")) {
+    return require("./figurinhasMenuHandlers").handleFigs(interaction);
   }
 
   // Painel do comando n!fig (figurinhas)

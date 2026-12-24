@@ -2,6 +2,7 @@ const { buildCategoryPanel } = require("./categoryPanel");
 
 // Fonte única: alimenta a lista do painel e a busca do menu (utils/menuSearch.js)
 const OPCOES = [
+  { label: "Figurinhas", description: "Importe, envie, veja e exclua figurinhas do servidor.", value: "figurinhas" },
   { label: "Redes sociais", description: "Fotos e vídeos com curtidas e comentários.", value: "posts" },
   {
     label: "Gerenciador de calls",

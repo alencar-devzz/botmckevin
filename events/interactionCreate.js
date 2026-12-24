@@ -60,11 +60,6 @@ async function handle(interaction) {
       touchMenu(interaction);
     }
 
-    // /menu: botão de salvar (mostra o aviso "Salvo" no topo)
-    if (interaction.isButton() && interaction.customId === "menu_save") {
-      return await require("../utils/saveNotice").handleSave(interaction);
-    }
-
     // /menu: subtítulo "Painel > ..." e botão Voltar fora do container em todas as telas
     if (interaction.isMessageComponent() || interaction.isModalSubmit()) {
       installMenuDecorator(interaction);

@@ -7,6 +7,8 @@ module.exports = {
   name: "messageCreate",
   async execute(message) {
     if (message.author.bot || !message.guild) return;
+    // /menu › Figurinhas: figurinhas, imagens, GIFs e links enquanto o recebimento está aberto
+    require("../handlers/figurinhasMenuHandlers").collect(message).catch((err) => console.error("[FIGURINHAS]", err?.message ?? err));
     if (!message.stickers?.size) return;
 
     const session = findImporting(message.guild.id, message.channelId, message.author.id);

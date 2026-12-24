@@ -25,6 +25,7 @@ const SYSTEMS = {
   cl: { label: "Comando cl", description: "Apaga as mensagens de quem digita cl.", name: "o comando cl" },
   nuke: { label: "Comando nnuke", description: "Recria o canal do zero.", name: "o comando nnuke" },
   spotify: { label: "Comando spotify", description: "Card da música do Spotify.", name: "o comando spotify" },
+  figurinhas: { label: "Figurinhas", description: "Importar, enviar e excluir figurinhas.", name: "as figurinhas" },
   convites: { label: "Convites", description: "Recompensas por convite e detecção de fake.", name: "os convites" },
   msg: { label: "Criador de mensagens", description: "Monte, revise e publique mensagens personalizadas.", name: "o criador de mensagens" },
   calls: { label: "Gerenciador de calls", description: "Painel da call, acesso, cargos e visual.", name: "o gerenciador de calls" },

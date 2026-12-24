@@ -29,6 +29,11 @@ const { handleCallHubConfigModal, handleCallPanelModal } = require("./callHubHan
 async function handleModal(interaction) {
   const { customId } = interaction;
 
+  // /menu: sistema Figurinhas
+  if (customId.startsWith("figs:")) {
+    return require("./figurinhasMenuHandlers").handleFigs(interaction);
+  }
+
   // Painel do comando n!fig (adicionar, importar e renomear figurinhas)
   if (customId.startsWith("fig:m:")) {
     return handleFigModal(interaction);
