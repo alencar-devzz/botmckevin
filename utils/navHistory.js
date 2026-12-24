@@ -157,6 +157,13 @@ function prepare(interaction) {
     const top = stack[stack.length - 1];
     if (!top || interaction.customId !== top.backId) return null;
 
+    // Sistema aberto por um select da 1ª tela do /menu: o Voltar da tela inicial dele volta para o menu principal
+    if (stack.length === 1 && top.entry?.customId.startsWith("main_sys:")) {
+      interaction.__nav = { mode: "root" };
+      interaction.customId = "back_main";
+      return null;
+    }
+
     for (let i = stack.length - 2; i >= 0; i--) {
       const entry = stack[i].entry;
       if (!entry) continue;

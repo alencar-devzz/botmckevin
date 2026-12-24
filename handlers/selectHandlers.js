@@ -207,6 +207,11 @@ async function openSystem(interaction, key) {
 async function handleSelect(interaction) {
   const { customId, values } = interaction;
 
+  // /menu: selects dos grupos da 1ª tela (o valor é "grupo:sistema", como na busca)
+  if (customId.startsWith("main_sys:")) {
+    return openSystem(interaction, values[0]);
+  }
+
   // Painel do comando n!fig (figurinhas)
   if (customId.startsWith("fig:")) {
     return handleFigSelect(interaction);

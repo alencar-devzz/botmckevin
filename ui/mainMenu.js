@@ -7,8 +7,10 @@ const {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
+  StringSelectMenuBuilder,
 } = require("discord.js");
 const { crumbLine } = require("./breadcrumb");
+const { addCollapsible } = require("../utils/collapsible");
 
 // Menu de três pontos (Overflow Menu, tipo 25): é o botão à direita da terceira seção. O discord.js 14 ainda não tem
 // builder para ele; um botão de reserva entra no lugar e vira o menu na hora de gerar o JSON (como no ui/ticket.js).
@@ -104,6 +106,79 @@ const OUTROS_SISTEMAS = [
   },
 ];
 
+// Grupos (Collapsibles) da 1ª tela. Cada opção é [nome, descrição, "grupo:sistema"]; a chave é a mesma da busca
+// e é aberta por openSystem (handlers/selectHandlers.js), com a mesma checagem de acesso.
+const GRUPOS = [
+  {
+    id: "gestao",
+    label: "Gestão",
+    description: "Bot, registros, segurança e atendimento",
+    sistemas: [
+      ["Aparência e prefixo", "Avatar, banner, prefixo, nome e status do bot", "main:aparencia"],
+      ["Logs e registros", "Mensagens, banimentos, calls, canais e cargos", "geral:logs"],
+      ["Sistema de proteção", "Anti-raid, pânico e histórico de incidentes", "moderacao:protecao"],
+      ["Tickets", "Painel, textos, imagens e cargos dos tickets", "moderacao:tickets"],
+      ["Gerenciamento de cargos", "Quem gerencia quais cargos e o painel do groles", "moderacao:cargos"],
+    ],
+  },
+  {
+    id: "servidor",
+    label: "Servidor",
+    description: "Entrada, convites e cargos automáticos",
+    sistemas: [
+      ["Portaria", "Boas-vindas, saídas, DM e filtro de contas", "geral:portaria"],
+      ["Autoroles", "Cargos automáticos para quem entra", "geral:autoroles"],
+      ["Convites", "Recompensas por convite e detecção de fake", "geral:convites"],
+      ["Cargos por perfil", "Cargos por bio, status e pronomes", "self:bio_panel"],
+      ["Cargos por tag", "Cargo para quem usa a tag do servidor", "self:tag_panel"],
+    ],
+  },
+  {
+    id: "comunidade",
+    label: "Comunidade",
+    description: "Interações e diversão",
+    sistemas: [
+      ["Redes sociais", "Fotos e vídeos com curtidas e comentários", "comunidade:posts"],
+      ["Gerenciador de calls", "Painel para gerenciar as calls", "comunidade:calls"],
+      ["Sorteios", "Crie, publique e acompanhe sorteios", "outros:sorteios"],
+      ["Comando spotify", "Card da música, botões e letra", "comunidade:spotify"],
+      ["Bump reminder", "Lembrete de bump e agradecimento", "moderacao:bump"],
+    ],
+  },
+  {
+    id: "ferramentas",
+    label: "Ferramentas",
+    description: "Mensagens, calls e comandos úteis",
+    sistemas: [
+      ["Criador de mensagens", "Monte e publique mensagens personalizadas", "outros:msg"],
+      ["Presença em call", "Bot na call e status do canal de voz", "outros:presencaCall"],
+      ["Canal de ausentes", "Canal de voz AFK, isentos e tempo", "comunidade:ausentes"],
+      ["Comando cl", "Apaga mensagens de quem digita cl", "comunidade:cl"],
+      ["Comando nnuke", "Recria o canal do zero", "moderacao:nuke"],
+    ],
+  },
+];
+
+// Um Collapsible por grupo: título com a contagem e o select dos sistemas
+function addGroups(container) {
+  return addCollapsible(
+    container,
+    GRUPOS.map((grupo) => ({
+      label: grupo.label,
+      description: grupo.description,
+      components: [
+        text(`**${grupo.label}** · ${grupo.sistemas.length} sistemas`),
+        new ActionRowBuilder().addComponents(
+          new StringSelectMenuBuilder()
+            .setCustomId(`main_sys:${grupo.id}`)
+            .setPlaceholder("Escolha um sistema")
+            .addOptions(grupo.sistemas.map(([label, description, value]) => ({ label, description, value })))
+        ),
+      ],
+    }))
+  );
+}
+
 // Botão "Buscar" (fica FORA do container). Abre o modal de busca de sistemas.
 function buildSearchButton() {
   return new ButtonBuilder()
@@ -160,6 +235,10 @@ function buildMainMenu({ guild, client, prefix } = {}) {
     option("**Mais opções**\n-# Acesso aos sistemas e comandos do bot.", OVERFLOW_SLOT, { label: "-" })
   );
 
+  // Grupos de sistemas, separados das três opções acima
+  container.addSeparatorComponents(new SeparatorBuilder());
+  addGroups(container);
+
   return [withOverflowMenu(container, MAIN_OVERFLOW_MENU), buildSearchButtonRow()];
 }
 
@@ -171,4 +250,4 @@ function option(content, customId, { emoji, label }) {
   return new SectionBuilder().addTextDisplayComponents(text(content)).setButtonAccessory(button);
 }
 
-module.exports = { buildMainMenu, buildSearchButton, buildSearchButtonRow, SISTEMAS, OUTROS_SISTEMAS, MENU_EMOJI, SEARCH_EMOJI };
+module.exports = { GRUPOS, buildMainMenu, buildSearchButton, buildSearchButtonRow, SISTEMAS, OUTROS_SISTEMAS, MENU_EMOJI, SEARCH_EMOJI };
