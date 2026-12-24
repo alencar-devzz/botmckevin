@@ -4,7 +4,7 @@
 // Nos demais, a descrição fica em texto simples, sem traço nem recuo.
 // Só vale para telas dos sistemas: mensagens escritas pelo usuário (criador de mensagens,
 // portaria, bump, painéis públicos) não mudam.
-const PANEL = /^(acc_|apar_|ar:|ausentes_|autoroles_|back_|booster_|bp_(?!verify)|bumpcfg_|cat:|chcfg_|clcfg_|dmm:|dup:|emj:|fig:|figs:|grl_|help:|invcfg_|logs_|main_|menu_|met:|mod_|msg:(?!deco:|pv:|r:)|nukecfg_|page:|pcall_|pcfg_|port_|regras_|rmcfg_|sptcfg_|sr:|tcfg_|tp_(?!verify)|tstaff_|uba:)/;
+const PANEL = /^(acc_|apar_|ar:|ausentes_|autoroles_|back_|booster_|bp_(?!verify)|bumpcfg_|cat:|chcfg_|clcfg_|dmm:|dup:|emj:|figs:|grl_|help:|invcfg_|logs_|main_|menu_|met:|mod_|msg:(?!deco:|pv:|r:)|nukecfg_|page:|pcall_|pcfg_|port_|regras_|rmcfg_|sptcfg_|sr:|tcfg_|tp_(?!verify)|tstaff_|uba:)/;
 const HEADING = /^#{1,3} /;
 const EMOJI = /<a?:\w+:\d+>|[\p{Extended_Pictographic}\uFE0F]/gu;
 

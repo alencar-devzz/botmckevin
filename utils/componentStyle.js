@@ -7,7 +7,7 @@ const { MessagePayload, MessageFlags } = require("discord.js");
 const { styleTitles } = require("./titleStyle");
 const { resetToMenu } = require("./resetMenu");
 
-const CONFIG = /^(tcfg_|apar_|port_|autoroles_|pcfg_|chcfg_|clcfg_|sptcfg_|invcfg_|ausentes_|logs_|rmcfg_|bp_panel|bp_token|bp_home|tp_panel|tp_home|nukecfg_|bumpcfg_|pcall_|grl_|cat:|ar:|met:|fig:|emj:|msg:(?!deco:|pv:|r:))/;
+const CONFIG = /^(tcfg_|apar_|port_|autoroles_|pcfg_|chcfg_|clcfg_|sptcfg_|invcfg_|ausentes_|logs_|rmcfg_|bp_panel|bp_token|bp_home|tp_panel|tp_home|nukecfg_|bumpcfg_|pcall_|grl_|cat:|ar:|met:|emj:|msg:(?!deco:|pv:|r:))/;
 const RELOAD = new Set(["1584704506061656104", "1576686116386381984", "1569724363954065498"]);
 const MAX_CONTAINERS = 4;
 const MAX_COMPONENTS = 40;

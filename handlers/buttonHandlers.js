@@ -41,7 +41,6 @@ const { handleMetricsButton } = require("./metricasHandlers");
 const { handleSpotifyButton } = require("./spotifyHandlers");
 const { handleDupButton } = require("./dupCategoriaHandlers");
 const { handleEmojiButton } = require("./addEmojiHandlers");
-const { handleFigButton } = require("./figurinhaHandlers");
 const { handleSorteioButton } = require("./sorteioHandlers");
 const { handleInvitesConfigButton } = require("./convitesConfigHandlers");
 const { handleUnbanallButton } = require("./unbanallHandlers");
@@ -57,11 +56,6 @@ async function handleButton(interaction) {
   // /menu: sistema Figurinhas
   if (customId.startsWith("figs:")) {
     return require("./figurinhasMenuHandlers").handleFigs(interaction);
-  }
-
-  // Painel do comando n!fig (figurinhas)
-  if (customId.startsWith("fig:")) {
-    return handleFigButton(interaction);
   }
 
   // Central de ajuda (comando /help)

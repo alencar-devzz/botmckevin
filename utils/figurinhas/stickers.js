@@ -2,7 +2,7 @@ const { PermissionFlagsBits, Routes } = require("discord.js");
 const { ALL_STAFF_ROLE_IDS } = require("../staffRoles");
 const { isBypassUser } = require("../../bypass");
 
-// Funções de apoio do comando de figurinhas (n!fig): limites do servidor, download, criação pela API,
+// Funções de apoio do sistema Figurinhas do /menu: limites do servidor, download, criação pela API,
 // validação de nomes e tradução dos erros do Discord.
 const MAX_FILE_BYTES = 512 * 1024; // limite do Discord para figurinhas (512 KiB)
 const DOWNLOAD_TIMEOUT_MS = 15_000; // baixar o arquivo nunca pode prender a fila

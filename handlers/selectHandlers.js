@@ -8,7 +8,6 @@ const { handleTicketSelect } = require("./ticketHandlers");
 const { handleTicketStaffSelect } = require("./ticketStaffHandlers");
 const { openCallPresencePanel, handleCallPresenceSelect } = require("./callPresenceHandlers");
 const { handleHelpSelect } = require("./helpHandlers");
-const { handleFigSelect } = require("./figurinhaHandlers");
 const { openBumpPanel, handleBumpSelect } = require("./bumpHandlers");
 const { handleAntiRaidSelect, openAntiRaidPanel } = require("./antiRaidHandlers");
 const { handleMessageSelect } = require("./mensagemHandlers");
@@ -218,11 +217,6 @@ async function handleSelect(interaction) {
   // /menu: sistema Figurinhas
   if (customId.startsWith("figs:")) {
     return require("./figurinhasMenuHandlers").handleFigs(interaction);
-  }
-
-  // Painel do comando n!fig (figurinhas)
-  if (customId.startsWith("fig:")) {
-    return handleFigSelect(interaction);
   }
 
   // Cargos por perfil (navegação, cargos e canal)

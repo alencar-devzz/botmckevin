@@ -57,7 +57,6 @@ const MODAL_BUTTONS = [
   /^tstaff_act:[^:]+:mention$/, // Painel staff (menu de três pontos): Mencionar autor abre o modal do recado
   /^uba:(add|search)$/, // unbanall: banir pessoas e buscar banidos
   /^figs:(imp|add)$/, // /menu: Figurinhas
-  /^fig:(add|imp|ren)$/, // comando n!fig: botões que abrem modal (fig:imp:stop não abre)
   /^dup:[^:]+:(rename|filter)$/, // /duplicar-categoria: nomes da cópia e filtro por nome
   /^bp_token_set$/, // cargos por perfil: token
   /^bp_panel:[^:]+:(txt|img_main|img_thumb|hex|btn_main|btn_add|btn_edit:\d+|add_pattern|rp_txt|rp_hex|rp_img|rp_thumb|rp_link_add)$/, // cargos por perfil: editor

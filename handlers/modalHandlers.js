@@ -18,7 +18,6 @@ const { handleDupModal } = require("./dupCategoriaHandlers");
 const { handleSearchModal } = require("./menuSearchHandlers");
 const { handleHelpModal } = require("./helpHandlers");
 const { handleSorteioModal } = require("./sorteioHandlers");
-const { handleFigModal } = require("./figurinhaHandlers");
 const { handleInvitesConfigModal } = require("./convitesConfigHandlers");
 const { handleUnbanallModal } = require("./unbanallHandlers");
 const { handleBioPanelModal } = require("./bioPanelHandlers");
@@ -32,11 +31,6 @@ async function handleModal(interaction) {
   // /menu: sistema Figurinhas
   if (customId.startsWith("figs:")) {
     return require("./figurinhasMenuHandlers").handleFigs(interaction);
-  }
-
-  // Painel do comando n!fig (adicionar, importar e renomear figurinhas)
-  if (customId.startsWith("fig:m:")) {
-    return handleFigModal(interaction);
   }
 
   // /help: pesquisa de comandos
