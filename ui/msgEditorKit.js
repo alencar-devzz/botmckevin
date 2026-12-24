@@ -22,7 +22,7 @@ const EMOJI = {
   reload: { name: "reload", id: "1584704506061656104" },
   on: { name: "on", id: "1584704369755033760" },
   off: { name: "off", id: "1584704367964192848" },
-  left: { name: "return2", id: "1584709488798076928" },
+  left: { name: "return1", id: "1585448038199988317" },
   right: { name: "next", id: "1585394387024617646" },
   search: { name: "search", id: "1584703724503306360" },
   up: { name: "up", id: "1584705202215461015" },

@@ -250,7 +250,7 @@ function blockParts(b) {
 // container da tela, entre separadores: voltar e avançar lado a lado e, logo abaixo, a prévia
 // com um resumo da parte que está aberta.
 const PART_ORDER = ["text", "media", "look", "btns"];
-const LEFT_EMOJI = { name: "return2", id: "1584709488798076928" };
+const LEFT_EMOJI = { name: "return1", id: "1585448038199988317" };
 const RIGHT_EMOJI = { name: "next", id: "1585394387024617646" };
 
 function addPartFooter(container, draft, current) {

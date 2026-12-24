@@ -27,9 +27,9 @@ const EMOJI = {
   edit: { name: "pencil", id: "1584703251796861101" },
   gallery: { name: "image", id: "1584702751332630629" },
   trash: { name: "trash", id: "1584707396855664860" },
-  back: { name: "return", id: "1584703641829376134" },
+  back: { name: "return", id: "1585448038199988317" },
   home: { name: "home", id: "1584702565201739899" },
-  categories: { name: "return2", id: "1584709488798076928" },
+  categories: { name: "return1", id: "1585448038199988317" },
 };
 
 const DEFAULT_AVATAR = "https://cdn.discordapp.com/embed/avatars/0.png";

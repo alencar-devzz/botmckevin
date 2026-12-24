@@ -302,7 +302,7 @@ const ICON = {
   up: { name: "up", id: "1584705202215461015" },
   down: { name: "down", id: "1584705204446568620" },
   more: { name: "more", id: "1584706072973938729" },
-  left: { name: "return2", id: "1584709488798076928" },
+  left: { name: "return1", id: "1585448038199988317" },
   right: { name: "next", id: "1585394387024617646" },
 };
 

@@ -5,7 +5,7 @@ const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 // o Voltar da primeira tela leva para o painel "Outros" e o Home leva para o painel principal.
 const EMOJI = {
   home: { name: "home", id: "1584702565201739899" },
-  prev: { name: "return2", id: "1584709488798076928" },
+  prev: { name: "return1", id: "1585448038199988317" },
   next: { name: "next", id: "1585394387024617646" },
 };
 const MAX_HISTORY = 40;

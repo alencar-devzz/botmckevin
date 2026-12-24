@@ -62,9 +62,9 @@ const tidy = (content, isTitle) => {
   return lines.join("\n");
 };
 // Todo botão de voltar é só texto, sem o emoji
-const RETURN = "1584703641829376134";
+const RETURN = "1585448038199988317";
 const back = (node) => {
-  if (node.type === 2 && node.emoji?.id === RETURN) {
+  if (node.type === 2 && node.emoji?.id === RETURN && node.emoji.name === "return") {
     const { emoji, ...button } = node;
     return { ...button, label: "Voltar" };
   }
