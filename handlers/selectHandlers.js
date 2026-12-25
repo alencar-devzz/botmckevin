@@ -159,6 +159,9 @@ async function openGeralOption(interaction, value) {
 // Opções da categoria Comunidade e interação (busca e cat:comunidade:open:*)
 async function openComunidadeOption(interaction, value) {
   if (!(await gateSystem(interaction, value))) return;
+  if (value === "emojis") {
+    return require("./emojisMenuHandlers").openEmojis(interaction);
+  }
   if (value === "figurinhas") {
     return require("./figurinhasMenuHandlers").openFigurinhas(interaction);
   }
@@ -212,6 +215,11 @@ async function handleSelect(interaction) {
   // /menu: selects dos grupos da 1ª tela (o valor é "grupo:sistema", como na busca)
   if (customId.startsWith("main_sys:")) {
     return openSystem(interaction, values[0]);
+  }
+
+  // /menu: sistema Emojis
+  if (customId.startsWith("emos:")) {
+    return require("./emojisMenuHandlers").handleEmos(interaction);
   }
 
   // /menu: sistema Figurinhas

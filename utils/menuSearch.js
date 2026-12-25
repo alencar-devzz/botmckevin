@@ -23,6 +23,7 @@ const KEYWORDS = {
   "geral:portaria": ["boas vindas", "bem vindo", "bem vindos", "welcome", "entrada", "saida", "dm", "filtro", "conta", "idade", "recepcao", "join"],
   "geral:autoroles": ["autorole", "auto role", "cargo automatico", "cargos automaticos", "cargo ao entrar"],
   "comunidade:posts": ["post", "instagram", "insta", "foto", "video", "curtida", "comentario", "feed", "rede social"],
+  "comunidade:emojis": ["emoji", "emojis", "emote", "emotes", "importar"],
   "comunidade:figurinhas": ["figurinha", "figurinhas", "sticker", "stickers", "importar"],
   "comunidade:calls": ["call", "calls", "voz", "voice", "gerenciar", "gerenciador", "sala", "canal de voz", "painel da call", "privar", "limite", "painel automatico", "apagar painel", "restaurar call", "intervalo", "cooldown", "registro de calls", "comportamento"],
   "comunidade:cl": ["limpar", "apagar mensagens", "clear", "comando"],

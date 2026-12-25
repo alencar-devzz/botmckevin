@@ -245,6 +245,7 @@ module.exports = {
   parseEmojis,
   parseAttachments,
   cleanName,
+  installRateLimitGuard,
   createSession,
   getSession,
   findSession,

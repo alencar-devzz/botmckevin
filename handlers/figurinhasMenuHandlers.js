@@ -86,6 +86,12 @@ async function collect(message) {
   }).catch((err) => console.error("[FIGURINHAS] coleta:", err?.message ?? err));
 }
 
+// Usado pelos Emojis, pelo mesmo motivo
+function stop(sessionKey, reason) {
+  const session = sessions.get(sessionKey);
+  if (session) finish(session, reason).catch((err) => console.error("[FIGURINHAS] encerrar:", err?.message ?? err));
+}
+
 // ---------- Interações ----------
 
 async function handleFigs(interaction) {
@@ -108,6 +114,8 @@ async function handleFigs(interaction) {
       if (!check.ok) return interaction.followUp({ content: check.error, flags: MessageFlags.Ephemeral });
       const previous = sessions.get(keyOf(interaction));
       if (previous) clearTimeout(previous.timer);
+      // só uma coleta por vez: a mesma imagem não pode virar figurinha e emoji
+      require("./emojisMenuHandlers").stop(keyOf(interaction), "Encerrada porque você abriu a importação de figurinhas.");
       const session = {
         key: keyOf(interaction), guild, interaction,
         name: check.value, tags: s.makeTags(field("emoji"), check.value), description: "",
@@ -155,4 +163,4 @@ async function handleFigs(interaction) {
   return show(interaction, ui.list(guild, stickers, action === "page" ? Number(arg) : 0));
 }
 
-module.exports = { handleFigs, openFigurinhas, collect };
+module.exports = { handleFigs, openFigurinhas, collect, stop };

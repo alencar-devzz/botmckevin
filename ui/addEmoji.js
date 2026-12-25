@@ -26,6 +26,7 @@ const reasonLine = {
   stop: "Encerrado por você.",
   expired: "Encerrado sozinho: o painel só dura cerca de 14 minutos.",
   replaced: "Encerrado porque você abriu outro /addemoji neste canal.",
+  menu: "Encerrado porque você abriu a importação de emojis no /menu.",
 };
 
 // Painel durante a coleta: o botão de parar fica no topo

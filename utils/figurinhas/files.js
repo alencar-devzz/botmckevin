@@ -53,4 +53,4 @@ async function prepare(url) {
   throw fail("não consegui reduzir a imagem para 512 KiB");
 }
 
-module.exports = { prepare };
+module.exports = { prepare, safeFetch };

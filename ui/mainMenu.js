@@ -112,6 +112,7 @@ const GRUPOS = [
     label: "Servidor",
     description: "Entrada, convites e cargos automáticos",
     sistemas: [
+      ["Emojis", "Importe, envie e exclua emojis", "comunidade:emojis"],
       ["Figurinhas", "Importe, envie e exclua figurinhas", "comunidade:figurinhas"],
       ["Portaria", "Boas-vindas, saídas, DM e filtro de contas", "geral:portaria"],
       ["Autoroles", "Cargos automáticos para quem entra", "geral:autoroles"],

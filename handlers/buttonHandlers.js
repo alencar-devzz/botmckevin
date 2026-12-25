@@ -53,6 +53,11 @@ const {
 async function handleButton(interaction) {
   const { customId } = interaction;
 
+  // /menu: sistema Emojis
+  if (customId.startsWith("emos:")) {
+    return require("./emojisMenuHandlers").handleEmos(interaction);
+  }
+
   // /menu: sistema Figurinhas
   if (customId.startsWith("figs:")) {
     return require("./figurinhasMenuHandlers").handleFigs(interaction);
