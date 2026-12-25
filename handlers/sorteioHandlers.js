@@ -36,22 +36,13 @@ const isStaff = (interaction) => canConfigureSystem(interaction.member, "sorteio
 // Lembra, pelo id da mensagem efêmera, que essa central de sorteios foi aberta pelo n!menu
 // (Comunidade e interação > Sorteios), para o botão "Voltar ao menu" continuar aparecendo
 // mesmo depois de navegar para dentro de um sorteio e voltar para a lista.
-const MENU_ORIGIN_TTL = 30 * 60 * 1000;
-const menuOrigin = new Map(); // messageId -> timestamp
+const menuOrigin = new Set(); // ids das mensagens
 
 function markMenuOrigin(messageId) {
-  if (messageId) menuOrigin.set(messageId, Date.now());
+  if (messageId) menuOrigin.add(messageId);
 }
 
-function isMenuOrigin(messageId) {
-  const at = messageId && menuOrigin.get(messageId);
-  if (!at) return false;
-  if (Date.now() - at > MENU_ORIGIN_TTL) {
-    menuOrigin.delete(messageId);
-    return false;
-  }
-  return true;
-}
+const isMenuOrigin = (messageId) => Boolean(messageId) && menuOrigin.has(messageId);
 
 // Responde com o painel novo: edita a mensagem do clique (ou a resposta já confirmada)
 const show = (interaction, components, files) =>

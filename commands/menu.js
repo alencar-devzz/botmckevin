@@ -34,7 +34,6 @@ module.exports = {
       components: buildMainMenu({ guild: interaction.guild, client: interaction.client, prefix: await getPrefix(interaction.guild.id) }),
     }));
 
-    // Expira após 5 minutos sem interação
-    startMenuSession(interaction, sent);
+    startMenuSession(sent);
   },
 };
