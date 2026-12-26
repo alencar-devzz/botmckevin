@@ -90,6 +90,17 @@ function ephemeralOf(options) {
   return options.flags != null && new MessageFlagsBitField(options.flags).has(EPHEMERAL);
 }
 
+async function editWebhookMessage(interaction, payload) {
+  const { message } = interaction;
+  const webhook = await interaction.client.fetchWebhook(message.webhookId);
+  return webhook.editMessage(message.id, {
+    allowedMentions: { parse: [] },
+    ...payload,
+    withComponents: true,
+    ...(message.channel?.isThread?.() ? { threadId: message.channelId } : {}),
+  });
+}
+
 // Instala, no próprio objeto da interação, versões dos métodos de resposta que se adaptam
 // ao estado atual (ainda sem resposta / já confirmada pelo bot).
 function instrument(interaction, deferMs = AUTO_DEFER_MS) {
@@ -151,7 +162,12 @@ function instrument(interaction, deferMs = AUTO_DEFER_MS) {
     return afterAck(() => {
       const payload = typeof options === "string" ? { content: options } : { ...options };
       const message = interaction.message;
-      if (message?.edit && !message.flags?.has(EPHEMERAL)) return message.edit(payload);
+      if (message?.edit && !message.flags?.has(EPHEMERAL)) {
+        // Mensagem de webhook (ex.: posts das Redes sociais): o bot não é o autor, só o webhook pode editar.
+        // Respostas de interação também têm webhookId (o do próprio bot) e seguem pelo message.edit.
+        if (message.webhookId && message.webhookId !== interaction.applicationId) return editWebhookMessage(interaction, payload);
+        return message.edit(payload);
+      }
       return withTimeout(native.editReply(options), "editReply");
     });
   };
