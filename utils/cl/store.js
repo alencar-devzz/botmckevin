@@ -78,13 +78,15 @@ function canUseCl(cfg, member, channel) {
     return { ok: false, reason: "role" };
   }
 
+  // A equipe do servidor pode usar em qualquer modo de acesso
+  if (member.roles.cache.hasAny(...ALL_STAFF_ROLE_IDS)) return { ok: true };
+
   if (cfg.access === "everyone") return { ok: true };
   if (cfg.access === "roles") {
     return cfg.roles.length && member.roles.cache.hasAny(...cfg.roles) ? { ok: true } : { ok: false, reason: "role" };
   }
-  // staff: equipe + cargos extras
-  const allowed = [...ALL_STAFF_ROLE_IDS, ...cfg.roles];
-  return member.roles.cache.hasAny(...allowed) ? { ok: true } : { ok: false, reason: "role" };
+  // staff: cargos extras (a equipe já foi liberada acima)
+  return member.roles.cache.hasAny(...cfg.roles) ? { ok: true } : { ok: false, reason: "role" };
 }
 
 module.exports = { getClConfig, updateClConfig, resetClConfig, canUseCl };

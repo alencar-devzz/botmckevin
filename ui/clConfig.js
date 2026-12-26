@@ -24,10 +24,10 @@ const yesNo = (value) => (value ? "Sim" : "Não");
 
 const ACCESS_LABEL = {
   staff: "Equipe do servidor + cargos extras",
-  roles: "Somente os cargos escolhidos",
+  roles: "Equipe + cargos escolhidos",
   everyone: "Todos os membros",
 };
-const ACCESS_SHORT = { staff: "Equipe", roles: "Só cargos escolhidos", everyone: "Todos" };
+const ACCESS_SHORT = { staff: "Equipe", roles: "Equipe + cargos escolhidos", everyone: "Todos" };
 
 const mentionRoles = (list) => (list.length ? list.map((id) => `<@&${id}>`).join(" ") : "`Nenhum`");
 const mentionChannels = (list) => (list.length ? list.map((id) => `<#${id}>`).join(" ") : "`Nenhum`");
