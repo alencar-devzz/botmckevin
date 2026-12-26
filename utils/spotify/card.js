@@ -132,6 +132,54 @@ function glass(ctx, blurred, x, y, w, h, radius, tint, dim, dimRgb = [0, 0, 0]) 
   ctx.restore();
 }
 
+// Textura do vidro fosco: pontinhos claros e escuros, gerados uma vez só (sempre iguais).
+let grain;
+function grainTile() {
+  if (grain) return grain;
+  grain = createCanvas(160, 160);
+  const g = grain.getContext("2d");
+  const img = g.createImageData(160, 160);
+  let seed = 7;
+  for (let i = 0; i < img.data.length; i += 4) {
+    seed = (seed * 48271) % 2147483647;
+    img.data.fill(seed % 2 ? 255 : 0, i, i + 3);
+    img.data[i + 3] = seed % 17;
+  }
+  g.putImageData(img, 0, 0);
+  return grain;
+}
+
+function frost(ctx, tint) {
+  const sheen = ctx.createLinearGradient(0, 0, W * 0.55, H);
+  sheen.addColorStop(0, `rgba(255, 255, 255, ${tint + 0.16})`);
+  sheen.addColorStop(0.4, `rgba(255, 255, 255, ${tint * 0.7})`);
+  sheen.addColorStop(0.7, `rgba(255, 255, 255, ${tint * 1.5})`);
+  sheen.addColorStop(1, `rgba(255, 255, 255, ${tint * 0.5})`);
+  ctx.fillStyle = sheen;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = ctx.createPattern(grainTile(), "repeat");
+  ctx.fillRect(0, 0, W, H);
+}
+
+// Capa quadrada com cantos arredondados e sombra (quadrado escuro se ela não carregar).
+function drawCover(ctx, cover, x, y, size) {
+  const radius = 22;
+  ctx.save();
+  ctx.shadowColor = "rgba(0, 0, 0, 0.5)";
+  ctx.shadowBlur = 30;
+  ctx.shadowOffsetY = 10;
+  roundRect(ctx, x, y, size, size, radius);
+  ctx.fillStyle = "#1a1a1a";
+  ctx.fill();
+  ctx.restore();
+  if (!cover) return;
+  ctx.save();
+  roundRect(ctx, x, y, size, size, radius);
+  ctx.clip();
+  ctx.drawImage(cover, x, y, size, size);
+  ctx.restore();
+}
+
 // Cor mais marcante da capa para a barra de progresso (a mais viva, nem escura nem lavada demais).
 // Reduz a capa para 24x24 e dá mais peso aos pixels coloridos. Retorna "#rrggbb" ou null (usa o verde).
 function coverAccent(cover) {
@@ -252,7 +300,7 @@ function pillMaxOffset(o = {}) {
 // Começa a baixar capa, avatar e ícone antes do desenho (só o que a configuração realmente usa).
 // Não espera nada: o desenho depois reaproveita os downloads em andamento ou já prontos.
 function prefetchCardImages({ coverUrl, avatarUrl } = {}, o = {}) {
-  if (!o.bgHex) loadImageFromUrl(coverUrl);
+  loadImageFromUrl(coverUrl);
   if ((o.showNowPlaying ?? true) && (o.showAvatar ?? true)) loadImageFromUrl(avatarUrl);
   const iconUrl = resolveIconUrl(o);
   if ((o.showPill ?? true) && iconUrl) loadIcon(iconUrl);
@@ -297,7 +345,7 @@ async function renderSpotifyCard(dados, o = {}) {
   const ctx = canvas.getContext("2d");
 
   const [cover, avatar, icon] = await Promise.all([
-    o.bgHex ? null : loadImageFromUrl(coverUrl), // com fundo de cor a capa não é desenhada
+    loadImageFromUrl(coverUrl),
     showNowPlaying && (o.showAvatar ?? true) ? loadImageFromUrl(avatarUrl) : null,
     showPill && iconUrl ? loadIcon(iconUrl) : null,
   ]);
@@ -331,26 +379,19 @@ async function renderSpotifyCard(dados, o = {}) {
   paintBackdrop(raw.getContext("2d"), smallW, smallH, smallW / rawW);
   const blurred = createCanvas(smallW, smallH);
   const bctx = blurred.getContext("2d");
-  bctx.filter = `blur(${blurPx * BLUR_SCALE}px)`;
+  // fundo de vidro: desfoque reforçado (o teto de 40 é o que a MARGIN comporta)
+  bctx.filter = `blur(${Math.min(40, blurPx * 2) * BLUR_SCALE}px)`;
   bctx.drawImage(raw, 0, 0);
 
   // Cantos arredondados do card inteiro
   roundRect(ctx, 0, 0, W, H, radius);
   ctx.clip();
-  paintBackdrop(ctx, W, H);
+  ctx.drawImage(blurred, -MARGIN, -MARGIN, W + MARGIN * 2, H + MARGIN * 2);
 
-  // Escurecimento geral + degradê forte embaixo (legibilidade do texto)
+  // Vidro fosco só no fundo: escurecimento leve, reflexo claro em diagonal e granulado fino
   ctx.fillStyle = rgba(shadeRgb, overlay);
   ctx.fillRect(0, 0, W, H);
-  // (com as informações mais acima, o degradê começa mais cedo para o texto continuar legível)
-  const shadeTop = 200 - up;
-  const shadeEnd = H - up / 2;
-  const shade = ctx.createLinearGradient(0, shadeTop, 0, shadeEnd);
-  shade.addColorStop(0, rgba(shadeRgb, 0));
-  shade.addColorStop(0.55, rgba(shadeRgb, 0.62));
-  shade.addColorStop(1, rgba(shadeRgb, 0.9));
-  ctx.fillStyle = shade;
-  ctx.fillRect(0, shadeTop, W, H - shadeTop);
+  frost(ctx, preset.tint);
 
   // Pílula de vidro (ícone + texto; a largura acompanha o texto)
   if (showPill && (pillText || icon || iconMode === "default")) {
@@ -372,20 +413,38 @@ async function renderSpotifyCard(dados, o = {}) {
     }
   }
 
-  // Título (diminui a fonte se for grande) e artistas
+  // Capa pequena à esquerda, com título e artistas ao lado, alinhados ao meio dela.
+  // Se a aba "Posição" subir as informações, a capa encolhe para não encostar na barra.
+  const coverTop = 92;
+  const coverBottom = 436 + dy - 24;
+  const size = Math.min(240, coverBottom - coverTop);
+  const middle = 240 - up + (showNowPlaying ? 0 : 17);
+  const coverX = 150;
+  const coverY = Math.min(Math.max(middle - size / 2, coverTop), coverBottom - size);
+  drawCover(ctx, cover, coverX, coverY, size);
+
+  const textX = coverX + size + 36;
+  const textW = W - textX - 60;
+  const textMid = coverY + size / 2;
+
+  ctx.save();
   ctx.textBaseline = "alphabetic";
-  let titleSize = 56;
+  ctx.shadowColor = "rgba(0, 0, 0, 0.45)"; // mantém o texto legível sobre capas claras
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = 2;
+  let titleSize = 52;
   ctx.font = `bold ${titleSize}px ${BOLD}`;
-  while (titleSize > 36 && ctx.measureText(title).width > 1000) {
+  while (titleSize > 34 && ctx.measureText(title).width > textW) {
     titleSize -= 2;
     ctx.font = `bold ${titleSize}px ${BOLD}`;
   }
   ctx.fillStyle = o.titleHex || "#ffffff";
-  ctx.fillText(fitText(ctx, title, 1000), 48, 372 + dy);
+  ctx.fillText(fitText(ctx, title, textW), textX, textMid - 4);
 
-  ctx.font = `bold 27px ${BOLD}`;
-  ctx.fillStyle = o.artistHex || "rgba(255, 255, 255, 0.78)";
-  ctx.fillText(fitText(ctx, artists, 1000), 48, 408 + dy);
+  ctx.font = `bold 28px ${BOLD}`;
+  ctx.fillStyle = o.artistHex || "rgba(255, 255, 255, 0.82)";
+  ctx.fillText(fitText(ctx, artists, textW), textX, textMid + 42);
+  ctx.restore();
 
   // Barra de progresso
   const barX = 46;
