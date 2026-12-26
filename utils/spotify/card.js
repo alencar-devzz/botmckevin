@@ -423,8 +423,8 @@ async function renderSpotifyCard(dados, o = {}) {
   const coverY = Math.min(Math.max(middle - size / 2, coverTop), coverBottom - size);
   drawCover(ctx, cover, coverX, coverY, size);
 
-  const textX = coverX + size + 36;
-  const textW = W - textX - 60;
+  const textX = coverX + size + 70;
+  const textW = W - textX - 48;
   const textMid = coverY + size / 2;
 
   ctx.save();
@@ -432,18 +432,18 @@ async function renderSpotifyCard(dados, o = {}) {
   ctx.shadowColor = "rgba(0, 0, 0, 0.45)"; // mantém o texto legível sobre capas claras
   ctx.shadowBlur = 12;
   ctx.shadowOffsetY = 2;
-  let titleSize = 52;
+  let titleSize = 62;
   ctx.font = `bold ${titleSize}px ${BOLD}`;
-  while (titleSize > 34 && ctx.measureText(title).width > textW) {
+  while (titleSize > 40 && ctx.measureText(title).width > textW) {
     titleSize -= 2;
     ctx.font = `bold ${titleSize}px ${BOLD}`;
   }
   ctx.fillStyle = o.titleHex || "#ffffff";
-  ctx.fillText(fitText(ctx, title, textW), textX, textMid - 4);
+  ctx.fillText(fitText(ctx, title, textW), textX, textMid - 2);
 
-  ctx.font = `bold 28px ${BOLD}`;
+  ctx.font = `bold 34px ${BOLD}`;
   ctx.fillStyle = o.artistHex || "rgba(255, 255, 255, 0.82)";
-  ctx.fillText(fitText(ctx, artists, textW), textX, textMid + 42);
+  ctx.fillText(fitText(ctx, artists, textW), textX, textMid + 52);
   ctx.restore();
 
   // Barra de progresso
