@@ -311,7 +311,7 @@ const LEFT_EMOJI = { id: "1585448038199988317", name: "return1" };
 function buildSpotifyPosition(cfg) {
   const offset = cfg.infoOffset ?? 0;
   const pillMax = pillMaxOffset(cfg);
-  const pillOffset = Math.min(cfg.pillOffset ?? 0, pillMax);
+  const logoOffset = Math.min(cfg.logoOffset ?? 0, pillMax);
 
   const header = new ContainerBuilder().addTextDisplayComponents(
     text("### Posição no card"),
@@ -320,7 +320,7 @@ function buildSpotifyPosition(cfg) {
     ),
     text(
       `-# Informações: ${offset ? `**${offset}px** acima do padrão (máximo: ${INFO_OFFSET_MAX}px)` : "**padrão** (embaixo)"}\n` +
-        `-# Pílula: ${pillOffset ? `**${pillOffset}px** para a direita (máximo: ${pillMax}px)` : "**padrão** (canto esquerdo)"}` +
+        `-# Pílula: ${logoOffset ? `**${logoOffset}px** para a direita (máximo: ${pillMax}px)` : "**padrão** (canto esquerdo)"}` +
         (cfg.showPill === false ? "\n-# A pílula está desativada em Textos e ícones." : "")
     )
   );
@@ -349,7 +349,7 @@ function buildSpotifyPosition(cfg) {
       line(
         "**Pílula para a direita**",
         `-# Move ${PILL_OFFSET_STEP}px a cada clique, até a margem direita.`,
-        posButton("sptcfg_pillpos:right", RIGHT_EMOJI, pillOffset >= pillMax)
+        posButton("sptcfg_pillpos:right", RIGHT_EMOJI, logoOffset >= pillMax)
       )
     )
     .addSeparatorComponents(new SeparatorBuilder())
@@ -357,7 +357,7 @@ function buildSpotifyPosition(cfg) {
       line(
         "**Pílula para a esquerda**",
         `-# Move ${PILL_OFFSET_STEP}px a cada clique, até o canto esquerdo.`,
-        posButton("sptcfg_pillpos:left", LEFT_EMOJI, pillOffset <= 0)
+        posButton("sptcfg_pillpos:left", LEFT_EMOJI, logoOffset <= 0)
       )
     )
     .addSeparatorComponents(new SeparatorBuilder())

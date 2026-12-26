@@ -110,7 +110,7 @@ function toConfig(doc) {
     showTimes: doc?.showTimes ?? true,
     showKnob: doc?.showKnob ?? true,
     infoOffset: int(doc?.infoOffset, 0, 0, INFO_OFFSET_MAX),
-    pillOffset: int(doc?.pillOffset, 0, 0, 1100),
+    logoOffset: int(doc?.logoOffset, 0, 0, 1100),
 
     pillText: short(doc?.pillText, 20),
     pillIcon: normalizeIcon(doc?.pillIcon) ?? "",

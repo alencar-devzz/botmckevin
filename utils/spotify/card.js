@@ -286,7 +286,7 @@ function prefetchCardImages({ coverUrl, avatarUrl } = {}, o = {}) {
 //                    pillTextHex, footerTextHex, bgHex/bgHex2 (fundo no lugar da capa), shadeHex, glassHex
 //   formato: glass "dark" | "normal" | "light", radius, blur, barHeight, overlay (%), showTimes, showKnob,
 //            infoOffset (px que título, artistas, barra e tempos sobem; a faixa "Ouvindo agora" fica no lugar),
-//            pillOffset (px que a pílula do Spotify anda para a direita)
+//            logoOffset (px que a pílula do Spotify anda para a direita)
 //   textos e ícones: showPill, pillText, pillIcon, showNowPlaying, footerText, footerName, showAvatar
 async function renderSpotifyCard(dados, o = {}) {
   const { title, artists, coverUrl, positionMs, durationMs, userName, displayName, avatarUrl } = dados;
@@ -374,7 +374,7 @@ async function renderSpotifyCard(dados, o = {}) {
   // Logo do Spotify no topo, sem caixa
   if (showPill && (pillText || icon || iconMode === "default")) {
     const hasIcon = Boolean(icon) || iconMode === "default";
-    const offset = Math.min(Math.max(0, Math.round(Number(o.pillOffset) || 0)), pillMaxOffset(o));
+    const offset = Math.min(Math.max(0, Math.round(Number(o.logoOffset) || 0)), pillMaxOffset(o));
     const x = INFO_X + 3 + offset;
     if (hasIcon) {
       if (icon) ctx.drawImage(icon, x, 43, 27, 27);

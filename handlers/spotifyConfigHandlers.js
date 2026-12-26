@@ -191,15 +191,15 @@ async function handleSpotifyConfigButton(interaction) {
     // Aba Posição: pílula do Spotify para a direita / esquerda
     case "sptcfg_pillpos": {
       const max = pillMaxOffset(cfg);
-      const current = Math.min(cfg.pillOffset ?? 0, max);
-      const pillOffset =
+      const current = Math.min(cfg.logoOffset ?? 0, max);
+      const logoOffset =
         arg === "right" ? Math.min(max, current + PILL_OFFSET_STEP) : arg === "left" ? Math.max(0, current - PILL_OFFSET_STEP) : current;
-      if (pillOffset === cfg.pillOffset) return show("position", cfg);
-      return show("position", await updateSpotifyConfig(guild.id, { pillOffset }));
+      if (logoOffset === cfg.logoOffset) return show("position", cfg);
+      return show("position", await updateSpotifyConfig(guild.id, { logoOffset }));
     }
 
     case "sptcfg_resetpos":
-      return show("position", await updateSpotifyConfig(guild.id, { infoOffset: 0, pillOffset: 0 }));
+      return show("position", await updateSpotifyConfig(guild.id, { infoOffset: 0, logoOffset: 0 }));
 
     case "sptcfg_resettexts":
       return show(
