@@ -4,7 +4,9 @@ const { createCanvas, loadImage, GlobalFonts } = require("@napi-rs/canvas");
 // desfoque, título, artistas, barra de progresso e quem está ouvindo.
 
 const W = 1100;
-const H = 546;
+const H = 392;
+const INFO_X = 393; // coluna à direita da capa
+const INFO_END = 1070;
 const BLUR_SCALE = 0.25; // o desfoque é feito em 1/4 do tamanho e esticado de volta (visual igual, bem mais rápido)
 const MARGIN = 100; // sobra em volta da cópia desfocada (evita borda transparente do desfoque; cabe blur até 40)
 const GREEN = "#1ed760";
@@ -132,38 +134,9 @@ function glass(ctx, blurred, x, y, w, h, radius, tint, dim, dimRgb = [0, 0, 0]) 
   ctx.restore();
 }
 
-// Textura do vidro fosco: pontinhos claros e escuros, gerados uma vez só (sempre iguais).
-let grain;
-function grainTile() {
-  if (grain) return grain;
-  grain = createCanvas(160, 160);
-  const g = grain.getContext("2d");
-  const img = g.createImageData(160, 160);
-  let seed = 7;
-  for (let i = 0; i < img.data.length; i += 4) {
-    seed = (seed * 48271) % 2147483647;
-    img.data.fill(seed % 2 ? 255 : 0, i, i + 3);
-    img.data[i + 3] = seed % 17;
-  }
-  g.putImageData(img, 0, 0);
-  return grain;
-}
-
-function frost(ctx, tint) {
-  const sheen = ctx.createLinearGradient(0, 0, W * 0.55, H);
-  sheen.addColorStop(0, `rgba(255, 255, 255, ${tint + 0.16})`);
-  sheen.addColorStop(0.4, `rgba(255, 255, 255, ${tint * 0.7})`);
-  sheen.addColorStop(0.7, `rgba(255, 255, 255, ${tint * 1.5})`);
-  sheen.addColorStop(1, `rgba(255, 255, 255, ${tint * 0.5})`);
-  ctx.fillStyle = sheen;
-  ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = ctx.createPattern(grainTile(), "repeat");
-  ctx.fillRect(0, 0, W, H);
-}
-
 // Capa quadrada com cantos arredondados e sombra (quadrado escuro se ela não carregar).
 function drawCover(ctx, cover, x, y, size) {
-  const radius = 22;
+  const radius = 18;
   ctx.save();
   ctx.shadowColor = "rgba(0, 0, 0, 0.5)";
   ctx.shadowBlur = 30;
@@ -291,10 +264,11 @@ function pillMetrics(ctx, o, hasIcon) {
   return { pillText, textW, left, pillW };
 }
 
-// Até onde a pílula pode andar para a direita (de 40px da borda esquerda até 40px da borda direita)
+// Até onde o logo do Spotify pode andar para a direita (sem encostar na caixa "Ouvindo agora")
 function pillMaxOffset(o = {}) {
   const { pillW } = pillMetrics(createCanvas(1, 1).getContext("2d"), o, o.pillIcon !== "-");
-  return Math.max(0, W - 80 - pillW);
+  const end = o.showNowPlaying === false ? INFO_END : 690;
+  return Math.max(0, end - INFO_X - pillW);
 }
 
 // Começa a baixar capa, avatar e ícone antes do desenho (só o que a configuração realmente usa).
@@ -324,13 +298,11 @@ async function renderSpotifyCard(dados, o = {}) {
   const radius = o.radius ?? 34;
   const blurPx = o.blur ?? 22;
   const barH = o.barHeight ?? 7;
-  const overlay = o.overlay == null ? preset.base : Math.min(0.9, Math.max(0, o.overlay / 100));
+  const overlay = o.overlay == null ? preset.base + 0.36 : Math.min(0.9, Math.max(0, o.overlay / 100));
   const shadeRgb = hexToRgb(o.shadeHex) ?? [0, 0, 0];
   const glassRgb = hexToRgb(o.glassHex) ?? [0, 0, 0];
-  // Aba "Posição": título, artistas, barra e tempos sobem esse tanto (0 = posição de sempre)
-  const up = Math.min(200, Math.max(0, Math.round(Number(o.infoOffset) || 0)));
-  // Sem a faixa "Ouvindo agora", o texto e a barra descem para ocupar o espaço dela
-  const dy = (showNowPlaying ? 0 : 34) - up;
+  // Aba "Posição": título, artistas, barra e tempos sobem (até 64px, para não bater no topo)
+  const up = Math.min(64, Math.max(0, Math.round(Number(o.infoOffset) || 0)));
 
   // Textos: vazio = padrão, "-" = esconder
   const pillText = o.pillText === "-" ? "" : o.pillText || "Spotify";
@@ -388,68 +360,97 @@ async function renderSpotifyCard(dados, o = {}) {
   ctx.clip();
   ctx.drawImage(blurred, -MARGIN, -MARGIN, W + MARGIN * 2, H + MARGIN * 2);
 
-  // Vidro fosco só no fundo: escurecimento leve, reflexo claro em diagonal e granulado fino
+  // Escurecimento do fundo desfocado e borda fina do card
   ctx.fillStyle = rgba(shadeRgb, overlay);
   ctx.fillRect(0, 0, W, H);
-  frost(ctx, preset.tint);
+  roundRect(ctx, 1, 1, W - 2, H - 2, radius);
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
 
-  // Pílula de vidro (ícone + texto; a largura acompanha o texto)
+  // Capa grande à esquerda
+  drawCover(ctx, cover, 31, 34, 324);
+
+  // Logo do Spotify no topo, sem caixa
   if (showPill && (pillText || icon || iconMode === "default")) {
     const hasIcon = Boolean(icon) || iconMode === "default";
-    const { left, pillW } = pillMetrics(ctx, o, hasIcon);
-    // Aba "Posição": a pílula anda para a direita (0 = canto esquerdo de sempre), sem passar da margem direita
-    const pillX = 40 + Math.min(Math.max(0, Math.round(Number(o.pillOffset) || 0)), Math.max(0, W - 80 - pillW));
-
-    glass(ctx, blurred, pillX, 34, pillW, 44, 22, preset.tint, preset.dim, glassRgb);
+    const offset = Math.min(Math.max(0, Math.round(Number(o.pillOffset) || 0)), pillMaxOffset(o));
+    const x = INFO_X + 3 + offset;
     if (hasIcon) {
-      if (icon) ctx.drawImage(icon, pillX + left, 41, 30, 30);
-      else spotifyLogo(ctx, pillX + left + 15, 56, 14);
+      if (icon) ctx.drawImage(icon, x, 43, 27, 27);
+      else spotifyLogo(ctx, x + 13.5, 56.5, 13.5);
     }
     if (pillText) {
       ctx.fillStyle = o.pillTextHex || "#ffffff";
       ctx.font = `bold 19px ${BOLD}`;
       ctx.textBaseline = "middle";
-      ctx.fillText(pillText, pillX + left + (hasIcon ? 38 : 0), 57);
+      ctx.fillText(pillText, x + (hasIcon ? 33 : 0), 58);
     }
   }
 
-  // Capa pequena à esquerda, com título e artistas ao lado, alinhados ao meio dela.
-  // Se a aba "Posição" subir as informações, a capa encolhe para não encostar na barra.
-  const coverTop = 92;
-  const coverBottom = 436 + dy - 24;
-  const size = Math.min(240, coverBottom - coverTop);
-  const middle = 240 - up + (showNowPlaying ? 0 : 17);
-  const coverX = 150;
-  const coverY = Math.min(Math.max(middle - size / 2, coverTop), coverBottom - size);
-  drawCover(ctx, cover, coverX, coverY, size);
+  // Caixa "Ouvindo agora" no canto superior direito (a largura acompanha o texto)
+  if (showNowPlaying) {
+    const withAvatar = o.showAvatar ?? true;
+    ctx.font = `bold 16px ${BOLD}`;
+    const label = footerLabel ? fitText(ctx, footerLabel, 200) : "";
+    const labelW = label ? ctx.measureText(label).width + 13 : 0;
+    ctx.font = `16px ${REGULAR}`;
+    const name = footerName ? fitText(ctx, footerName, 110) : "";
+    const nameW = name ? ctx.measureText(name).width : 0;
+    const boxW = Math.ceil(16 + labelW + (withAvatar ? 32 : 0) + (withAvatar && name ? 10 : 0) + nameW + 16);
 
-  const textX = coverX + size + 70;
-  const textW = W - textX - 48;
-  const textMid = coverY + size / 2;
+    if (label || name || withAvatar) {
+      const boxX = INFO_END - 3 - boxW;
+      glass(ctx, blurred, boxX, 34, boxW, 47, 23.5, preset.tint * 0.8, preset.dim, glassRgb);
+      ctx.textBaseline = "middle";
+      let x = boxX + 16;
+      ctx.fillStyle = o.footerTextHex || "#ffffff";
+      if (label) {
+        ctx.font = `bold 16px ${BOLD}`;
+        ctx.fillText(label, x, 58);
+        x += labelW;
+      }
+      if (withAvatar) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(x + 16, 57.5, 16, 0, Math.PI * 2);
+        ctx.clip();
+        if (avatar) ctx.drawImage(avatar, x, 41.5, 32, 32);
+        else {
+          ctx.fillStyle = "rgba(255, 255, 255, 0.3)";
+          ctx.fillRect(x, 41.5, 32, 32);
+        }
+        ctx.restore();
+        x += 42;
+      }
+      if (name) {
+        ctx.fillStyle = o.footerTextHex || "rgba(255, 255, 255, 0.92)";
+        ctx.font = `16px ${REGULAR}`;
+        ctx.fillText(name, x, 58);
+      }
+    }
+  }
 
-  ctx.save();
+  // Título (diminui a fonte se for grande) e artistas
+  const textW = INFO_END - INFO_X;
   ctx.textBaseline = "alphabetic";
-  ctx.shadowColor = "rgba(0, 0, 0, 0.45)"; // mantém o texto legível sobre capas claras
-  ctx.shadowBlur = 12;
-  ctx.shadowOffsetY = 2;
-  let titleSize = 62;
+  let titleSize = 40;
   ctx.font = `bold ${titleSize}px ${BOLD}`;
-  while (titleSize > 40 && ctx.measureText(title).width > textW) {
+  while (titleSize > 28 && ctx.measureText(title).width > textW) {
     titleSize -= 2;
     ctx.font = `bold ${titleSize}px ${BOLD}`;
   }
   ctx.fillStyle = o.titleHex || "#ffffff";
-  ctx.fillText(fitText(ctx, title, textW), textX, textMid - 2);
+  ctx.fillText(fitText(ctx, title, textW), INFO_X, 190 - up);
 
-  ctx.font = `bold 34px ${BOLD}`;
-  ctx.fillStyle = o.artistHex || "rgba(255, 255, 255, 0.82)";
-  ctx.fillText(fitText(ctx, artists, textW), textX, textMid + 52);
-  ctx.restore();
+  ctx.font = `bold 21px ${BOLD}`;
+  ctx.fillStyle = o.artistHex || "rgba(255, 255, 255, 0.78)";
+  ctx.fillText(fitText(ctx, artists, textW), INFO_X, 224 - up);
 
   // Barra de progresso
-  const barX = 46;
-  const barW = W - 92;
-  const barY = 436 + dy;
+  const barX = INFO_X - 3;
+  const barW = INFO_END - barX;
+  const barY = 268 - up - barH / 2;
   const ratio = durationMs > 0 ? Math.min(1, Math.max(0, positionMs / durationMs)) : 0;
   const filled = barW * ratio;
   const barColor =
@@ -470,49 +471,14 @@ async function renderSpotifyCard(dados, o = {}) {
   }
 
   if (showTimes) {
-    const timeY = 472 + dy + Math.max(0, barH - 7);
-    ctx.font = `bold 15px ${BOLD}`;
+    const timeY = 300 - up + Math.max(0, barH - 7);
+    ctx.font = `bold 14px ${BOLD}`;
     ctx.fillStyle = o.timeHex || "rgba(255, 255, 255, 0.92)";
     ctx.textAlign = "left";
-    ctx.fillText(formatTime(positionMs), barX, timeY);
+    ctx.fillText(formatTime(positionMs), INFO_X, timeY);
     ctx.textAlign = "right";
-    ctx.fillText(formatTime(durationMs), barX + barW, timeY);
+    ctx.fillText(formatTime(durationMs), INFO_END - 3, timeY);
     ctx.textAlign = "left";
-  }
-
-  // Rodapé de vidro: texto + foto e nome de quem está ouvindo
-  if (showNowPlaying) {
-    glass(ctx, blurred, 30, 486, W - 60, 46, 23, preset.tint * 0.8, preset.dim, glassRgb);
-    const footerColor = o.footerTextHex || "#ffffff";
-    ctx.fillStyle = footerColor;
-    ctx.textBaseline = "middle";
-    let x = 52;
-
-    if (footerLabel) {
-      ctx.font = `bold 21px ${BOLD}`;
-      ctx.fillText(fitText(ctx, footerLabel, 520), x, 510);
-      x += Math.min(ctx.measureText(footerLabel).width, 520) + 20;
-    }
-
-    if (o.showAvatar ?? true) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(x + 15, 509, 15, 0, Math.PI * 2);
-      ctx.clip();
-      if (avatar) ctx.drawImage(avatar, x, 494, 30, 30);
-      else {
-        ctx.fillStyle = "rgba(255, 255, 255, 0.3)";
-        ctx.fillRect(x, 494, 30, 30);
-      }
-      ctx.restore();
-      x += 42;
-    }
-
-    if (footerName) {
-      ctx.fillStyle = o.footerTextHex || "rgba(255, 255, 255, 0.95)";
-      ctx.font = `21px ${REGULAR}`;
-      ctx.fillText(fitText(ctx, footerName, W - 60 - x), x, 510);
-    }
   }
 
   return canvas.encode("png"); // assíncrono: não trava o bot enquanto gera o PNG
