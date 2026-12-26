@@ -80,7 +80,7 @@ async function updateBumpConfig(guildId, patch) {
   const doc = await BumpConfig.findOneAndUpdate(
     { guildId },
     { $set: patch },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
   ).lean();
   const cfg = toConfig(doc);
   cache.set(guildId, { cfg, at: Date.now() });

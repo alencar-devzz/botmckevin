@@ -136,7 +136,7 @@ async function registerBump(client, { guild, channel, user, at = new Date() }) {
       },
       $inc: { totalBumps: 1 },
     },
-    { upsert: true, new: false, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: "before", setDefaultsOnInsert: true }
   ).lean();
   const total = (previous?.totalBumps ?? 0) + 1;
 

@@ -77,7 +77,7 @@ async function updateCallHubConfig(guildId, patch) {
   const doc = await CallHubConfig.findOneAndUpdate(
     { guildId },
     { $set: patch },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
   ).lean();
   const cfg = toConfig(doc);
   cache.set(guildId, { cfg, at: Date.now() });
@@ -87,7 +87,7 @@ async function updateCallHubConfig(guildId, patch) {
 // paths: caminhos a apagar do documento (voltam ao padrão)
 async function resetCallHubConfig(guildId, paths) {
   const unset = Object.fromEntries(paths.map((path) => [path, 1]));
-  const doc = await CallHubConfig.findOneAndUpdate({ guildId }, { $unset: unset }, { new: true }).lean();
+  const doc = await CallHubConfig.findOneAndUpdate({ guildId }, { $unset: unset }, { returnDocument: "after" }).lean();
   const cfg = toConfig(doc);
   cache.set(guildId, { cfg, at: Date.now() });
   return cfg;

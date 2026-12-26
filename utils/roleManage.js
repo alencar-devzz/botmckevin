@@ -48,7 +48,7 @@ async function updateRoleManageConfig(guildId, patch) {
   const doc = await RoleManageConfig.findOneAndUpdate(
     { guildId },
     { $set: patch },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
   ).lean();
   const cfg = toConfig(doc);
   cache.set(guildId, { cfg, at: Date.now() });
@@ -58,7 +58,7 @@ async function updateRoleManageConfig(guildId, patch) {
 // paths: caminhos a apagar do documento (voltam ao padrão). Sem documento = já está no padrão.
 async function resetRoleManageConfig(guildId, paths) {
   const unset = Object.fromEntries(paths.map((path) => [path, 1]));
-  const doc = await RoleManageConfig.findOneAndUpdate({ guildId }, { $unset: unset }, { new: true }).lean();
+  const doc = await RoleManageConfig.findOneAndUpdate({ guildId }, { $unset: unset }, { returnDocument: "after" }).lean();
   const cfg = toConfig(doc);
   cache.set(guildId, { cfg, at: Date.now() });
   return cfg;

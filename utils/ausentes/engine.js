@@ -197,7 +197,7 @@ async function applyLock(member, voice, cfg, { fresh }) {
         ...(fresh || !doc?.joinedAt ? { joinedAt: new Date() } : {}),
       },
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
   );
   return { ok: true, doc: saved };
 }

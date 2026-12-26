@@ -205,7 +205,7 @@ async function createTicket(interaction, panel, option, reason) {
     const config = await GuildConfig.findOneAndUpdate(
       { guildId: guild.id },
       { $inc: { ticketCounter: 1 } },
-      { new: true, upsert: true, setDefaultsOnInsert: true, strict: false }
+      { returnDocument: "after", upsert: true, setDefaultsOnInsert: true, strict: false }
     ).lean();
     const number = config.ticketCounter;
 

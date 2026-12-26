@@ -56,7 +56,7 @@ async function updateProfile(guildId, userId, patch) {
   return CallProfile.findOneAndUpdate(
     { guildId, userId },
     { $set: patch },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
   ).lean();
 }
 

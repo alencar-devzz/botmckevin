@@ -96,7 +96,7 @@ async function swapContent(message) {
     return await LoggedMessage.findOneAndUpdate(
       { messageId: doc.messageId },
       { $set: doc },
-      { upsert: true, new: false }
+      { upsert: true, returnDocument: "before" }
     ).lean();
   } catch (err) {
     console.error("[LOGS] Erro ao atualizar mensagem no Mongo:", err.message);

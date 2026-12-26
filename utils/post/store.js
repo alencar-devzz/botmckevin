@@ -95,7 +95,7 @@ async function updatePostConfig(guildId, patch) {
   const doc = await PostConfig.findOneAndUpdate(
     { guildId },
     { $set: patch },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
   ).lean();
   const cfg = toConfig(doc);
   cache.set(guildId, cfg);
@@ -106,7 +106,7 @@ async function saveFeeds(guildId, feeds) {
   const doc = await PostConfig.findOneAndUpdate(
     { guildId },
     { $set: { feeds } },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
   ).lean();
   const cfg = toConfig(doc);
   cache.set(guildId, cfg);
@@ -139,7 +139,7 @@ async function deleteFeed(guildId, feedId) {
 async function resetPostConfig(guildId, fields) {
   const unset = Object.fromEntries(fields.map((field) => [field, ""]));
   // Sem upsert/defaults: $unset em "buttons" conflitaria com os defaults inseridos
-  const doc = await PostConfig.findOneAndUpdate({ guildId }, { $unset: unset }, { new: true }).lean();
+  const doc = await PostConfig.findOneAndUpdate({ guildId }, { $unset: unset }, { returnDocument: "after" }).lean();
   const cfg = toConfig(doc);
   cache.set(guildId, cfg);
   return cfg;

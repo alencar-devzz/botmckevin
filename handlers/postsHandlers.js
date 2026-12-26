@@ -594,7 +594,7 @@ async function handlePostButton(interaction) {
       const update = current.likes.includes(userId)
         ? { $pull: { likes: userId } }
         : { $addToSet: { likes: userId } };
-      const post = await Post.findOneAndUpdate({ messageId: id }, update, { new: true }).lean();
+      const post = await Post.findOneAndUpdate({ messageId: id }, update, { returnDocument: "after" }).lean();
       return interaction.update({ components: await postComponents(interaction.message, post) });
     }
 
@@ -765,7 +765,7 @@ async function handlePostModal(interaction) {
         },
       },
     },
-    { new: true }
+    { returnDocument: "after" }
   ).lean();
 
   if (!post) return notFound(interaction);
@@ -817,7 +817,7 @@ async function handlePostSelect(interaction) {
   const post = await Post.findOneAndUpdate(
     { messageId },
     { $pull: { comments: { userId: interaction.user.id, createdAt } } },
-    { new: true }
+    { returnDocument: "after" }
   ).lean();
   if (!post) {
     return interaction.followUp({ content: "Não encontrei os dados deste post.", flags: EPHEMERAL });

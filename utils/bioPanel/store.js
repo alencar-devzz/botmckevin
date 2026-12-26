@@ -19,7 +19,7 @@ async function setToken(guildId, plainToken) {
   await BioPanelConfig.findOneAndUpdate(
     { guildId },
     { $set: { tokenEnc } },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: "after" }
   );
 }
 

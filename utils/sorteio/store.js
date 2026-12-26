@@ -26,7 +26,7 @@ const listSorteios = (guildId) => Sorteio.find({ guildId }).sort({ createdAt: -1
 // patch aceita chaves com ponto (ex.: "req.messages", "blocks.0.text")
 async function updateSorteio(id, patch) {
   if (!validId(id)) return null;
-  return Sorteio.findByIdAndUpdate(id, { $set: patch }, { new: true }).lean();
+  return Sorteio.findByIdAndUpdate(id, { $set: patch }, { returnDocument: "after" }).lean();
 }
 
 const blockSources = (b) => [b?.image, b?.thumb].filter(Boolean);

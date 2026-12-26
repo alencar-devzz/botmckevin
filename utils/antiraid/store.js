@@ -55,7 +55,7 @@ async function updateAntiRaidConfig(guildId, patch) {
   const doc = await AntiRaidConfig.findOneAndUpdate(
     { guildId },
     { $set },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
   ).lean();
   const cfg = toConfig(doc);
   cache.set(guildId, { cfg, at: Date.now() });

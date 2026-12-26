@@ -118,7 +118,7 @@ async function updateAccess(guildId, key, patch) {
   const doc = await AccessConfig.findOneAndUpdate(
     { guildId },
     { $set: { [`systems.${key}`]: next } },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
   ).lean();
   const cfg = toConfig(doc);
   versions.set(guildId, (versions.get(guildId) ?? 0) + 1);

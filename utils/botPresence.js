@@ -104,7 +104,7 @@ async function saveBotConfig(patch) {
   return BotConfig.findByIdAndUpdate(
     "global",
     { $set: patch },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
   ).lean();
 }
 

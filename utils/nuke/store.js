@@ -57,7 +57,7 @@ async function updateNukeConfig(guildId, patch) {
   const doc = await NukeConfig.findOneAndUpdate(
     { guildId },
     { $set: patch },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
   ).lean();
   const cfg = toConfig(doc);
   cache.set(guildId, { cfg, at: Date.now() });
@@ -82,7 +82,7 @@ async function resetNukeMessage(guildId) {
   const doc = await NukeConfig.findOneAndUpdate(
     { guildId },
     { $unset: Object.fromEntries(MESSAGE_FIELDS.map((key) => [key, ""])) },
-    { new: true }
+    { returnDocument: "after" }
   ).lean();
   const cfg = toConfig(doc);
   cache.set(guildId, { cfg, at: Date.now() });

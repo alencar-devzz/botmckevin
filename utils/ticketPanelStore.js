@@ -123,7 +123,7 @@ async function updatePanel(id, set = {}, unset = []) {
   if (unset.length) update.$unset = Object.fromEntries(unset.map((k) => [k, ""]));
   if (!Object.keys(update).length) return getPanel(id);
 
-  const doc = await TicketPanel.findByIdAndUpdate(id, update, { new: true }).lean();
+  const doc = await TicketPanel.findByIdAndUpdate(id, update, { returnDocument: "after" }).lean();
   return doc ? resolvePanel(doc) : null;
 }
 

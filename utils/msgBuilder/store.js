@@ -210,7 +210,7 @@ async function saveDraft(guildId, userId, draft) {
     MessageDraft.findOneAndUpdate(
       { guildId, userId },
       { $set: clean },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
     ).lean()
   ).catch((err) => {
     console.error("[MSG] Não consegui salvar o rascunho (vai ser relido do banco):", err?.message ?? err);
