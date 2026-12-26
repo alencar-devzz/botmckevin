@@ -301,8 +301,8 @@ async function renderSpotifyCard(dados, o = {}) {
   const overlay = o.overlay == null ? preset.base + 0.36 : Math.min(0.9, Math.max(0, o.overlay / 100));
   const shadeRgb = hexToRgb(o.shadeHex) ?? [0, 0, 0];
   const glassRgb = hexToRgb(o.glassHex) ?? [0, 0, 0];
-  // Aba "Posição": título, artistas, barra e tempos sobem (até 64px, para não bater no topo)
-  const up = Math.min(64, Math.max(0, Math.round(Number(o.infoOffset) || 0)));
+  // Aba "Posição": título, artistas, barra e tempos sobem (até 40px, para não bater no topo)
+  const up = Math.min(40, Math.max(0, Math.round(Number(o.infoOffset) || 0)));
 
   // Textos: vazio = padrão, "-" = esconder
   const pillText = o.pillText === "-" ? "" : o.pillText || "Spotify";
@@ -441,16 +441,16 @@ async function renderSpotifyCard(dados, o = {}) {
     ctx.font = `bold ${titleSize}px ${BOLD}`;
   }
   ctx.fillStyle = o.titleHex || "#ffffff";
-  ctx.fillText(fitText(ctx, title, textW), INFO_X, 190 - up);
+  ctx.fillText(fitText(ctx, title, textW), INFO_X, 156 - up);
 
   ctx.font = `bold 21px ${BOLD}`;
   ctx.fillStyle = o.artistHex || "rgba(255, 255, 255, 0.78)";
-  ctx.fillText(fitText(ctx, artists, textW), INFO_X, 224 - up);
+  ctx.fillText(fitText(ctx, artists, textW), INFO_X, 190 - up);
 
   // Barra de progresso
   const barX = INFO_X - 3;
   const barW = INFO_END - barX;
-  const barY = 268 - up - barH / 2;
+  const barY = 234 - up - barH / 2;
   const ratio = durationMs > 0 ? Math.min(1, Math.max(0, positionMs / durationMs)) : 0;
   const filled = barW * ratio;
   const barColor =
@@ -471,7 +471,7 @@ async function renderSpotifyCard(dados, o = {}) {
   }
 
   if (showTimes) {
-    const timeY = 300 - up + Math.max(0, barH - 7);
+    const timeY = 266 - up + Math.max(0, barH - 7);
     ctx.font = `bold 14px ${BOLD}`;
     ctx.fillStyle = o.timeHex || "rgba(255, 255, 255, 0.92)";
     ctx.textAlign = "left";
